@@ -1,5 +1,27 @@
-import { PrismaClient } from '@prisma/client'
+import { DiscountType, PrismaClient } from '@prisma/client'
 import * as bcrypt from 'bcrypt'
+import {
+  NEWSLETTER_DISCOUNT_CODE,
+  NEWSLETTER_DISCOUNT_MIN_ORDER_CENTS,
+  NEWSLETTER_DISCOUNT_PERCENT,
+} from '../src/newsletter/welcome-discount'
+
+export async function seedNewsletterWelcomeDiscount(prisma: PrismaClient) {
+  // #467: the newsletter form prints this code to subscribers; the row must
+  // exist for checkout to accept it. Upsert keeps admin edits sticky.
+  await prisma.discount.upsert({
+    where: { code: NEWSLETTER_DISCOUNT_CODE },
+    update: {},
+    create: {
+      code: NEWSLETTER_DISCOUNT_CODE,
+      type: DiscountType.PERCENTAGE,
+      value: NEWSLETTER_DISCOUNT_PERCENT,
+      minOrderCents: NEWSLETTER_DISCOUNT_MIN_ORDER_CENTS,
+      maxUsages: null,
+      isActive: true,
+    },
+  })
+}
 
 const SEED_BCRYPT_ROUNDS = 10
 
@@ -364,6 +386,11 @@ async function main() {
 
     await seedWishlist(prisma, testUser.id, productMap)
     console.log('  ✓ 1 wishlist (2 products)')
+
+    await seedNewsletterWelcomeDiscount(prisma)
+    console.log(
+      `  ✓ newsletter welcome discount ${NEWSLETTER_DISCOUNT_CODE} (${NEWSLETTER_DISCOUNT_PERCENT}% off)`,
+    )
 
     console.log('Seeding complete.')
   } finally {

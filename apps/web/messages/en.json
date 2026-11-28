@@ -352,7 +352,7 @@
     "terms": "Terms of Service",
     "impressum": "Legal Notice",
     "newsletterHeading": "Stay in the loop",
-    "newsletterDescription": "New collections, restocks, and subscriber-only discounts — straight to your inbox.",
+    "newsletterDescription": "Get 10% off your first order plus first dibs on new collections and restocks.",
     "faq": "FAQ",
     "shipping": "Shipping & Returns",
     "careGuide": "Care Guide",
@@ -1443,7 +1443,9 @@
       "errorTitle": "Unsubscribe failed",
       "errorBody": "This link is invalid. Please check the email you were sent, or contact support.",
       "errorCta": "Back to shop"
-    }
+    },
+    "successCodeIntro": "Here's your {percent}% off code for your first order:",
+    "successCodeAriaLabel": "Your first-order discount code: {code}"
   },
   "wishlist": {
     "addToWishlist": "Add to wishlist",

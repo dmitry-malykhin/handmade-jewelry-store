@@ -352,7 +352,7 @@
     "terms": "Términos de servicio",
     "impressum": "Aviso legal",
     "newsletterHeading": "Mantente al día",
-    "newsletterDescription": "Nuevas colecciones, reposiciones y descuentos exclusivos para suscriptores — directo a tu correo.",
+    "newsletterDescription": "Consigue un 10% de descuento en tu primer pedido y accede antes que nadie a nuevas colecciones.",
     "faq": "Preguntas frecuentes",
     "shipping": "Envío y devoluciones",
     "careGuide": "Cuidado",
@@ -1443,7 +1443,9 @@
       "errorTitle": "No se pudo cancelar",
       "errorBody": "Este enlace no es válido. Revisa el correo que te enviamos o contacta con soporte.",
       "errorCta": "Volver a la tienda"
-    }
+    },
+    "successCodeIntro": "Tu código de {percent}% de descuento para tu primera compra:",
+    "successCodeAriaLabel": "Tu código de descuento: {code}"
   },
   "wishlist": {
     "addToWishlist": "Añadir a favoritos",
