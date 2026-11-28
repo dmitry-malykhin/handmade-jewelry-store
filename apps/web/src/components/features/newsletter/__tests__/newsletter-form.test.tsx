@@ -87,6 +87,19 @@ describe('NewsletterForm', () => {
     expect(await screen.findByText(/newsletter provider unavailable/i)).toBeInTheDocument()
   })
 
+  // #467
+  it('reveals the welcome-discount code on successful subscribe', async () => {
+    const user = userEvent.setup()
+    render(<NewsletterForm />)
+
+    await user.type(screen.getByLabelText(/email address/i), 'jane@example.com')
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: /subscribe/i }))
+
+    const codeNode = await screen.findByLabelText(/your first-order discount code/i)
+    expect(codeNode).toHaveTextContent('WELCOME10')
+  })
+
   it('renders distinct ids per variant so the same form can mount twice', () => {
     const { container, rerender } = render(<NewsletterForm variant="footer" />)
     expect(container.querySelector('#newsletter-email-footer')).not.toBeNull()

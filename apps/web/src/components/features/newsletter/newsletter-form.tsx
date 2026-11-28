@@ -9,6 +9,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError } from '@/lib/api/client'
 import { subscribeToNewsletter } from '@/lib/api/newsletter'
+import {
+  NEWSLETTER_DISCOUNT_CODE,
+  NEWSLETTER_DISCOUNT_PERCENT,
+} from '@/lib/newsletter/welcome-discount'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -75,9 +79,18 @@ export function NewsletterForm({ variant = 'footer' }: NewsletterFormProps) {
         }
       >
         <Mail className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-        <div>
+        <div className="flex-1">
           <p className="text-sm font-medium text-foreground">{t('successTitle')}</p>
-          <p className="text-xs text-muted-foreground">{t('successMessage')}</p>
+          <p className="text-xs text-muted-foreground">
+            {t('successCodeIntro', { percent: NEWSLETTER_DISCOUNT_PERCENT })}
+          </p>
+          <p
+            aria-label={t('successCodeAriaLabel', { code: NEWSLETTER_DISCOUNT_CODE })}
+            className="mt-2 inline-block rounded border border-dashed border-foreground px-3 py-1 font-mono text-base font-semibold tracking-widest text-foreground"
+          >
+            {NEWSLETTER_DISCOUNT_CODE}
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">{t('successMessage')}</p>
         </div>
       </div>
     )
