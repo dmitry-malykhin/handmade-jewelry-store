@@ -141,6 +141,146 @@ describe('Google Shopping Feed', () => {
     expect(xml).toContain('<g:availability>preorder</g:availability>')
   })
 
+  // ── Merchant Center acceptance fields (#456) ──────────────────────────────
+
+  it('emits identifier_exists=no + age_group=adult + per-slug google_product_category', async () => {
+    mockFetchAllProducts.mockResolvedValue([
+      {
+        id: 'ring-1',
+        title: 'Moonstone Ring',
+        description: 'Handmade ring',
+        price: '79.00',
+        stock: 1,
+        images: ['https://cdn.example.com/ring-1.jpg'],
+        slug: 'moonstone-ring',
+        sku: null,
+        material: null,
+        weightGrams: null,
+        status: 'ACTIVE',
+        stockType: 'IN_STOCK',
+        category: { name: 'Rings', slug: 'rings' },
+      },
+    ])
+
+    const { GET } = await import('../google-shopping/route')
+    const xml = await (await GET()).text()
+
+    expect(xml).toContain('<g:identifier_exists>no</g:identifier_exists>')
+    expect(xml).toContain('<g:age_group>adult</g:age_group>')
+    expect(xml).toContain('<g:google_product_category>194</g:google_product_category>')
+  })
+
+  it('falls back to Apparel & Accessories > Jewelry (188) for unmapped categories', async () => {
+    mockFetchAllProducts.mockResolvedValue([
+      {
+        id: 'set-1',
+        title: 'Jewelry Set',
+        description: 'Matching set',
+        price: '120.00',
+        stock: 1,
+        images: ['https://cdn.example.com/set.jpg'],
+        slug: 'jewelry-set',
+        sku: null,
+        material: null,
+        weightGrams: null,
+        status: 'ACTIVE',
+        stockType: 'IN_STOCK',
+        category: { name: 'Sets', slug: 'sets' },
+      },
+    ])
+
+    const xml = await (await (await import('../google-shopping/route')).GET()).text()
+    expect(xml).toContain('<g:google_product_category>188</g:google_product_category>')
+  })
+
+  it('emits <g:shipping> with US country + $5.99 standard service', async () => {
+    mockFetchAllProducts.mockResolvedValue([
+      {
+        id: 'bracelet-1',
+        title: 'Bracelet',
+        description: 'd',
+        price: '45.00',
+        stock: 5,
+        images: ['https://cdn.example.com/b.jpg'],
+        slug: 'bracelet',
+        sku: null,
+        material: null,
+        weightGrams: null,
+        status: 'ACTIVE',
+        stockType: 'IN_STOCK',
+        category: { name: 'Bracelets', slug: 'bracelets' },
+      },
+    ])
+
+    const xml = await (await (await import('../google-shopping/route')).GET()).text()
+    expect(xml).toMatch(
+      /<g:shipping>[\s\S]*<g:country>US<\/g:country>[\s\S]*<g:price>5\.99 USD<\/g:price>[\s\S]*<\/g:shipping>/,
+    )
+  })
+
+  it('emits a 14-day RETURN_IN_X_DAYS_NO_FEE policy', async () => {
+    mockFetchAllProducts.mockResolvedValue([
+      {
+        id: 'bracelet-2',
+        title: 'B',
+        description: 'd',
+        price: '10.00',
+        stock: 1,
+        images: ['https://cdn.example.com/b.jpg'],
+        slug: 'b2',
+        sku: null,
+        material: null,
+        weightGrams: null,
+        status: 'ACTIVE',
+        stockType: 'IN_STOCK',
+        category: { name: 'Bracelets', slug: 'bracelets' },
+      },
+    ])
+
+    const xml = await (await (await import('../google-shopping/route')).GET()).text()
+    expect(xml).toMatch(
+      /<g:return_policy>[\s\S]*<g:policy>RETURN_IN_X_DAYS_NO_FEE<\/g:policy>[\s\S]*<g:return_days>14<\/g:return_days>[\s\S]*<\/g:return_policy>/,
+    )
+  })
+
+  it('emits up to 10 additional_image_link entries from images[1..10] and skips the hero', async () => {
+    const images = Array.from(
+      { length: 13 },
+      (_, idx) => `https://cdn.example.com/image-${idx}.jpg`,
+    )
+    mockFetchAllProducts.mockResolvedValue([
+      {
+        id: 'gallery-1',
+        title: 'Gallery',
+        description: 'd',
+        price: '10.00',
+        stock: 1,
+        images,
+        slug: 'gallery',
+        sku: null,
+        material: null,
+        weightGrams: null,
+        status: 'ACTIVE',
+        stockType: 'IN_STOCK',
+        category: { name: 'Rings', slug: 'rings' },
+      },
+    ])
+
+    const xml = await (await (await import('../google-shopping/route')).GET()).text()
+    const additionalMatches = xml.match(/<g:additional_image_link>/g) ?? []
+    expect(additionalMatches).toHaveLength(10)
+    // The hero (image-0) must not also appear as additional.
+    expect(xml).not.toContain(
+      '<g:additional_image_link>https://cdn.example.com/image-0.jpg</g:additional_image_link>',
+    )
+    expect(xml).toContain(
+      '<g:additional_image_link>https://cdn.example.com/image-10.jpg</g:additional_image_link>',
+    )
+    expect(xml).not.toContain(
+      '<g:additional_image_link>https://cdn.example.com/image-11.jpg</g:additional_image_link>',
+    )
+  })
+
   it('returns empty feed and logs error when API is unavailable (regression: #288)', async () => {
     const apiFailure = new Error('API 400: limit must not be greater than 100')
     mockFetchAllProducts.mockRejectedValue(apiFailure)
