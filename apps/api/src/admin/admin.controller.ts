@@ -3,6 +3,7 @@ import { Role } from '@prisma/client'
 import { Roles } from '../common/decorators/roles.decorator'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
 import { RolesGuard } from '../auth/guards/roles.guard'
+import { AdminInboxService } from './admin-inbox.service'
 import { AdminOrdersAnalyticsService } from './admin-orders-analytics.service'
 import { AdminProductsAnalyticsService } from './admin-products-analytics.service'
 import { AdminRevenueService } from './admin-revenue.service'
@@ -16,6 +17,7 @@ import { TopProductsQueryDto } from './dto/top-products-query.dto'
 export class AdminController {
   constructor(
     private readonly adminService: AdminService,
+    private readonly adminInboxService: AdminInboxService,
     private readonly adminRevenueService: AdminRevenueService,
     private readonly adminProductsAnalyticsService: AdminProductsAnalyticsService,
     private readonly adminOrdersAnalyticsService: AdminOrdersAnalyticsService,
@@ -25,6 +27,12 @@ export class AdminController {
   @HttpCode(HttpStatus.OK)
   getStats() {
     return this.adminService.getStats()
+  }
+
+  @Get('dashboard/inbox')
+  @HttpCode(HttpStatus.OK)
+  getInbox() {
+    return this.adminInboxService.getInbox()
   }
 
   @Get('stats/revenue')

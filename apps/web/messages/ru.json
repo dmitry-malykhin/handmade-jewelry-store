@@ -1179,7 +1179,14 @@
     "ordersShipDialogTrackingPlaceholder": "например, 9400110200883861123456",
     "ordersShipDialogCancel": "Отмена",
     "ordersShipDialogSubmit": "Отгрузить и уведомить",
-    "ordersShipDialogSubmitting": "Отправляем…"
+    "ordersShipDialogSubmitting": "Отправляем…",
+    "actionInboxTitle": "Требует внимания",
+    "actionInboxNewPaidOrders": "Новые оплаченные заказы",
+    "actionInboxOverdueProduction": "Просрочено в производстве",
+    "actionInboxPendingReviews": "Отзывы на модерации",
+    "actionInboxLowStock": "Заканчивается или нет в наличии",
+    "actionInboxDraftProducts": "Черновики товаров",
+    "actionInboxCountAriaLabel": "Ожидает действий: {count}"
   },
   "errors": {
     "somethingWentWrong": "Что-то пошло не так",

@@ -1179,7 +1179,14 @@
     "ordersShipDialogTrackingPlaceholder": "e.g. 9400110200883861123456",
     "ordersShipDialogCancel": "Cancel",
     "ordersShipDialogSubmit": "Mark shipped and notify",
-    "ordersShipDialogSubmitting": "Sending…"
+    "ordersShipDialogSubmitting": "Sending…",
+    "actionInboxTitle": "What needs attention",
+    "actionInboxNewPaidOrders": "New paid orders to process",
+    "actionInboxOverdueProduction": "Overdue production (past promised ship date)",
+    "actionInboxPendingReviews": "Reviews waiting on moderation",
+    "actionInboxLowStock": "Low or out-of-stock pieces",
+    "actionInboxDraftProducts": "Draft products not yet published",
+    "actionInboxCountAriaLabel": "{count} item(s) pending"
   },
   "errors": {
     "somethingWentWrong": "Something went wrong",
