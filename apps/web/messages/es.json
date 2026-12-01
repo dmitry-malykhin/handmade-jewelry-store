@@ -441,7 +441,11 @@
     "statusDescription": "Shadcn/ui + Tailwind CSS v4 configurado",
     "statusBody": "El sistema de diseño está listo. Las páginas completas con catálogo de productos y pago se crearán en los próximos issues.",
     "shopNow": "Comprar ahora",
-    "learnMore": "Más información"
+    "learnMore": "Más información",
+    "heroEyebrow": "Hecho a mano con materiales éticos",
+    "heroTitle": "Joyas que cuentan tu historia",
+    "heroSubtitle": "Cada pulsera, collar y par de pendientes se crea a mano en nuestro estudio, pieza por pieza.",
+    "heroCta": "Ver la colección"
   },
   "checkoutPage": {
     "loyalty": {
