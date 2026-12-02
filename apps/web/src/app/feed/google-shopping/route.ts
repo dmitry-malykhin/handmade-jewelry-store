@@ -5,6 +5,24 @@ import type { Product } from '@jewelry/shared'
 
 const SITE_URL = getSiteUrl()
 const BRAND = 'Senichka'
+// Mirrors SHIPPING_OPTIONS.standard.baseCost; duplicated as a literal to keep
+// this route in the static edge runtime without pulling the whole checkout lib.
+const STANDARD_SHIPPING_COST_USD = '5.99'
+// Max additional images Google Merchant Center accepts per item.
+const ADDITIONAL_IMAGE_LIMIT = 10
+// Return window matches /refund-policy — 14 days from delivery (CRD Art. 9).
+const RETURN_WINDOW_DAYS = 14
+
+// Google Product Category IDs for the jewelry taxonomy (Apparel & Accessories
+// > Jewelry). Mapping by our catalog slugs — anything unmapped falls back to
+// the generic "Jewelry" root so MC does not reject the item outright.
+const GOOGLE_PRODUCT_CATEGORY_BY_SLUG: Record<string, number> = {
+  rings: 194,
+  necklaces: 191,
+  bracelets: 187,
+  earrings: 193,
+}
+const GOOGLE_PRODUCT_CATEGORY_FALLBACK = 188
 
 // ISR — regenerate feed every 6 hours
 export const revalidate = 21600
@@ -24,11 +42,24 @@ function mapAvailability(stock: number, stockType: string): string {
   return 'out_of_stock'
 }
 
+function resolveGoogleCategoryId(categorySlug: string | undefined): number {
+  if (!categorySlug) return GOOGLE_PRODUCT_CATEGORY_FALLBACK
+  return GOOGLE_PRODUCT_CATEGORY_BY_SLUG[categorySlug] ?? GOOGLE_PRODUCT_CATEGORY_FALLBACK
+}
+
 function buildProductEntry(product: Product): string {
   const price = parseFloat(product.price).toFixed(2)
   const productUrl = `${SITE_URL}/en/products/${product.slug}`
   const imageUrl = product.images[0] ?? ''
   const availability = mapAvailability(product.stock, product.stockType)
+  const googleCategoryId = resolveGoogleCategoryId(product.category?.slug)
+
+  // Up to 10 extra images under the hero; preserves gallery for the Shopping
+  // card hover carousel.
+  const additionalImages = product.images
+    .slice(1, ADDITIONAL_IMAGE_LIMIT + 1)
+    .map((url) => `      <g:additional_image_link>${escapeXml(url)}</g:additional_image_link>`)
+    .join('\n')
 
   return `
     <item>
@@ -37,15 +68,28 @@ function buildProductEntry(product: Product): string {
       <g:description>${escapeXml(product.description.slice(0, 5000))}</g:description>
       <g:link>${escapeXml(productUrl)}</g:link>
       <g:image_link>${escapeXml(imageUrl)}</g:image_link>
+${additionalImages}
       <g:price>${price} USD</g:price>
       <g:availability>${availability}</g:availability>
       <g:condition>new</g:condition>
       <g:brand>${BRAND}</g:brand>
+      <g:identifier_exists>no</g:identifier_exists>
+      <g:age_group>adult</g:age_group>
       ${product.sku ? `<g:mpn>${escapeXml(product.sku)}</g:mpn>` : ''}
       ${product.material ? `<g:material>${escapeXml(product.material)}</g:material>` : ''}
       ${product.weightGrams ? `<g:shipping_weight>${product.weightGrams} g</g:shipping_weight>` : ''}
-      <g:product_type>${escapeXml(product.category.name)}</g:product_type>
-      <g:google_product_category>188</g:google_product_category>
+      <g:product_type>${escapeXml(product.category?.name ?? 'Jewelry')}</g:product_type>
+      <g:google_product_category>${googleCategoryId}</g:google_product_category>
+      <g:shipping>
+        <g:country>US</g:country>
+        <g:service>Standard</g:service>
+        <g:price>${STANDARD_SHIPPING_COST_USD} USD</g:price>
+      </g:shipping>
+      <g:return_policy>
+        <g:country>US</g:country>
+        <g:policy>RETURN_IN_X_DAYS_NO_FEE</g:policy>
+        <g:return_days>${RETURN_WINDOW_DAYS}</g:return_days>
+      </g:return_policy>
     </item>`
 }
 
