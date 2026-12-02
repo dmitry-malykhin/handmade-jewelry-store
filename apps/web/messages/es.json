@@ -445,7 +445,9 @@
     "heroEyebrow": "Hecho a mano con materiales éticos",
     "heroTitle": "Joyas que cuentan tu historia",
     "heroSubtitle": "Cada pulsera, collar y par de pendientes se crea a mano en nuestro estudio, pieza por pieza.",
-    "heroCta": "Ver la colección"
+    "heroCta": "Ver la colección",
+    "shopByCategoryHeading": "Comprar por categoría",
+    "featuredProductsHeading": "Favoritos de los clientes"
   },
   "checkoutPage": {
     "loyalty": {
