@@ -9,6 +9,7 @@ import { CatalogHeader } from './_components/catalog-header'
 import { CatalogFilters } from './_components/catalog-filters'
 import { CatalogFiltersMobile } from './_components/catalog-filters-mobile'
 import { CatalogPagination } from './_components/catalog-pagination'
+import { HomeHero } from './_components/home-hero'
 
 // ISR — revalidate catalog every hour so new products appear without full redeploy
 export const revalidate = 3600
@@ -133,50 +134,53 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
     : undefined
 
   return (
-    <section aria-labelledby="catalog-heading" className="container mx-auto px-4 py-8">
-      <CatalogHeader
-        title={t('title')}
-        productsCount={t('productsCount', { count: meta.totalCount })}
-      />
+    <>
+      <HomeHero />
+      <section aria-labelledby="catalog-heading" className="container mx-auto px-4 py-8">
+        <CatalogHeader
+          title={t('title')}
+          productsCount={t('productsCount', { count: meta.totalCount })}
+        />
 
-      {activeCategory?.description && (
-        <section
-          aria-labelledby="category-heading"
-          className="mb-6 rounded-lg border border-border bg-accent/30 p-6"
-        >
-          <h2 id="category-heading" className="font-display text-2xl font-normal text-foreground">
-            {activeCategory.name}
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">{activeCategory.description}</p>
-        </section>
-      )}
+        {activeCategory?.description && (
+          <section
+            aria-labelledby="category-heading"
+            className="mb-6 rounded-lg border border-border bg-accent/30 p-6"
+          >
+            <h2 id="category-heading" className="font-display text-2xl font-normal text-foreground">
+              {activeCategory.name}
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">{activeCategory.description}</p>
+          </section>
+        )}
 
-      {/* Mobile filters trigger — visible below lg breakpoint */}
-      <div className="mb-4 lg:hidden">
-        <Suspense fallback={null}>
-          <CatalogFiltersMobile categories={categories} activeFiltersCount={activeFiltersCount} />
-        </Suspense>
-      </div>
-
-      <div className="flex gap-8">
-        <div className="hidden w-64 shrink-0 lg:block">
-          {/* CatalogFilters uses useSearchParams — must be wrapped in Suspense */}
-          <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-accent/10" />}>
-            <CatalogFilters categories={categories} />
+        {/* Mobile filters trigger — visible below lg breakpoint */}
+        <div className="mb-4 lg:hidden">
+          <Suspense fallback={null}>
+            <CatalogFiltersMobile categories={categories} activeFiltersCount={activeFiltersCount} />
           </Suspense>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <Suspense fallback={<ProductGridSkeleton cardCount={PRODUCTS_PER_PAGE} />}>
-            <ProductGrid products={products} />
-          </Suspense>
-          <CatalogPagination
-            currentPage={currentPage}
-            totalPages={meta.totalPages}
-            searchParams={activeSearchParams}
-          />
+        <div className="flex gap-8">
+          <div className="hidden w-64 shrink-0 lg:block">
+            {/* CatalogFilters uses useSearchParams — must be wrapped in Suspense */}
+            <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-accent/10" />}>
+              <CatalogFilters categories={categories} />
+            </Suspense>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <Suspense fallback={<ProductGridSkeleton cardCount={PRODUCTS_PER_PAGE} />}>
+              <ProductGrid products={products} />
+            </Suspense>
+            <CatalogPagination
+              currentPage={currentPage}
+              totalPages={meta.totalPages}
+              searchParams={activeSearchParams}
+            />
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   )
 }

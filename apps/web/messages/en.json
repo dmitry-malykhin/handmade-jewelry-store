@@ -441,7 +441,11 @@
     "statusDescription": "Shadcn/ui + Tailwind CSS v4 configured",
     "statusBody": "The design system is set up. Full pages with product catalog and checkout will be built in upcoming issues.",
     "shopNow": "Shop Now",
-    "learnMore": "Learn More"
+    "learnMore": "Learn More",
+    "heroEyebrow": "Handmade with ethically sourced beads",
+    "heroTitle": "Jewelry that tells your story",
+    "heroSubtitle": "Every bracelet, necklace, and pair of earrings is crafted by hand in our studio — one piece at a time.",
+    "heroCta": "Shop the collection"
   },
   "checkoutPage": {
     "loyalty": {
