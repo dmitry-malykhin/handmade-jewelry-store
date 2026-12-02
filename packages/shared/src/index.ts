@@ -88,6 +88,15 @@ export interface AdminStats {
   totalRevenueCents: number
 }
 
+// Admin dashboard "what needs attention today" widget (#479).
+export interface AdminInbox {
+  newPaidOrdersCount: number
+  overdueProductionCount: number
+  pendingReviewsCount: number
+  lowStockCount: number
+  draftProductsCount: number
+}
+
 export type RevenueChartPeriod = '7d' | '30d' | '90d' | '1y'
 
 export interface RevenueChartDataPoint {

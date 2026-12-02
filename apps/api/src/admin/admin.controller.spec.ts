@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing'
 import { Reflector } from '@nestjs/core'
 import { AdminController } from './admin.controller'
+import { AdminInboxService } from './admin-inbox.service'
 import { AdminOrdersAnalyticsService } from './admin-orders-analytics.service'
 import { AdminProductsAnalyticsService } from './admin-products-analytics.service'
 import { AdminRevenueService } from './admin-revenue.service'
@@ -15,6 +16,10 @@ import {
 
 const mockAdminService = {
   getStats: jest.fn(),
+}
+
+const mockAdminInboxService = {
+  getInbox: jest.fn(),
 }
 
 const mockAdminRevenueService = {
@@ -48,6 +53,7 @@ describe('AdminController', () => {
       controllers: [AdminController],
       providers: [
         { provide: AdminService, useValue: mockAdminService },
+        { provide: AdminInboxService, useValue: mockAdminInboxService },
         { provide: AdminRevenueService, useValue: mockAdminRevenueService },
         { provide: AdminProductsAnalyticsService, useValue: mockAdminProductsAnalyticsService },
         { provide: AdminOrdersAnalyticsService, useValue: mockAdminOrdersAnalyticsService },

@@ -1,4 +1,5 @@
 import type {
+  AdminInbox,
   AdminStats,
   KeyMetrics,
   OrderStatusBreakdownRow,
@@ -9,6 +10,7 @@ import type {
 import { apiClient } from './client'
 
 export type {
+  AdminInbox,
   AdminStats,
   KeyMetrics,
   OrderStatusBreakdownRow,
@@ -19,6 +21,12 @@ export type {
 
 export async function fetchAdminStats(accessToken: string): Promise<AdminStats> {
   return apiClient<AdminStats>('/api/admin/stats', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+}
+
+export async function fetchAdminInbox(accessToken: string): Promise<AdminInbox> {
+  return apiClient<AdminInbox>('/api/admin/dashboard/inbox', {
     headers: { Authorization: `Bearer ${accessToken}` },
   })
 }
