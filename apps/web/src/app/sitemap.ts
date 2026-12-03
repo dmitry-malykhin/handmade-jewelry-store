@@ -86,7 +86,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.3,
     },
     ...categories.map((category) => ({
-      url: `${SITE_URL}/${locale}?categorySlug=${category.slug}`,
+      // #454: real indexable route — the old `/?categorySlug=` parameter URL
+      // self-canonicalized back to the catalog root and never ranked.
+      url: `${SITE_URL}/${locale}/categories/${category.slug}`,
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     })),

@@ -140,7 +140,9 @@ describe('sitemap', () => {
     },
   )
 
-  it('adds category filter pages for each locale', async () => {
+  // #454: category URLs moved to a real indexable route — the old
+  // `/?categorySlug=` parameter URL self-canonicalized to the catalog root.
+  it('adds a dedicated /categories/:slug page for each locale', async () => {
     mockFetchAllProducts.mockResolvedValue([])
     mockFetchCategories.mockResolvedValue([mockCategory] as Awaited<
       ReturnType<typeof productsApi.fetchCategories>
@@ -149,9 +151,10 @@ describe('sitemap', () => {
     const { default: sitemap } = await import('../sitemap')
     const result = await sitemap()
 
-    const categoryUrls = result.filter((entry) => entry.url.includes('categorySlug=rings'))
+    const categoryUrls = result.filter((entry) => entry.url.includes('/categories/rings'))
     expect(categoryUrls).toHaveLength(3)
-    // Facet URL uses locale root, not /shop
-    expect(categoryUrls.every((entry) => /\/(en|ru|es)\?categorySlug=/.test(entry.url))).toBe(true)
+    expect(categoryUrls.every((entry) => /\/(en|ru|es)\/categories\/rings$/.test(entry.url))).toBe(
+      true,
+    )
   })
 })
