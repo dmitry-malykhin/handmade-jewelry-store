@@ -46,7 +46,7 @@ export async function CategoryTiles({ categories }: CategoryTilesProps) {
         {tilesWithImages.map(({ category, imageUrl }) => (
           <li key={category.id}>
             <Link
-              href={`/?categorySlug=${category.slug}`}
+              href={`/categories/${category.slug}`}
               className="group block overflow-hidden rounded-lg border border-border"
             >
               <div className="relative aspect-square overflow-hidden bg-muted">

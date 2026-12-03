@@ -42,8 +42,19 @@ function routeExistsForHref(href: string): boolean {
   }
   const segments = pathOnly.replace(/^\//, '').replace(/\/$/, '').split('/')
   // Static route — folder + page.tsx must exist
-  const candidate = resolve(appDir, ...segments, 'page.tsx')
-  return existsSync(candidate)
+  if (existsSync(resolve(appDir, ...segments, 'page.tsx'))) return true
+  // Dynamic route — e.g. '/categories/rings' resolves via
+  // app/[locale]/categories/[slug]/page.tsx. Only the last segment is
+  // allowed to fall back to a bracketed folder; everything before it must
+  // still match literally.
+  if (segments.length < 2) return false
+  const parentSegments = segments.slice(0, -1)
+  const parentDir = resolve(appDir, ...parentSegments)
+  if (!existsSync(parentDir)) return false
+  const dynamicCandidates = ['[slug]', '[id]'].map((dynamicSegment) =>
+    resolve(parentDir, dynamicSegment, 'page.tsx'),
+  )
+  return dynamicCandidates.some((candidate) => existsSync(candidate))
 }
 
 describe('shared navigation — internal links', () => {

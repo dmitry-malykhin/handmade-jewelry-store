@@ -13,9 +13,9 @@ export function Footer() {
       groupKey: 'shopGroup',
       links: [
         { key: 'allJewelry', href: '/' },
-        { key: 'rings', href: '/?categorySlug=rings' },
-        { key: 'necklaces', href: '/?categorySlug=necklaces' },
-        { key: 'earrings', href: '/?categorySlug=earrings' },
+        { key: 'rings', href: '/categories/rings' },
+        { key: 'necklaces', href: '/categories/necklaces' },
+        { key: 'earrings', href: '/categories/earrings' },
       ],
     },
     {

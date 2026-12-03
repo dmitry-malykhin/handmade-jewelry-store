@@ -28,7 +28,7 @@ export async function ProductDetail({ product }: ProductDetailProps) {
               </li>
               <li>
                 <Link
-                  href={`/?categorySlug=${product.category.slug}`}
+                  href={`/categories/${product.category.slug}`}
                   className="hover:text-foreground"
                 >
                   {product.category.name}

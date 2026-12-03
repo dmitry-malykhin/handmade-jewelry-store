@@ -1641,5 +1641,14 @@
     "withdrawalFormDate": "Дата:",
     "withdrawalFormFootnote": "(*) Нужное оставить.",
     "printButton": "Распечатать бланк"
+  },
+  "categoryPage": {
+    "metaTitle": "{category} — украшения ручной работы",
+    "metaDescriptionFallback": "Украшения ручной работы: {category}. Каждое изделие создаётся вручную.",
+    "breadcrumbHome": "Главная",
+    "paginationLabel": "Постраничная навигация категории",
+    "paginationPrevious": "Предыдущая страница",
+    "paginationNext": "Следующая страница",
+    "paginationInfo": "Страница {current} из {total}"
   }
 }

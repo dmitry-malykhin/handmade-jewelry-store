@@ -1641,5 +1641,14 @@
     "withdrawalFormDate": "Date:",
     "withdrawalFormFootnote": "(*) Delete as appropriate.",
     "printButton": "Print this form"
+  },
+  "categoryPage": {
+    "metaTitle": "{category} — Handmade Jewelry",
+    "metaDescriptionFallback": "Shop handmade {category}, crafted one piece at a time.",
+    "breadcrumbHome": "Home",
+    "paginationLabel": "Category pagination",
+    "paginationPrevious": "Previous page",
+    "paginationNext": "Next page",
+    "paginationInfo": "Page {current} of {total}"
   }
 }

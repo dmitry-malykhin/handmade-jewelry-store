@@ -87,7 +87,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       ? [
           {
             name: product.category.name,
-            href: `/${locale}?categorySlug=${product.category.slug}`,
+            href: `/${locale}/categories/${product.category.slug}`,
           },
         ]
       : []),
