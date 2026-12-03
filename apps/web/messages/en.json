@@ -445,7 +445,9 @@
     "heroEyebrow": "Handmade with ethically sourced beads",
     "heroTitle": "Jewelry that tells your story",
     "heroSubtitle": "Every bracelet, necklace, and pair of earrings is crafted by hand in our studio — one piece at a time.",
-    "heroCta": "Shop the collection"
+    "heroCta": "Shop the collection",
+    "shopByCategoryHeading": "Shop by category",
+    "featuredProductsHeading": "Customer favorites"
   },
   "checkoutPage": {
     "loyalty": {

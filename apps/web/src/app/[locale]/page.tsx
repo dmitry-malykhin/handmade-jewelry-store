@@ -9,7 +9,11 @@ import { CatalogHeader } from './_components/catalog-header'
 import { CatalogFilters } from './_components/catalog-filters'
 import { CatalogFiltersMobile } from './_components/catalog-filters-mobile'
 import { CatalogPagination } from './_components/catalog-pagination'
+import { CategoryTiles } from './_components/category-tiles'
+import { FeaturedProducts } from './_components/featured-products'
 import { HomeHero } from './_components/home-hero'
+
+const FEATURED_PRODUCTS_LIMIT = 4
 
 // ISR — revalidate catalog every hour so new products appear without full redeploy
 export const revalidate = 3600
@@ -133,9 +137,34 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
     ? categories.find((category) => category.slug === categorySlug)
     : undefined
 
+  // #466: the editorial sections (category tiles, featured strip) belong to
+  // the unfiltered landing view only — once a visitor applies a filter or
+  // pages, the grid itself is the point, not the marketing shell above it.
+  const isDefaultView = !categorySlug && currentPage === 1 && activeFiltersCount === 0
+
+  let featuredProducts: Awaited<ReturnType<typeof fetchProducts>>['data'] = []
+  if (isDefaultView) {
+    try {
+      const featuredResponse = await fetchProducts({
+        limit: FEATURED_PRODUCTS_LIMIT,
+        sortBy: 'avgRating',
+        sortOrder: 'desc',
+      })
+      featuredProducts = featuredResponse.data
+    } catch {
+      // API unavailable — featured strip just won't render.
+    }
+  }
+
   return (
     <>
       <HomeHero />
+      {isDefaultView && (
+        <>
+          <CategoryTiles categories={categories} />
+          <FeaturedProducts products={featuredProducts} />
+        </>
+      )}
       <section aria-labelledby="catalog-heading" className="container mx-auto px-4 py-8">
         <CatalogHeader
           title={t('title')}
