@@ -626,7 +626,8 @@ describe('OrdersService', () => {
 
       expect(mockPrismaService.order.findMany).toHaveBeenCalledWith({
         where: { userId: 'user-1' },
-        include: { items: true },
+        // #526: product.productionDays powers the account "Arriving by" estimate.
+        include: { items: { include: { product: { select: { productionDays: true } } } } },
         orderBy: { createdAt: 'desc' },
       })
       expect(orders).toEqual([mockCreatedOrder])

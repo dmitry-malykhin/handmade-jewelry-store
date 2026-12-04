@@ -1253,7 +1253,18 @@
         "CANCELLED": "Отменён",
         "REFUNDED": "Возврат",
         "PARTIALLY_REFUNDED": "Частичный возврат"
-      }
+      },
+      "viewOrderAriaLabel": "Открыть заказ #{id}",
+      "arrivingBy": "Ожидаемая доставка: {date}",
+      "reorderAction": "Повторить заказ",
+      "reorderSuccess": "Товары добавлены в корзину.",
+      "detailMetaTitle": "Детали заказа",
+      "backToOrders": "Назад к заказам",
+      "trackingLabel": "Трек-номер",
+      "subtotalLabel": "Подытог",
+      "shippingLabel": "Доставка",
+      "totalLabel": "Итого",
+      "shippingAddressLabel": "Адрес доставки"
     },
     "addresses": {
       "metaTitle": "Сохранённые адреса",

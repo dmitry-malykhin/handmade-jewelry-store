@@ -1253,7 +1253,18 @@
         "CANCELLED": "Cancelado",
         "REFUNDED": "Reembolsado",
         "PARTIALLY_REFUNDED": "Reembolsado parcialmente"
-      }
+      },
+      "viewOrderAriaLabel": "Ver pedido #{id}",
+      "arrivingBy": "Llega antes del {date}",
+      "reorderAction": "Volver a pedir",
+      "reorderSuccess": "Productos añadidos a tu carrito.",
+      "detailMetaTitle": "Detalles del pedido",
+      "backToOrders": "Volver a pedidos",
+      "trackingLabel": "Seguimiento",
+      "subtotalLabel": "Subtotal",
+      "shippingLabel": "Envío",
+      "totalLabel": "Total",
+      "shippingAddressLabel": "Dirección de envío"
     },
     "addresses": {
       "metaTitle": "Direcciones Guardadas",

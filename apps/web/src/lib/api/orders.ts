@@ -62,6 +62,9 @@ export interface OrderItem {
     sku?: string
     image?: string
   }
+  // #526: "Arriving by" estimate reads this live off the product relation —
+  // null when the product was deleted after purchase.
+  product?: { productionDays: number } | null
 }
 
 export interface OrderStatusHistoryEntry {
@@ -92,6 +95,11 @@ export interface OrderDetails {
   items: OrderItem[]
   createdAt: string
   updatedAt: string
+  // Present on the raw API response (no `select` narrowing server-side) but
+  // only populated once a label is purchased — optional here, required on
+  // AdminOrderDetail where the admin UI always needs to show them.
+  trackingNumber?: string | null
+  shippingCarrier?: string | null
 }
 
 export interface AdminOrderDetail extends OrderDetails {
