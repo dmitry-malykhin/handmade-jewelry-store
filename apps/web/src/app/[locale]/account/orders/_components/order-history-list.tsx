@@ -3,10 +3,14 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/store/auth.store'
+import { useCartStore } from '@/store'
 import { fetchMyOrders, type OrderDetails, type OrderStatus } from '@/lib/api/orders'
+import { buildCartItemsFromOrder } from '../_lib/build-cart-items-from-order'
+import { estimateOrderArrival } from '../_lib/estimate-order-arrival'
 
 const STATUS_BADGE_VARIANT: Record<OrderStatus, string> = {
   PENDING: 'bg-muted text-muted-foreground',
@@ -35,9 +39,18 @@ function formatPrice(amount: number): string {
 export function OrderHistoryList() {
   const t = useTranslations('account.orders')
   const accessToken = useAuthStore((state) => state.accessToken)
+  const addCartItem = useCartStore((state) => state.addItem)
 
   const [orders, setOrders] = useState<OrderDetails[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+
+  function handleReorder(order: OrderDetails) {
+    const cartItems = buildCartItemsFromOrder(order.items)
+    for (const cartItem of cartItems) {
+      addCartItem(cartItem)
+    }
+    toast.success(t('reorderSuccess'))
+  }
 
   useEffect(() => {
     if (!accessToken) return
@@ -81,11 +94,17 @@ export function OrderHistoryList() {
       {orders.map((order) => {
         const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0)
         const previewItems = order.items.slice(0, 3)
+        const arrivalEstimate = estimateOrderArrival(order.status, order.createdAt, order.items)
 
         return (
           <li key={order.id}>
-            <article className="rounded-lg border border-border bg-card p-5">
-              <header className="flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <article className="relative rounded-lg border border-border bg-card p-5 transition-colors hover:bg-accent/30">
+              <Link
+                href={`/account/orders/${order.id}`}
+                className="absolute inset-0 z-0"
+                aria-label={t('viewOrderAriaLabel', { id: order.id.slice(0, 8).toUpperCase() })}
+              />
+              <header className="relative z-10 flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-xs uppercase tracking-wider text-muted-foreground">
                     {t('orderNumber')}
@@ -104,7 +123,13 @@ export function OrderHistoryList() {
                 </span>
               </header>
 
-              <div className="mt-4 flex items-center justify-between gap-4">
+              {arrivalEstimate && (
+                <p className="relative z-10 mt-3 text-sm text-foreground">
+                  {t('arrivingBy', { date: arrivalEstimate })}
+                </p>
+              )}
+
+              <div className="relative z-10 mt-4 flex items-center justify-between gap-4">
                 <ul role="list" className="flex -space-x-2">
                   {previewItems.map((item) => (
                     <li
@@ -135,6 +160,17 @@ export function OrderHistoryList() {
                   </p>
                   <p className="text-base font-semibold">{formatPrice(order.total)}</p>
                 </div>
+              </div>
+
+              <div className="relative z-10 mt-4 flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleReorder(order)}
+                >
+                  {t('reorderAction')}
+                </Button>
               </div>
             </article>
           </li>

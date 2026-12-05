@@ -1253,7 +1253,18 @@
         "CANCELLED": "Cancelled",
         "REFUNDED": "Refunded",
         "PARTIALLY_REFUNDED": "Partially refunded"
-      }
+      },
+      "viewOrderAriaLabel": "View order #{id}",
+      "arrivingBy": "Arriving by {date}",
+      "reorderAction": "Reorder",
+      "reorderSuccess": "Items added to your cart.",
+      "detailMetaTitle": "Order Details",
+      "backToOrders": "Back to orders",
+      "trackingLabel": "Tracking",
+      "subtotalLabel": "Subtotal",
+      "shippingLabel": "Shipping",
+      "totalLabel": "Total",
+      "shippingAddressLabel": "Shipping address"
     },
     "addresses": {
       "metaTitle": "Saved Addresses",

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { NextIntlClientProvider } from 'next-intl'
 import enMessages from '../../../../../../../messages/en.json'
 
@@ -9,14 +10,35 @@ vi.mock('@/lib/api/orders', () => ({
 }))
 
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
+  Link: ({
+    children,
+    href,
+    ...rest
+  }: {
+    children?: React.ReactNode
+    href: string
+    [key: string]: unknown
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
   ),
 }))
 
 vi.mock('@/store/auth.store', () => ({
   useAuthStore: (selector: (state: { accessToken: string | null }) => unknown) =>
     selector({ accessToken: 'test-token' }),
+}))
+
+const mockAddCartItem = vi.fn()
+vi.mock('@/store', () => ({
+  useCartStore: (selector: (state: { addItem: typeof mockAddCartItem }) => unknown) =>
+    selector({ addItem: mockAddCartItem }),
+}))
+
+const mockToastSuccess = vi.fn()
+vi.mock('sonner', () => ({
+  toast: { success: (...args: unknown[]) => mockToastSuccess(...args) },
 }))
 
 import { OrderHistoryList } from '../order-history-list'
@@ -103,5 +125,48 @@ describe('OrderHistoryList', () => {
     renderWithIntl(<OrderHistoryList />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not load/i)
+  })
+
+  // ── Click-through, reorder, arriving-by (#526) ────────────────────────────
+
+  it('links the order card to its detail page', async () => {
+    mockFetchMyOrders.mockResolvedValueOnce([sampleOrder])
+    renderWithIntl(<OrderHistoryList />)
+
+    const detailLink = await screen.findByRole('link', { name: /view order #order-ab/i })
+    expect(detailLink).toHaveAttribute('href', `/account/orders/${sampleOrder.id}`)
+  })
+
+  it('shows an "Arriving by" estimate for a PAID order', async () => {
+    mockFetchMyOrders.mockResolvedValueOnce([sampleOrder])
+    renderWithIntl(<OrderHistoryList />)
+
+    expect(await screen.findByText(/arriving by/i)).toBeInTheDocument()
+  })
+
+  it('omits the "Arriving by" line for a DELIVERED order', async () => {
+    mockFetchMyOrders.mockResolvedValueOnce([{ ...sampleOrder, status: 'DELIVERED' as const }])
+    renderWithIntl(<OrderHistoryList />)
+
+    await screen.findByText(/#ORDER-AB/)
+    expect(screen.queryByText(/arriving by/i)).not.toBeInTheDocument()
+  })
+
+  it('reorder button adds every item to the cart and shows a success toast', async () => {
+    const user = userEvent.setup()
+    mockFetchMyOrders.mockResolvedValueOnce([sampleOrder])
+    renderWithIntl(<OrderHistoryList />)
+
+    const reorderButton = await screen.findByRole('button', { name: /reorder/i })
+    await user.click(reorderButton)
+
+    expect(mockAddCartItem).toHaveBeenCalledWith({
+      productId: 'prod-1',
+      slug: 'bracelet',
+      title: 'Beaded Bracelet',
+      price: 45,
+      image: '',
+    })
+    expect(mockToastSuccess).toHaveBeenCalledWith(expect.stringMatching(/added to your cart/i))
   })
 })

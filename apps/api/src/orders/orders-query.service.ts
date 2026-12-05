@@ -42,7 +42,10 @@ export class OrdersQueryService {
   async findUserOrders(userId: string) {
     return this.prismaService.order.findMany({
       where: { userId },
-      include: { items: true },
+      // #526: product.productionDays powers the "Arriving by" estimate on the
+      // account order list/detail — order-create.service doesn't snapshot it
+      // onto OrderItem, so it's read live off the (nullable) product relation.
+      include: { items: { include: { product: { select: { productionDays: true } } } } },
       orderBy: { createdAt: 'desc' },
     })
   }
@@ -51,7 +54,7 @@ export class OrdersQueryService {
     const order = await this.prismaService.order.findUnique({
       where: { id: orderId },
       include: {
-        items: true,
+        items: { include: { product: { select: { productionDays: true } } } },
         payment: true,
         statusHistory: { orderBy: { createdAt: 'asc' } },
       },
