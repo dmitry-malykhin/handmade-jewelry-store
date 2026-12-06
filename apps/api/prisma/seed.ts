@@ -5,6 +5,29 @@ import {
   NEWSLETTER_DISCOUNT_MIN_ORDER_CENTS,
   NEWSLETTER_DISCOUNT_PERCENT,
 } from '../src/newsletter/welcome-discount'
+import {
+  WELCOME_DISCOUNT_CODE,
+  WELCOME_DISCOUNT_MIN_ORDER_CENTS,
+  WELCOME_DISCOUNT_PERCENT,
+} from '../src/discounts/welcome-code'
+
+export async function seedWelcomeDiscount(prisma: PrismaClient) {
+  // #525: the welcome email prints this code when a new account verifies its
+  // email; the row must exist for checkout to accept it. Upsert keeps admin
+  // edits (deactivation, expiry change) sticky across repeated seed runs.
+  await prisma.discount.upsert({
+    where: { code: WELCOME_DISCOUNT_CODE },
+    update: {},
+    create: {
+      code: WELCOME_DISCOUNT_CODE,
+      type: DiscountType.PERCENTAGE,
+      value: WELCOME_DISCOUNT_PERCENT,
+      minOrderCents: WELCOME_DISCOUNT_MIN_ORDER_CENTS,
+      maxUsages: null,
+      isActive: true,
+    },
+  })
+}
 
 export async function seedNewsletterWelcomeDiscount(prisma: PrismaClient) {
   // #467: the newsletter form prints this code to subscribers; the row must
@@ -390,6 +413,11 @@ async function main() {
     await seedNewsletterWelcomeDiscount(prisma)
     console.log(
       `  ✓ newsletter welcome discount ${NEWSLETTER_DISCOUNT_CODE} (${NEWSLETTER_DISCOUNT_PERCENT}% off)`,
+    )
+
+    await seedWelcomeDiscount(prisma)
+    console.log(
+      `  ✓ account welcome discount ${WELCOME_DISCOUNT_CODE} (${WELCOME_DISCOUNT_PERCENT}% off)`,
     )
 
     console.log('Seeding complete.')
