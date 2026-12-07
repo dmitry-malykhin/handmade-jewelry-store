@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import type { User } from '@prisma/client'
 import { AcceptOrderTermsDto } from './dto/accept-order-terms.dto'
+import { BulkShipOrdersDto } from './dto/bulk-ship-orders.dto'
 import { CreateOrderDto } from './dto/create-order.dto'
 import { OrderExportQueryDto } from './dto/order-export-query.dto'
 import { OrderQueryDto } from './dto/order-query.dto'
@@ -63,6 +64,10 @@ export class OrdersService {
 
   updateTracking(orderId: string, updateOrderTrackingDto: UpdateOrderTrackingDto) {
     return this.ordersStatusService.updateTracking(orderId, updateOrderTrackingDto)
+  }
+
+  bulkMarkShipped(bulkShipOrdersDto: BulkShipOrdersDto) {
+    return this.ordersStatusService.bulkMarkShipped(bulkShipOrdersDto)
   }
 
   exportToCsv(query: OrderExportQueryDto) {

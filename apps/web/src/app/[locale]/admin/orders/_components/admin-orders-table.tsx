@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Download } from 'lucide-react'
@@ -35,6 +35,7 @@ import { useAdminCsvExport } from '@/hooks/useAdminCsvExport'
 import { useAdminListQuery } from '@/hooks/useAdminListQuery'
 import { useAuthStore } from '@/store/auth.store'
 import {
+  bulkShipAdminOrders,
   downloadAdminOrdersCsv,
   fetchAdminOrders,
   updateAdminOrderStatus,
@@ -44,7 +45,13 @@ import { ApiError } from '@/lib/api/client'
 import type { AdminOrdersQueryParams } from '@/lib/api/orders'
 import { captureAdminError } from '@/lib/sentry/capture-admin-error'
 import { getStatusConfirmCopy, requiresStatusConfirmation } from '../_lib/status-confirm'
+import { AdminOrdersBulkBar } from './admin-orders-bulk-bar'
+import { BulkShipDialog } from './bulk-ship-dialog'
 import { ShipWithTrackingDialog } from './ship-with-tracking-dialog'
+
+// Bulk ship only makes sense for orders already in production — mirrors the
+// single-row dropdown, which only ever offers SHIPPED from PROCESSING.
+const BULK_SHIPPABLE_STATUS: OrderStatus = 'PROCESSING'
 
 // Mirrors the backend state machine.
 const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
@@ -103,6 +110,8 @@ export function AdminOrdersTable() {
   // #477: a SHIPPED PATCH must carry tracking info; the ship dialog owns its
   // own state so the plain confirm dialog does not try to render for it.
   const [pendingShipment, setPendingShipment] = useState<{ orderId: string } | null>(null)
+  const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(() => new Set())
+  const [isBulkShipDialogOpen, setIsBulkShipDialogOpen] = useState(false)
 
   const { isExporting, isExportDisabled, handleExport } = useAdminCsvExport({
     download: (token) =>
@@ -158,6 +167,81 @@ export function AdminOrdersTable() {
       toast.error(message)
     },
   })
+
+  const bulkShipMutation = useMutation({
+    mutationFn: (payload: {
+      shippingCarrier: string
+      items: Array<{ orderId: string; trackingNumber: string }>
+    }) => bulkShipAdminOrders(payload, accessToken ?? ''),
+    onSuccess: (result) => {
+      const requested = result.results.length
+      if (result.shippedCount < requested) {
+        toast.success(t('ordersBulkShipPartial', { shipped: result.shippedCount, requested }))
+      } else {
+        toast.success(t('ordersBulkShipSuccess', { count: result.shippedCount }))
+      }
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] })
+      setSelectedOrderIds(new Set())
+      setIsBulkShipDialogOpen(false)
+    },
+    onError: (error) => {
+      captureAdminError(error, {
+        action: 'orders.bulkShip',
+        count: selectedOrderIds.size,
+      })
+      const message = error instanceof ApiError ? error.message : t('ordersBulkShipError')
+      toast.error(message)
+    },
+  })
+
+  // Eligible orders on the current page — only PROCESSING can bulk-ship.
+  const eligibleOrderIds = useMemo(
+    () =>
+      (data?.data ?? [])
+        .filter((order) => order.status === BULK_SHIPPABLE_STATUS)
+        .map((order) => order.id),
+    [data?.data],
+  )
+
+  // Stale selection across pages/filters is confusing — mirrors the products table.
+  useEffect(() => {
+    setSelectedOrderIds(new Set())
+  }, [statusFilter, currentPage])
+
+  const selectedEligibleCount = eligibleOrderIds.filter((orderId) =>
+    selectedOrderIds.has(orderId),
+  ).length
+  const allEligibleSelected =
+    eligibleOrderIds.length > 0 && selectedEligibleCount === eligibleOrderIds.length
+  const someEligibleSelected = selectedEligibleCount > 0 && !allEligibleSelected
+
+  function toggleOrderSelection(orderId: string) {
+    setSelectedOrderIds((previousSet) => {
+      const nextSet = new Set(previousSet)
+      if (nextSet.has(orderId)) {
+        nextSet.delete(orderId)
+      } else {
+        nextSet.add(orderId)
+      }
+      return nextSet
+    })
+  }
+
+  function toggleSelectAllEligible() {
+    setSelectedOrderIds((previousSet) => {
+      const nextSet = new Set(previousSet)
+      if (allEligibleSelected) {
+        eligibleOrderIds.forEach((orderId) => nextSet.delete(orderId))
+      } else {
+        eligibleOrderIds.forEach((orderId) => nextSet.add(orderId))
+      }
+      return nextSet
+    })
+  }
+
+  const selectedOrdersForShipDialog = eligibleOrderIds
+    .filter((orderId) => selectedOrderIds.has(orderId))
+    .map((orderId) => ({ id: orderId }))
 
   function handleStatusChange(orderId: string, newStatus: OrderStatus) {
     if (newStatus === 'SHIPPED') {
@@ -217,6 +301,13 @@ export function AdminOrdersTable() {
         </Select>
       </div>
 
+      <AdminOrdersBulkBar
+        selectedCount={selectedOrderIds.size}
+        onShipClick={() => setIsBulkShipDialogOpen(true)}
+        onClear={() => setSelectedOrderIds(new Set())}
+        isPending={bulkShipMutation.isPending}
+      />
+
       {isOrdersLoading ? (
         <p className="text-sm text-muted-foreground">{t('ordersLoading')}</p>
       ) : (
@@ -225,6 +316,20 @@ export function AdminOrdersTable() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10">
+                    <input
+                      type="checkbox"
+                      checked={allEligibleSelected}
+                      ref={(node) => {
+                        // Indeterminate state can only be set imperatively.
+                        if (node) node.indeterminate = someEligibleSelected
+                      }}
+                      onChange={toggleSelectAllEligible}
+                      disabled={eligibleOrderIds.length === 0}
+                      aria-label={t('ordersBulkSelectAllAriaLabel')}
+                      className="size-4 cursor-pointer rounded border-border accent-primary disabled:cursor-not-allowed disabled:opacity-40"
+                    />
+                  </TableHead>
                   <TableHead>{t('ordersColId')}</TableHead>
                   <TableHead>{t('ordersColCustomer')}</TableHead>
                   <TableHead>{t('ordersColStatus')}</TableHead>
@@ -238,7 +343,7 @@ export function AdminOrdersTable() {
                 {data?.data.length === 0 && (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="py-8 text-center text-sm text-muted-foreground"
                     >
                       {t('ordersEmpty')}
@@ -247,8 +352,22 @@ export function AdminOrdersTable() {
                 )}
                 {data?.data.map((order) => {
                   const allowedNextStatuses = ALLOWED_TRANSITIONS[order.status as OrderStatus] ?? []
+                  const isEligibleForBulkShip = order.status === BULK_SHIPPABLE_STATUS
                   return (
-                    <TableRow key={order.id}>
+                    <TableRow
+                      key={order.id}
+                      data-state={selectedOrderIds.has(order.id) ? 'selected' : undefined}
+                    >
+                      <TableCell>
+                        <input
+                          type="checkbox"
+                          checked={selectedOrderIds.has(order.id)}
+                          onChange={() => toggleOrderSelection(order.id)}
+                          disabled={!isEligibleForBulkShip}
+                          aria-label={t('ordersBulkSelectRowAriaLabel', { id: order.id.slice(-8) })}
+                          className="size-4 cursor-pointer rounded border-border accent-primary disabled:cursor-not-allowed disabled:opacity-40"
+                        />
+                      </TableCell>
                       <TableCell>
                         <code className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                           {order.id.slice(-8)}
@@ -356,6 +475,14 @@ export function AdminOrdersTable() {
             shippingCarrier,
           })
         }}
+      />
+
+      <BulkShipDialog
+        open={isBulkShipDialogOpen}
+        orders={selectedOrdersForShipDialog}
+        isPending={bulkShipMutation.isPending}
+        onClose={() => setIsBulkShipDialogOpen(false)}
+        onConfirm={(values) => bulkShipMutation.mutate(values)}
       />
     </section>
   )

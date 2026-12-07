@@ -8,6 +8,7 @@ import type { ReviewRequestItem } from '../email/templates/review-request.templa
 import { LoyaltyService } from '../loyalty/loyalty.service'
 import { buildUnsubscribeUrl } from '../newsletter/newsletter.service'
 import { PrismaService } from '../prisma/prisma.service'
+import { BulkShipOrdersDto } from './dto/bulk-ship-orders.dto'
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto'
 import { UpdateOrderTrackingDto } from './dto/update-order-tracking.dto'
 import { issueOrderAccessToken } from './order-access-token'
@@ -202,6 +203,37 @@ export class OrdersStatusService {
     }
 
     return updatedOrder
+  }
+
+  // #478: one post-office run ships 5-15 orders at once. Loops updateStatus
+  // per order (full email/loyalty side effects included) instead of a bulk
+  // SQL update, since each order needs its own transition check and tracking
+  // number. A bad orderId or an invalid source status fails that order only
+  // — the rest of the batch still ships.
+  async bulkMarkShipped(bulkShipOrdersDto: BulkShipOrdersDto) {
+    const results: Array<{ orderId: string; success: boolean; error?: string }> = []
+
+    for (const item of bulkShipOrdersDto.items) {
+      try {
+        await this.updateStatus(item.orderId, {
+          status: OrderStatus.SHIPPED,
+          trackingNumber: item.trackingNumber,
+          shippingCarrier: bulkShipOrdersDto.shippingCarrier,
+        })
+        results.push({ orderId: item.orderId, success: true })
+      } catch (error) {
+        results.push({
+          orderId: item.orderId,
+          success: false,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        })
+      }
+    }
+
+    return {
+      shippedCount: results.filter((result) => result.success).length,
+      results,
+    }
   }
 
   async updateTracking(orderId: string, updateOrderTrackingDto: UpdateOrderTrackingDto) {

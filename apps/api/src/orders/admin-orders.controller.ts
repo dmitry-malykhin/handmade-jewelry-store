@@ -15,6 +15,7 @@ import { Role } from '@prisma/client'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
 import { RolesGuard } from '../auth/guards/roles.guard'
 import { Roles } from '../common/decorators/roles.decorator'
+import { BulkShipOrdersDto } from './dto/bulk-ship-orders.dto'
 import { OrderExportQueryDto } from './dto/order-export-query.dto'
 import { OrderQueryDto } from './dto/order-query.dto'
 import { RefundOrderDto } from './dto/refund-order.dto'
@@ -59,6 +60,13 @@ export class AdminOrdersController {
   @Get('production')
   findProductionQueue() {
     return this.ordersProductionService.findProductionQueue()
+  }
+
+  // Bulk ship — placed before :id route so 'bulk-ship' doesn't match :id
+  @Patch('bulk-ship')
+  @HttpCode(HttpStatus.OK)
+  bulkShip(@Body() bulkShipOrdersDto: BulkShipOrdersDto) {
+    return this.ordersService.bulkMarkShipped(bulkShipOrdersDto)
   }
 
   @Get(':id')
