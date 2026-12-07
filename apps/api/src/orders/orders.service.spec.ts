@@ -1057,6 +1057,71 @@ describe('OrdersService', () => {
     })
   })
 
+  // ── bulkMarkShipped ───────────────────────────────────────────────────────
+
+  describe('bulkMarkShipped()', () => {
+    it('ships every order in the batch when all are PROCESSING', async () => {
+      const processingOrderOne = {
+        ...mockCreatedOrder,
+        id: 'order-1',
+        status: OrderStatus.PROCESSING,
+      }
+      const processingOrderTwo = {
+        ...mockCreatedOrder,
+        id: 'order-2',
+        status: OrderStatus.PROCESSING,
+      }
+      mockPrismaService.order.findUnique
+        .mockResolvedValueOnce(processingOrderOne)
+        .mockResolvedValueOnce(processingOrderTwo)
+      mockPrismaService.order.update
+        .mockResolvedValueOnce({ ...processingOrderOne, status: OrderStatus.SHIPPED })
+        .mockResolvedValueOnce({ ...processingOrderTwo, status: OrderStatus.SHIPPED })
+
+      const result = await ordersService.bulkMarkShipped({
+        shippingCarrier: 'USPS',
+        items: [
+          { orderId: 'order-1', trackingNumber: '9400111899223197428490' },
+          { orderId: 'order-2', trackingNumber: '9400111899223197428506' },
+        ],
+      })
+
+      expect(result.shippedCount).toBe(2)
+      expect(result.results).toEqual([
+        { orderId: 'order-1', success: true },
+        { orderId: 'order-2', success: true },
+      ])
+    })
+
+    it('ships the valid orders and reports the rest when one order has an invalid transition', async () => {
+      const processingOrder = { ...mockCreatedOrder, id: 'order-1', status: OrderStatus.PROCESSING }
+      const pendingOrder = { ...mockCreatedOrder, id: 'order-2', status: OrderStatus.PENDING }
+      mockPrismaService.order.findUnique
+        .mockResolvedValueOnce(processingOrder)
+        .mockResolvedValueOnce(pendingOrder)
+      mockPrismaService.order.update.mockResolvedValueOnce({
+        ...processingOrder,
+        status: OrderStatus.SHIPPED,
+      })
+
+      const result = await ordersService.bulkMarkShipped({
+        shippingCarrier: 'USPS',
+        items: [
+          { orderId: 'order-1', trackingNumber: '9400111899223197428490' },
+          { orderId: 'order-2', trackingNumber: '9400111899223197428506' },
+        ],
+      })
+
+      expect(result.shippedCount).toBe(1)
+      expect(result.results[0]).toEqual({ orderId: 'order-1', success: true })
+      const secondResult = result.results[1]
+      expect(secondResult).toBeDefined()
+      expect(secondResult?.orderId).toBe('order-2')
+      expect(secondResult?.success).toBe(false)
+      expect(secondResult?.error).toContain('Cannot transition')
+    })
+  })
+
   // ── exportToCsv ───────────────────────────────────────────────────────────
 
   describe('exportToCsv()', () => {

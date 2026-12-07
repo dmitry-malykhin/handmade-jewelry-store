@@ -3,7 +3,12 @@ import { render, screen, waitFor, within } from '@/test-utils'
 import userEvent from '@testing-library/user-event'
 import { AdminOrdersTable } from '../admin-orders-table'
 import type { OrderDetails } from '@/lib/api/orders'
-import { downloadAdminOrdersCsv, fetchAdminOrders, updateAdminOrderStatus } from '@/lib/api/orders'
+import {
+  bulkShipAdminOrders,
+  downloadAdminOrdersCsv,
+  fetchAdminOrders,
+  updateAdminOrderStatus,
+} from '@/lib/api/orders'
 import { useAuthStore } from '@/store/auth.store'
 import {
   suite as $allureSuite,
@@ -41,6 +46,7 @@ vi.mock('@/lib/api/orders', () => ({
   fetchAdminOrders: vi.fn(),
   updateAdminOrderStatus: vi.fn(),
   downloadAdminOrdersCsv: vi.fn(),
+  bulkShipAdminOrders: vi.fn(),
 }))
 
 vi.mock('@/store/auth.store', () => ({
@@ -54,6 +60,7 @@ vi.mock('sonner', () => ({
 const mockFetchAdminOrders = vi.mocked(fetchAdminOrders)
 const mockUpdateAdminOrderStatus = vi.mocked(updateAdminOrderStatus)
 const mockDownloadAdminOrdersCsv = vi.mocked(downloadAdminOrdersCsv)
+const mockBulkShipAdminOrders = vi.mocked(bulkShipAdminOrders)
 const mockUseAuthStore = vi.mocked(useAuthStore)
 
 const sampleShippingAddress = {
@@ -406,5 +413,82 @@ describe('AdminOrdersTable — Export CSV', () => {
     await user.click(await screen.findByRole('button', { name: /export csv/i }))
 
     expect(mockDownloadAdminOrdersCsv).toHaveBeenCalledWith({ status: 'SHIPPED' }, 'mock-token')
+  })
+})
+
+// ── #478: bulk "mark N orders shipped with tracking" ────────────────────────
+
+describe('AdminOrdersTable — bulk ship', () => {
+  it('only lets PROCESSING orders be selected for bulk ship', async () => {
+    const processingOrder: OrderDetails = {
+      ...sampleOrder,
+      id: 'order-proc-00000001',
+      status: 'PROCESSING',
+    }
+    const pendingOrder: OrderDetails = {
+      ...sampleOrder,
+      id: 'order-pend-00000002',
+      status: 'PENDING',
+    }
+    mockFetchAdminOrders.mockResolvedValue({
+      data: [processingOrder, pendingOrder],
+      meta: { totalCount: 2, page: 1, limit: 20, totalPages: 1 },
+    })
+
+    render(<AdminOrdersTable />)
+    await screen.findByText('00000001')
+
+    expect(screen.getByLabelText('Select order #00000001')).toBeEnabled()
+    expect(screen.getByLabelText('Select order #00000002')).toBeDisabled()
+  })
+
+  it('shows the bulk bar and ship button once an eligible order is selected', async () => {
+    const user = userEvent.setup()
+    const processingOrder: OrderDetails = { ...sampleOrder, status: 'PROCESSING' }
+    mockFetchAdminOrders.mockResolvedValue({
+      data: [processingOrder],
+      meta: { totalCount: 1, page: 1, limit: 20, totalPages: 1 },
+    })
+
+    render(<AdminOrdersTable />)
+    const rowCheckbox = await screen.findByLabelText('Select order #00000001')
+
+    expect(screen.queryByRole('button', { name: /mark shipped/i })).not.toBeInTheDocument()
+    await user.click(rowCheckbox)
+
+    expect(await screen.findByText('1 order(s) selected')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /mark shipped/i })).toBeInTheDocument()
+  })
+
+  it('submits bulkShipAdminOrders with the shared carrier and per-order tracking numbers', async () => {
+    const user = userEvent.setup()
+    const processingOrder: OrderDetails = { ...sampleOrder, status: 'PROCESSING' }
+    mockFetchAdminOrders.mockResolvedValue({
+      data: [processingOrder],
+      meta: { totalCount: 1, page: 1, limit: 20, totalPages: 1 },
+    })
+    mockBulkShipAdminOrders.mockResolvedValue({
+      shippedCount: 1,
+      results: [{ orderId: 'order-00000001', success: true }],
+    })
+
+    render(<AdminOrdersTable />)
+    await user.click(await screen.findByLabelText('Select order #00000001'))
+    await user.click(screen.getByRole('button', { name: /mark shipped/i }))
+
+    const dialog = await screen.findByRole('dialog')
+    const trackingInput = within(dialog).getByLabelText(/tracking number for #00000001/i)
+    await user.type(trackingInput, 'TRK-BULK-1')
+    await user.click(within(dialog).getByRole('button', { name: /ship 1 order/i }))
+
+    await waitFor(() => {
+      expect(mockBulkShipAdminOrders).toHaveBeenCalledWith(
+        {
+          shippingCarrier: expect.any(String),
+          items: [{ orderId: 'order-00000001', trackingNumber: 'TRK-BULK-1' }],
+        },
+        'mock-token',
+      )
+    })
   })
 })

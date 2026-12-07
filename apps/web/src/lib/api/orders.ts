@@ -287,6 +287,30 @@ export async function updateAdminOrderStatus(
   })
 }
 
+export interface BulkShipOrdersPayload {
+  shippingCarrier: string
+  items: Array<{ orderId: string; trackingNumber: string }>
+}
+
+export interface BulkShipOrdersResult {
+  shippedCount: number
+  results: Array<{ orderId: string; success: boolean; error?: string }>
+}
+
+// #478: one post-office run ships 5-15 orders — this collects a tracking
+// number per order and ships them in a single request instead of 5-15
+// separate status-dropdown + tracking-form round trips.
+export async function bulkShipAdminOrders(
+  payload: BulkShipOrdersPayload,
+  accessToken: string,
+): Promise<BulkShipOrdersResult> {
+  return apiClient<BulkShipOrdersResult>('/api/admin/orders/bulk-ship', {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify(payload),
+  })
+}
+
 export async function updateAdminOrderTracking(
   orderId: string,
   payload: UpdateOrderTrackingPayload,
