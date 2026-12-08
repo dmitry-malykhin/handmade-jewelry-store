@@ -5,6 +5,7 @@ import { readCspNonce } from '@/lib/csp-nonce'
 import { fetchProductBySlug } from '@/lib/api/products'
 import { generateBreadcrumbJsonLd, generateProductJsonLd } from '@/lib/seo/json-ld'
 import { buildLocaleAlternates } from '@/lib/seo/alternates'
+import { sanitizeDescriptionForSeo } from '@/lib/seo/sanitize-description'
 import { ReviewsSection } from '@/components/features/reviews/reviews-section'
 import { ProductDetail } from './_components/product-detail'
 import { RelatedProducts } from './_components/related-products'
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const product = await fetchProductBySlug(slug).catch(() => null)
   if (!product) return {}
 
-  const description = product.description.slice(0, 160)
+  const description = sanitizeDescriptionForSeo(product.description, 160)
   const primaryImage = product.images[0]
   const price = parseFloat(product.price).toFixed(2)
   const availability = product.stock > 0 ? 'in stock' : 'out of stock'

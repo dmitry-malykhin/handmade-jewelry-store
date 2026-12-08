@@ -1,6 +1,10 @@
 import { getSiteUrl } from '@/lib/config/site-url'
+import { sanitizeDescriptionForSeo } from './sanitize-description'
 
 const SITE_URL = getSiteUrl()
+
+// Caps the JSON-LD payload size; well above any real product description.
+const PRODUCT_JSON_LD_DESCRIPTION_MAX_LENGTH = 5000
 
 export function generateOrganizationJsonLd() {
   return {
@@ -89,7 +93,10 @@ export function generateProductJsonLd(product: ProductJsonLdProps) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title,
-    description: product.description,
+    description: sanitizeDescriptionForSeo(
+      product.description,
+      PRODUCT_JSON_LD_DESCRIPTION_MAX_LENGTH,
+    ),
     image: product.images,
     ...(product.sku && { sku: product.sku }),
     ...(product.material && { material: product.material }),

@@ -1,6 +1,7 @@
 import { fetchAllProducts } from '@/lib/api/products'
 import { logger } from '@/lib/logger'
 import { getSiteUrl } from '@/lib/config/site-url'
+import { sanitizeDescriptionForSeo } from '@/lib/seo/sanitize-description'
 import type { Product } from '@jewelry/shared'
 
 const SITE_URL = getSiteUrl()
@@ -65,7 +66,7 @@ function buildProductEntry(product: Product): string {
     <item>
       <g:id>${escapeXml(product.id)}</g:id>
       <g:title>${escapeXml(product.title)}</g:title>
-      <g:description>${escapeXml(product.description.slice(0, 5000))}</g:description>
+      <g:description>${escapeXml(sanitizeDescriptionForSeo(product.description, 5000))}</g:description>
       <g:link>${escapeXml(productUrl)}</g:link>
       <g:image_link>${escapeXml(imageUrl)}</g:image_link>
 ${additionalImages}
