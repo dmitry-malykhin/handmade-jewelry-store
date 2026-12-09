@@ -639,6 +639,7 @@
     "resetPasswordBackToForgot": "Request a new link"
   },
   "productDetail": {
+    "metaDescriptionFallback": "Handmade {title} — one of a kind, crafted by hand.",
     "breadcrumbLabel": "Product page location",
     "breadcrumbHome": "Home",
     "imageAlt": "photo {index}",
