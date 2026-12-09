@@ -639,6 +639,7 @@
     "resetPasswordBackToForgot": "Solicitar un nuevo enlace"
   },
   "productDetail": {
+    "metaDescriptionFallback": "Pieza {title} hecha a mano — única en su tipo.",
     "breadcrumbLabel": "Ubicación de la página del producto",
     "breadcrumbHome": "Inicio",
     "imageAlt": "foto {index}",

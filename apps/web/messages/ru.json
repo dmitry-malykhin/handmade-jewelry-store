@@ -639,6 +639,7 @@
     "resetPasswordBackToForgot": "Запросить новую ссылку"
   },
   "productDetail": {
+    "metaDescriptionFallback": "Изделие «{title}» — уникальное, сделано вручную.",
     "breadcrumbLabel": "Расположение страницы товара",
     "breadcrumbHome": "Главная",
     "imageAlt": "фото {index}",
