@@ -103,6 +103,12 @@ describe('ProductPage — notFound behaviour (regression: #289)', () => {
       http.get(`${API_BASE}/api/products/${sampleProduct.slug}`, () =>
         HttpResponse.json(sampleProduct),
       ),
+      http.get(`${API_BASE}/api/products/${sampleProduct.slug}/reviews`, () =>
+        HttpResponse.json({
+          data: [],
+          meta: { totalCount: 0, avgRating: 0, page: 1, limit: 3, totalPages: 1 },
+        }),
+      ),
     )
 
     const ui = await ProductPage({
@@ -125,6 +131,70 @@ describe('ProductPage — notFound behaviour (regression: #289)', () => {
     })
 
     expect(metadata).toEqual({})
+  })
+
+  it('threads approved reviews from the reviews endpoint into the product JSON-LD (#461)', async () => {
+    server.use(
+      http.get(`${API_BASE}/api/products/${sampleProduct.slug}`, () =>
+        HttpResponse.json(sampleProduct),
+      ),
+      http.get(`${API_BASE}/api/products/${sampleProduct.slug}/reviews`, () =>
+        HttpResponse.json({
+          data: [
+            {
+              id: 'review-1',
+              rating: 5,
+              comment: 'Gorgeous!',
+              displayName: 'Jane D.',
+              sellerReply: null,
+              sellerRepliedAt: null,
+              createdAt: '2026-01-15T00:00:00.000Z',
+            },
+          ],
+          meta: { totalCount: 1, avgRating: 5, page: 1, limit: 3, totalPages: 1 },
+        }),
+      ),
+    )
+
+    const ui = await ProductPage({
+      params: Promise.resolve({ locale: 'en', slug: sampleProduct.slug }),
+    })
+    render(ui)
+
+    const jsonLdScript = document.querySelector('script[type="application/ld+json"]')
+    const productJsonLd = JSON.parse(jsonLdScript?.innerHTML ?? '{}')
+
+    expect(productJsonLd.review).toEqual([
+      {
+        '@type': 'Review',
+        author: { '@type': 'Person', name: 'Jane D.' },
+        reviewRating: { '@type': 'Rating', ratingValue: 5, bestRating: 5 },
+        reviewBody: 'Gorgeous!',
+        datePublished: '2026-01-15T00:00:00.000Z',
+      },
+    ])
+  })
+
+  it('omits review nodes when the reviews endpoint fails (JSON-LD still renders)', async () => {
+    server.use(
+      http.get(`${API_BASE}/api/products/${sampleProduct.slug}`, () =>
+        HttpResponse.json(sampleProduct),
+      ),
+      http.get(`${API_BASE}/api/products/${sampleProduct.slug}/reviews`, () =>
+        HttpResponse.json({ message: 'Server error' }, { status: 500 }),
+      ),
+    )
+
+    const ui = await ProductPage({
+      params: Promise.resolve({ locale: 'en', slug: sampleProduct.slug }),
+    })
+    render(ui)
+
+    const jsonLdScript = document.querySelector('script[type="application/ld+json"]')
+    const productJsonLd = JSON.parse(jsonLdScript?.innerHTML ?? '{}')
+
+    expect(productJsonLd.review).toBeUndefined()
+    expect(productJsonLd['@type']).toBe('Product')
   })
 
   it('generateMetadata builds canonical /products/<slug> when product exists', async () => {

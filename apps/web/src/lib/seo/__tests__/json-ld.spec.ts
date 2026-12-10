@@ -101,6 +101,65 @@ describe('generateProductJsonLd', () => {
     const ruResult = generateProductJsonLd({ ...baseProduct, locale: 'ru' })
     expect(ruResult.offers.url).toMatch(/\/ru\/products\/sterling-silver-moonstone-ring$/)
   })
+
+  // ── #461: brand, itemCondition, priceValidUntil, individual review nodes ──
+
+  it('always includes brand as Senichka', () => {
+    const result = generateProductJsonLd(baseProduct)
+    expect(result.brand).toEqual({ '@type': 'Brand', name: 'Senichka' })
+  })
+
+  it('always sets itemCondition to NewCondition — handmade pieces never ship used', () => {
+    const result = generateProductJsonLd(baseProduct)
+    expect(result.offers.itemCondition).toBe('https://schema.org/NewCondition')
+  })
+
+  it('sets priceValidUntil to a future ISO date so Search Console stops warning about expiration', () => {
+    const result = generateProductJsonLd(baseProduct)
+    expect(result.offers.priceValidUntil).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(new Date(result.offers.priceValidUntil).getTime()).toBeGreaterThan(Date.now())
+  })
+
+  it('omits review when no reviews are provided', () => {
+    const result = generateProductJsonLd(baseProduct)
+    expect(result.review).toBeUndefined()
+  })
+
+  it('omits review when an empty reviews array is provided', () => {
+    const result = generateProductJsonLd({ ...baseProduct, reviews: [] })
+    expect(result.review).toBeUndefined()
+  })
+
+  it('maps each review into a Review node with author and reviewRating', () => {
+    const result = generateProductJsonLd({
+      ...baseProduct,
+      reviews: [
+        {
+          authorName: 'Jane D.',
+          rating: 5,
+          comment: 'Beautiful ring!',
+          createdAt: '2026-01-15T00:00:00.000Z',
+        },
+        { authorName: 'Alex', rating: 4, comment: null, createdAt: '2026-01-10T00:00:00.000Z' },
+      ],
+    })
+
+    expect(result.review).toEqual([
+      {
+        '@type': 'Review',
+        author: { '@type': 'Person', name: 'Jane D.' },
+        reviewRating: { '@type': 'Rating', ratingValue: 5, bestRating: 5 },
+        reviewBody: 'Beautiful ring!',
+        datePublished: '2026-01-15T00:00:00.000Z',
+      },
+      {
+        '@type': 'Review',
+        author: { '@type': 'Person', name: 'Alex' },
+        reviewRating: { '@type': 'Rating', ratingValue: 4, bestRating: 5 },
+        datePublished: '2026-01-10T00:00:00.000Z',
+      },
+    ])
+  })
 })
 
 describe('generateBreadcrumbJsonLd', () => {

@@ -36,6 +36,13 @@ export function generateBreadcrumbJsonLd(items: BreadcrumbItem[]) {
   }
 }
 
+export interface ProductJsonLdReview {
+  authorName: string
+  rating: number
+  comment: string | null
+  createdAt: string
+}
+
 export interface ProductJsonLdProps {
   title: string
   description: string
@@ -48,7 +55,19 @@ export interface ProductJsonLdProps {
   avgRating: number
   reviewCount: number
   locale: string
+  // #461: top approved reviews — individual Review nodes give Google more
+  // chances to render the star snippet than aggregateRating alone.
+  reviews?: ProductJsonLdReview[]
 }
+
+// Handmade pieces ship brand new, never used/refurbished — this never varies
+// per product, so it's a constant rather than a prop.
+const PRODUCT_ITEM_CONDITION = 'https://schema.org/NewCondition'
+
+// Google Search Console warns on offers with no expiration — a far-future,
+// rolling 1-year date satisfies the check without us tracking per-product
+// sale windows we don't have.
+const PRICE_VALID_FOR_DAYS = 365
 
 export interface HowToStep {
   name: string
@@ -89,6 +108,10 @@ export function generateHowToJsonLd({
 }
 
 export function generateProductJsonLd(product: ProductJsonLdProps) {
+  const priceValidUntil = new Date(Date.now() + PRICE_VALID_FOR_DAYS * 86_400_000)
+    .toISOString()
+    .slice(0, 10)
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -98,6 +121,7 @@ export function generateProductJsonLd(product: ProductJsonLdProps) {
       PRODUCT_JSON_LD_DESCRIPTION_MAX_LENGTH,
     ),
     image: product.images,
+    brand: { '@type': 'Brand', name: 'Senichka' },
     ...(product.sku && { sku: product.sku }),
     ...(product.material && { material: product.material }),
     ...(product.avgRating > 0 && {
@@ -107,10 +131,22 @@ export function generateProductJsonLd(product: ProductJsonLdProps) {
         reviewCount: product.reviewCount,
       },
     }),
+    ...(product.reviews &&
+      product.reviews.length > 0 && {
+        review: product.reviews.map((review) => ({
+          '@type': 'Review',
+          author: { '@type': 'Person', name: review.authorName },
+          reviewRating: { '@type': 'Rating', ratingValue: review.rating, bestRating: 5 },
+          ...(review.comment && { reviewBody: review.comment }),
+          datePublished: review.createdAt,
+        })),
+      }),
     offers: {
       '@type': 'Offer',
       price: parseFloat(product.price).toFixed(2),
       priceCurrency: 'USD',
+      priceValidUntil,
+      itemCondition: PRODUCT_ITEM_CONDITION,
       availability:
         product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       url: `${SITE_URL}/${product.locale}/products/${product.slug}`,
