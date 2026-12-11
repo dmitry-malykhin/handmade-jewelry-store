@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { readCspNonce } from '@/lib/csp-nonce'
 import { fetchProductBySlug } from '@/lib/api/products'
+import { fetchProductReviews } from '@/lib/api/reviews'
 import { generateBreadcrumbJsonLd, generateProductJsonLd } from '@/lib/seo/json-ld'
 import { buildLocaleAlternates } from '@/lib/seo/alternates'
 import { truncateForMeta } from '@/lib/seo/sanitize-description'
@@ -13,6 +14,10 @@ import { ProductViewTracker } from './_components/product-view-tracker'
 
 // 1 h ISR — matches the catalog window.
 export const revalidate = 3600
+
+// #461: individual Review nodes give Google more chances to render the star
+// snippet than aggregateRating alone — 3 is plenty without bloating the payload.
+const JSON_LD_REVIEW_COUNT = 3
 
 interface ProductPageProps {
   params: Promise<{ locale: string; slug: string }>
@@ -73,6 +78,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const t = await getTranslations('productDetail')
 
+  // Best-effort — a reviews-API hiccup must not block the page itself, it
+  // just means the JSON-LD ships without individual Review nodes this time.
+  const reviews = await fetchProductReviews(slug, 1, JSON_LD_REVIEW_COUNT)
+    .then((response) => response.data)
+    .catch(() => [])
+
   const productJsonLd = generateProductJsonLd({
     title: product.title,
     description: product.description,
@@ -85,6 +96,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
     avgRating: product.avgRating,
     reviewCount: product.reviewCount,
     locale,
+    reviews: reviews.map((review) => ({
+      authorName: review.displayName,
+      rating: review.rating,
+      comment: review.comment,
+      createdAt: review.createdAt,
+    })),
   })
 
   const breadcrumbJsonLd = generateBreadcrumbJsonLd([
