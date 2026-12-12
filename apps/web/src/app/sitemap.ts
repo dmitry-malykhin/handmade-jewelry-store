@@ -9,6 +9,18 @@ const SITE_URL = getSiteUrl()
 // ISR — regenerate sitemap every hour alongside catalog revalidation
 export const revalidate = 3600
 
+// #463: Google flags "hreflang error: no return tag" when translated URLs
+// appear in the sitemap without pointing back at each other. `path` is the
+// route without locale prefix (e.g. "/faq", `/products/${slug}`).
+function buildSitemapAlternates(path: string): Record<string, string> {
+  const languages: Record<string, string> = {}
+  for (const locale of routing.locales) {
+    languages[locale] = `${SITE_URL}/${locale}${path}`
+  }
+  languages['x-default'] = `${SITE_URL}/${routing.defaultLocale}${path}`
+  return languages
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let products: { slug: string; updatedAt: string }[] = []
   let categories: { slug: string }[] = []
@@ -31,77 +43,55 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })
   }
 
-  const staticEntries: MetadataRoute.Sitemap = routing.locales.flatMap((locale) => [
-    {
-      // Home is the catalog — daily change frequency, highest priority
-      url: `${SITE_URL}/${locale}`,
-      changeFrequency: 'daily',
-      priority: 1.0,
-    },
-    {
-      // High-SEO-value evergreen content; rarely changes.
-      url: `${SITE_URL}/${locale}/ring-size-guide`,
-      changeFrequency: 'yearly' as const,
-      priority: 0.6,
-    },
+  // One row per *route* (not per locale) — each becomes N sitemap entries
+  // (one per locale) sharing the same `alternates.languages` return-tag map.
+  const staticRoutes: Array<{
+    path: string
+    changeFrequency: NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>
+    priority: number
+  }> = [
+    // Home is the catalog — daily change frequency, highest priority
+    { path: '', changeFrequency: 'daily', priority: 1.0 },
+    // High-SEO-value evergreen content; rarely changes.
+    { path: '/ring-size-guide', changeFrequency: 'yearly', priority: 0.6 },
     // Trust pages — evergreen, conversion-critical for handmade jewelry
-    {
-      url: `${SITE_URL}/${locale}/faq`,
-      changeFrequency: 'monthly' as const,
-      priority: 0.7,
-    },
-    {
-      url: `${SITE_URL}/${locale}/shipping`,
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-    },
-    {
-      url: `${SITE_URL}/${locale}/care`,
-      changeFrequency: 'yearly' as const,
-      priority: 0.5,
-    },
-    {
-      url: `${SITE_URL}/${locale}/about`,
-      changeFrequency: 'monthly' as const,
-      priority: 0.7,
-    },
-    {
-      url: `${SITE_URL}/${locale}/contact`,
-      changeFrequency: 'yearly' as const,
-      priority: 0.6,
-    },
-    {
-      url: `${SITE_URL}/${locale}/privacy`,
-      changeFrequency: 'yearly' as const,
-      priority: 0.3,
-    },
-    {
-      url: `${SITE_URL}/${locale}/terms`,
-      changeFrequency: 'yearly' as const,
-      priority: 0.3,
-    },
-    {
-      url: `${SITE_URL}/${locale}/impressum`,
-      changeFrequency: 'yearly' as const,
-      priority: 0.3,
-    },
+    { path: '/faq', changeFrequency: 'monthly', priority: 0.7 },
+    { path: '/shipping', changeFrequency: 'monthly', priority: 0.6 },
+    { path: '/care', changeFrequency: 'yearly', priority: 0.5 },
+    { path: '/about', changeFrequency: 'monthly', priority: 0.7 },
+    { path: '/contact', changeFrequency: 'yearly', priority: 0.6 },
+    { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 },
+    { path: '/terms', changeFrequency: 'yearly', priority: 0.3 },
+    { path: '/impressum', changeFrequency: 'yearly', priority: 0.3 },
     ...categories.map((category) => ({
       // #454: real indexable route — the old `/?categorySlug=` parameter URL
       // self-canonicalized back to the catalog root and never ranked.
-      url: `${SITE_URL}/${locale}/categories/${category.slug}`,
+      path: `/categories/${category.slug}`,
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     })),
-  ])
+  ]
 
-  const productEntries: MetadataRoute.Sitemap = products.flatMap((product) =>
-    routing.locales.map((locale) => ({
+  const staticEntries: MetadataRoute.Sitemap = staticRoutes.flatMap((route) => {
+    const alternates = { languages: buildSitemapAlternates(route.path) }
+    return routing.locales.map((locale) => ({
+      url: `${SITE_URL}/${locale}${route.path}`,
+      changeFrequency: route.changeFrequency,
+      priority: route.priority,
+      alternates,
+    }))
+  })
+
+  const productEntries: MetadataRoute.Sitemap = products.flatMap((product) => {
+    const alternates = { languages: buildSitemapAlternates(`/products/${product.slug}`) }
+    return routing.locales.map((locale) => ({
       url: `${SITE_URL}/${locale}/products/${product.slug}`,
       lastModified: new Date(product.updatedAt),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
-    })),
-  )
+      alternates,
+    }))
+  })
 
   return [...staticEntries, ...productEntries]
 }
