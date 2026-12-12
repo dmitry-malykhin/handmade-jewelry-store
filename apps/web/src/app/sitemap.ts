@@ -21,8 +21,13 @@ function buildSitemapAlternates(path: string): Record<string, string> {
   return languages
 }
 
+// #462: Google Images/Lens is a real traffic source for a visually-driven
+// category like handmade jewelry — cap matches the fix hypothesis and stays
+// well under Google's own 1,000-images-per-URL sitemap limit.
+const MAX_SITEMAP_IMAGES_PER_PRODUCT = 5
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let products: { slug: string; updatedAt: string }[] = []
+  let products: { slug: string; updatedAt: string; images: string[] }[] = []
   let categories: { slug: string }[] = []
 
   try {
@@ -84,12 +89,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const productEntries: MetadataRoute.Sitemap = products.flatMap((product) => {
     const alternates = { languages: buildSitemapAlternates(`/products/${product.slug}`) }
+    const images = product.images.slice(0, MAX_SITEMAP_IMAGES_PER_PRODUCT)
     return routing.locales.map((locale) => ({
       url: `${SITE_URL}/${locale}/products/${product.slug}`,
       lastModified: new Date(product.updatedAt),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
       alternates,
+      ...(images.length > 0 && { images }),
     }))
   })
 
