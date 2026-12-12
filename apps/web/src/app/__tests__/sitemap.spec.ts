@@ -157,4 +157,74 @@ describe('sitemap', () => {
       true,
     )
   })
+
+  // ── #463: hreflang return-tags on every sitemap entry ────────────────────
+
+  it('sets alternates.languages with all 3 locales + x-default on the home entry', async () => {
+    mockFetchAllProducts.mockResolvedValue([])
+    mockFetchCategories.mockResolvedValue([])
+
+    const { default: sitemap } = await import('../sitemap')
+    const result = await sitemap()
+
+    const homeEntry = result.find((entry) => entry.url.endsWith('/en'))
+    expect(homeEntry?.alternates?.languages).toEqual({
+      en: expect.stringMatching(/\/en$/),
+      ru: expect.stringMatching(/\/ru$/),
+      es: expect.stringMatching(/\/es$/),
+      'x-default': expect.stringMatching(/\/en$/),
+    })
+  })
+
+  it('gives every locale variant of a trust page the same alternates map (the return-tag)', async () => {
+    mockFetchAllProducts.mockResolvedValue([])
+    mockFetchCategories.mockResolvedValue([])
+
+    const { default: sitemap } = await import('../sitemap')
+    const result = await sitemap()
+
+    const faqEntries = result.filter((entry) => entry.url.endsWith('/faq'))
+    expect(faqEntries).toHaveLength(3)
+    const [enFaq, ruFaq, esFaq] = faqEntries
+    expect(enFaq?.alternates?.languages).toEqual(ruFaq?.alternates?.languages)
+    expect(ruFaq?.alternates?.languages).toEqual(esFaq?.alternates?.languages)
+    expect(enFaq?.alternates?.languages?.ru).toMatch(/\/ru\/faq$/)
+  })
+
+  it('sets alternates.languages on product entries, keyed by product slug', async () => {
+    mockFetchAllProducts.mockResolvedValue([mockProduct] as Awaited<
+      ReturnType<typeof productsApi.fetchAllProducts>
+    >)
+    mockFetchCategories.mockResolvedValue([])
+
+    const { default: sitemap } = await import('../sitemap')
+    const result = await sitemap()
+
+    const productEntries = result.filter((entry) => entry.url.includes('silver-moonstone-ring'))
+    expect(productEntries).toHaveLength(3)
+    for (const entry of productEntries) {
+      expect(entry.alternates?.languages).toEqual({
+        en: expect.stringMatching(/\/en\/products\/silver-moonstone-ring$/),
+        ru: expect.stringMatching(/\/ru\/products\/silver-moonstone-ring$/),
+        es: expect.stringMatching(/\/es\/products\/silver-moonstone-ring$/),
+        'x-default': expect.stringMatching(/\/en\/products\/silver-moonstone-ring$/),
+      })
+    }
+  })
+
+  it('sets alternates.languages on category entries, keyed by category slug', async () => {
+    mockFetchAllProducts.mockResolvedValue([])
+    mockFetchCategories.mockResolvedValue([mockCategory] as Awaited<
+      ReturnType<typeof productsApi.fetchCategories>
+    >)
+
+    const { default: sitemap } = await import('../sitemap')
+    const result = await sitemap()
+
+    const categoryEntries = result.filter((entry) => entry.url.includes('/categories/rings'))
+    for (const entry of categoryEntries) {
+      expect(entry.alternates?.languages?.en).toMatch(/\/en\/categories\/rings$/)
+      expect(entry.alternates?.languages?.['x-default']).toMatch(/\/en\/categories\/rings$/)
+    }
+  })
 })
