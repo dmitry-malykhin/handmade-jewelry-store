@@ -27,6 +27,7 @@ const mockLoggerError = vi.mocked(logger.error)
 const mockProduct = {
   slug: 'silver-moonstone-ring',
   updatedAt: '2026-04-01T00:00:00.000Z',
+  images: ['https://cdn.example.com/ring-1.jpg', 'https://cdn.example.com/ring-2.jpg'],
 }
 
 const mockCategory = { slug: 'rings' }
@@ -226,5 +227,65 @@ describe('sitemap', () => {
       expect(entry.alternates?.languages?.en).toMatch(/\/en\/categories\/rings$/)
       expect(entry.alternates?.languages?.['x-default']).toMatch(/\/en\/categories\/rings$/)
     }
+  })
+
+  // ── #462: image sitemap entries for Google Images / Lens ─────────────────
+
+  it('includes the product images on every locale variant of the product entry', async () => {
+    mockFetchAllProducts.mockResolvedValue([mockProduct] as Awaited<
+      ReturnType<typeof productsApi.fetchAllProducts>
+    >)
+    mockFetchCategories.mockResolvedValue([])
+
+    const { default: sitemap } = await import('../sitemap')
+    const result = await sitemap()
+
+    const productEntries = result.filter((entry) => entry.url.includes('silver-moonstone-ring'))
+    expect(productEntries).toHaveLength(3)
+    for (const entry of productEntries) {
+      expect(entry.images).toEqual(mockProduct.images)
+    }
+  })
+
+  it('caps product images at 5 per entry', async () => {
+    const manyImagesProduct = {
+      ...mockProduct,
+      images: Array.from({ length: 8 }, (_, index) => `https://cdn.example.com/ring-${index}.jpg`),
+    }
+    mockFetchAllProducts.mockResolvedValue([manyImagesProduct] as Awaited<
+      ReturnType<typeof productsApi.fetchAllProducts>
+    >)
+    mockFetchCategories.mockResolvedValue([])
+
+    const { default: sitemap } = await import('../sitemap')
+    const result = await sitemap()
+
+    const productEntry = result.find((entry) => entry.url.includes('silver-moonstone-ring'))
+    expect(productEntry?.images).toHaveLength(5)
+    expect(productEntry?.images).toEqual(manyImagesProduct.images.slice(0, 5))
+  })
+
+  it('omits the images field when a product has no images', async () => {
+    const noImagesProduct = { ...mockProduct, images: [] as string[] }
+    mockFetchAllProducts.mockResolvedValue([noImagesProduct] as Awaited<
+      ReturnType<typeof productsApi.fetchAllProducts>
+    >)
+    mockFetchCategories.mockResolvedValue([])
+
+    const { default: sitemap } = await import('../sitemap')
+    const result = await sitemap()
+
+    const productEntry = result.find((entry) => entry.url.includes('silver-moonstone-ring'))
+    expect(productEntry?.images).toBeUndefined()
+  })
+
+  it('does not set images on static (non-product) entries', async () => {
+    mockFetchAllProducts.mockResolvedValue([])
+    mockFetchCategories.mockResolvedValue([])
+
+    const { default: sitemap } = await import('../sitemap')
+    const result = await sitemap()
+
+    expect(result.every((entry) => entry.images === undefined)).toBe(true)
   })
 })
