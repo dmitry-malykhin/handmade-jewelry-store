@@ -33,6 +33,10 @@ export async function ProductInfo({ product }: ProductInfoProps) {
 
   const priceUsd = parseFloat(product.price)
   const isReadyToShip = product.stock === 1
+  // #471: an available ONE_OF_A_KIND piece with stock=1 is genuine scarcity
+  // (there is, by definition, exactly one) — give it its own framing instead
+  // of the generic "ready to ship" copy every other stock=1 item gets.
+  const isLastOneOfAKind = product.stockType === 'ONE_OF_A_KIND' && isReadyToShip
   // Handmade is always orderable. ONE_OF_A_KIND that's been sold shows a
   // special copy variant ("we can craft a similar one") but the customer can
   // still order; only the visual framing changes.
@@ -45,15 +49,22 @@ export async function ProductInfo({ product }: ProductInfoProps) {
 
   // Premium-min stock indicator: small dot + plain text, no full-width colored
   // block. Each state has its own dot tint and main copy.
+  // ─ warm-red dot for the last available ONE_OF_A_KIND piece (genuine scarcity)
   // ─ green dot for in stock (ready to ship today)
   // ─ amber dot for made-on-demand (master crafts)
   // ─ neutral muted dot for ONE_OF_A_KIND reorderable (originally one of a kind)
   let dotColorClass = 'bg-muted-foreground'
   let mainCopy = ''
   let helperCopy = ''
-  if (isReadyToShip) {
+  if (isLastOneOfAKind) {
+    dotColorClass = 'bg-red-600 dark:bg-red-400'
+    mainCopy = t('oneOfAKindLastOneMain')
+    helperCopy = `${t('oneOfAKindLastOneHelper')} · ${t('deliveryByDate', { date: arriveByDate })}`
+  } else if (isReadyToShip) {
     dotColorClass = 'bg-green-600 dark:bg-green-400'
-    mainCopy = t('inStockMainLine')
+    // #471: stock=1 is genuine scarcity, not manufactured urgency — the
+    // piece really does sell out after this one order.
+    mainCopy = `${t('inStockMainLine')} · ${t('lastOneInStock')}`
     helperCopy = `${t('inStockHelperLine')} · ${t('deliveryByDate', { date: arriveByDate })}`
   } else if (isMadeOnDemand) {
     dotColorClass = 'bg-amber-500 dark:bg-amber-400'
