@@ -10,6 +10,7 @@ import { calculateInstallmentPreview } from '@/lib/installment-preview'
 import { STUDIO_NAME, STUDIO_CITY } from '@/lib/studio'
 import { DisplayPrice } from '@/components/shared/display-price'
 import { ProductDimensions } from './product-dimensions'
+import { ProductInfoAccordions } from './product-info-accordions'
 
 interface ProductInfoProps {
   product: Product
@@ -161,6 +162,10 @@ export async function ProductInfo({ product }: ProductInfoProps) {
           {product.description}
         </p>
       </section>
+
+      {/* Shipping & returns / care / story accordions — in-place detail so
+          buyers don't have to leave the page to check return policy (#472). */}
+      <ProductInfoAccordions product={product} />
 
       {/* Maker provenance — single factual line, premium-min tone (Catbird /
           Mejuri pattern). No bio, no photo here; "About the studio" is a
