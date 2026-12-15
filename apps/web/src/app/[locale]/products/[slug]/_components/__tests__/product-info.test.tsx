@@ -42,6 +42,10 @@ vi.mock('../product-dimensions', () => ({
   ProductDimensions: () => null,
 }))
 
+vi.mock('../product-info-accordions', () => ({
+  ProductInfoAccordions: () => null,
+}))
+
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
     <a href={href}>{children}</a>
