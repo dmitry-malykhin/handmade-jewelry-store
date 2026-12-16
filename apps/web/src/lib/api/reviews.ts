@@ -63,6 +63,32 @@ export async function createReview(
   })
 }
 
+export interface ShopReviewHighlight {
+  id: string
+  rating: number
+  comment: string | null
+  displayName: string
+  productTitle: string
+  productSlug: string
+}
+
+export interface ShopReviewStats {
+  avgRating: number
+  totalReviewCount: number
+  highlights: ShopReviewHighlight[]
+}
+
+// Shop-wide aggregate changes slowly — same window as the catalog ISR.
+const SHOP_STATS_REVALIDATE_SECONDS = 3600
+
+// #473: shop-wide social proof — real aggregate across every approved
+// review, not per-product. Used on the homepage and product pages.
+export async function fetchShopReviewStats(): Promise<ShopReviewStats> {
+  return apiClient<ShopReviewStats>('/api/reviews/shop-stats', {
+    next: { revalidate: SHOP_STATS_REVALIDATE_SECONDS, tags: ['shop-review-stats'] },
+  })
+}
+
 export async function fetchMyReviewForProduct(
   accessToken: string,
   productId: string,

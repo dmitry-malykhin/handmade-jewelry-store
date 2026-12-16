@@ -9,6 +9,7 @@ import { formatLatestDeliveryDate } from '@/app/[locale]/checkout/_lib/format-et
 import { calculateInstallmentPreview } from '@/lib/installment-preview'
 import { STUDIO_NAME, STUDIO_CITY } from '@/lib/studio'
 import { DisplayPrice } from '@/components/shared/display-price'
+import { ShopRatingBadge } from '@/components/features/reviews/shop-rating-badge'
 import { ProductDimensions } from './product-dimensions'
 import { ProductInfoAccordions } from './product-info-accordions'
 
@@ -107,6 +108,7 @@ export async function ProductInfo({ product }: ProductInfoProps) {
 
       {/* Price */}
       <DisplayPrice amountUsd={priceUsd} className="text-3xl font-bold text-foreground" />
+      <ShopRatingBadge />
 
       {/* BNPL installment preview — shown when total is in Afterpay's
           eligibility range ($35–$1000). Pure marketing signal; Stripe Payment

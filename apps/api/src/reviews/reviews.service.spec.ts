@@ -358,4 +358,68 @@ describe('ReviewsService', () => {
       })
     })
   })
+
+  // ── getShopStats (#473) ─────────────────────────────────────────────────
+
+  describe('getShopStats()', () => {
+    it('returns the shop-wide average + total count from an APPROVED-only aggregate', async () => {
+      mockPrismaService.review.aggregate.mockResolvedValue({
+        _avg: { rating: 4.8 },
+        _count: 12,
+      })
+      mockPrismaService.review.findMany.mockResolvedValue([])
+
+      const result = await reviewsService.getShopStats()
+
+      expect(mockPrismaService.review.aggregate).toHaveBeenCalledWith({
+        where: { status: ReviewStatus.APPROVED },
+        _avg: { rating: true },
+        _count: true,
+      })
+      expect(result.avgRating).toBe(4.8)
+      expect(result.totalReviewCount).toBe(12)
+    })
+
+    it('defaults avgRating to 0 when there are no reviews yet', async () => {
+      mockPrismaService.review.aggregate.mockResolvedValue({ _avg: { rating: null }, _count: 0 })
+      mockPrismaService.review.findMany.mockResolvedValue([])
+
+      const result = await reviewsService.getShopStats()
+
+      expect(result.avgRating).toBe(0)
+      expect(result.totalReviewCount).toBe(0)
+      expect(result.highlights).toEqual([])
+    })
+
+    it('only pulls commented, APPROVED reviews for highlights, masking the reviewer email', async () => {
+      mockPrismaService.review.aggregate.mockResolvedValue({ _avg: { rating: 5 }, _count: 1 })
+      mockPrismaService.review.findMany.mockResolvedValue([
+        {
+          id: 'rev-1',
+          rating: 5,
+          comment: 'Gorgeous, exactly as pictured!',
+          user: { email: 'jane.doe@example.com' },
+          product: { title: 'Moonstone Ring', slug: 'moonstone-ring' },
+        },
+      ])
+
+      const result = await reviewsService.getShopStats()
+
+      expect(mockPrismaService.review.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { status: ReviewStatus.APPROVED, comment: { not: null } },
+        }),
+      )
+      expect(result.highlights).toEqual([
+        {
+          id: 'rev-1',
+          rating: 5,
+          comment: 'Gorgeous, exactly as pictured!',
+          displayName: 'Jane.',
+          productTitle: 'Moonstone Ring',
+          productSlug: 'moonstone-ring',
+        },
+      ])
+    })
+  })
 })

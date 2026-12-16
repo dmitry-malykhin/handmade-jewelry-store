@@ -1451,6 +1451,12 @@
       }
     }
   },
+  "shopReviews": {
+    "heading": "Отзывы покупателей",
+    "aggregateLine": "{rating} ★ средняя оценка · {count, plural, one {# отзыв} few {# отзыва} many {# отзывов} other {# отзыва}}",
+    "badgeLine": "{count, plural, one {# отзыв} few {# отзыва} many {# отзывов} other {# отзыва}} · {rating} ★ средняя оценка по магазину",
+    "reviewAttribution": "{name}"
+  },
   "productReviews": {
     "heading": "Отзывы покупателей",
     "totalCount": "{count, plural, =0 {Пока нет отзывов} one {# отзыв} few {# отзыва} many {# отзывов} other {# отзывов}}",

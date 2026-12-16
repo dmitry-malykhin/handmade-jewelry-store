@@ -15,6 +15,7 @@ const mockService = {
   findReviewsForProduct: jest.fn(),
   findUserReviewForProduct: jest.fn(),
   checkReviewEligibility: jest.fn(),
+  getShopStats: jest.fn(),
 }
 
 const mockUser = { id: 'u1' } as User
@@ -75,5 +76,18 @@ describe('ReviewsController', () => {
 
     expect(mockService.checkReviewEligibility).toHaveBeenCalledWith('u1', 'p1')
     expect(result.canReview).toBe(true)
+  })
+
+  it('getShopStats() returns the shop-wide aggregate from the service', async () => {
+    mockService.getShopStats.mockResolvedValue({
+      avgRating: 4.9,
+      totalReviewCount: 2,
+      highlights: [],
+    })
+
+    const result = await controller.getShopStats()
+
+    expect(mockService.getShopStats).toHaveBeenCalledWith()
+    expect(result).toEqual({ avgRating: 4.9, totalReviewCount: 2, highlights: [] })
   })
 })

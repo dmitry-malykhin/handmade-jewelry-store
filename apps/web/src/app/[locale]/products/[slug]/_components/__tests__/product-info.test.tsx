@@ -42,6 +42,10 @@ vi.mock('../product-dimensions', () => ({
   ProductDimensions: () => null,
 }))
 
+vi.mock('@/components/features/reviews/shop-rating-badge', () => ({
+  ShopRatingBadge: () => null,
+}))
+
 vi.mock('../product-info-accordions', () => ({
   ProductInfoAccordions: () => null,
 }))
