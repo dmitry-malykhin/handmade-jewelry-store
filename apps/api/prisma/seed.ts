@@ -10,6 +10,11 @@ import {
   WELCOME_DISCOUNT_MIN_ORDER_CENTS,
   WELCOME_DISCOUNT_PERCENT,
 } from '../src/discounts/welcome-code'
+import {
+  REFERRAL_DISCOUNT_CODE,
+  REFERRAL_DISCOUNT_MIN_ORDER_CENTS,
+  REFERRAL_DISCOUNT_PERCENT,
+} from '../src/discounts/referral-code'
 
 export async function seedWelcomeDiscount(prisma: PrismaClient) {
   // #525: the welcome email prints this code when a new account verifies its
@@ -40,6 +45,23 @@ export async function seedNewsletterWelcomeDiscount(prisma: PrismaClient) {
       type: DiscountType.PERCENTAGE,
       value: NEWSLETTER_DISCOUNT_PERCENT,
       minOrderCents: NEWSLETTER_DISCOUNT_MIN_ORDER_CENTS,
+      maxUsages: null,
+      isActive: true,
+    },
+  })
+}
+
+export async function seedReferralDiscount(prisma: PrismaClient) {
+  // #470: the post-purchase referral card prints this code; the row must
+  // exist for checkout to accept it. Upsert keeps admin edits sticky.
+  await prisma.discount.upsert({
+    where: { code: REFERRAL_DISCOUNT_CODE },
+    update: {},
+    create: {
+      code: REFERRAL_DISCOUNT_CODE,
+      type: DiscountType.PERCENTAGE,
+      value: REFERRAL_DISCOUNT_PERCENT,
+      minOrderCents: REFERRAL_DISCOUNT_MIN_ORDER_CENTS,
       maxUsages: null,
       isActive: true,
     },
@@ -418,6 +440,11 @@ async function main() {
     await seedWelcomeDiscount(prisma)
     console.log(
       `  ✓ account welcome discount ${WELCOME_DISCOUNT_CODE} (${WELCOME_DISCOUNT_PERCENT}% off)`,
+    )
+
+    await seedReferralDiscount(prisma)
+    console.log(
+      `  ✓ referral discount ${REFERRAL_DISCOUNT_CODE} (${REFERRAL_DISCOUNT_PERCENT}% off)`,
     )
 
     console.log('Seeding complete.')

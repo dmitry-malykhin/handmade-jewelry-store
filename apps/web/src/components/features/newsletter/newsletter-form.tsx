@@ -20,13 +20,16 @@ interface NewsletterFormProps {
   // 'footer' renders compact inline layout, 'hero' renders larger centered layout.
   // Same logic, only Tailwind classes differ, keeping a single source of truth for the form.
   variant?: 'footer' | 'hero'
+  // #470: the post-purchase signup pre-fills the guest's order email so they
+  // don't have to retype what checkout already captured.
+  initialEmail?: string
 }
 
-export function NewsletterForm({ variant = 'footer' }: NewsletterFormProps) {
+export function NewsletterForm({ variant = 'footer', initialEmail = '' }: NewsletterFormProps) {
   const t = useTranslations('newsletter')
   const pathname = usePathname()
 
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(initialEmail)
   const [consent, setConsent] = useState(false)
   const [validationError, setValidationError] = useState<string | null>(null)
   const [consentError, setConsentError] = useState<string | null>(null)

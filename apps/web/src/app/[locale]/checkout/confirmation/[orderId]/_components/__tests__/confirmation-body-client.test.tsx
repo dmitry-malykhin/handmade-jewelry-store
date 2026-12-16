@@ -25,6 +25,13 @@ vi.mock('../confirmation-success-header', () => ({
 vi.mock('../confirmation-next-steps', () => ({ ConfirmationNextSteps: () => null }))
 vi.mock('../confirmation-order-items', () => ({ ConfirmationOrderItems: () => null }))
 vi.mock('../confirmation-order-summary', () => ({ ConfirmationOrderSummary: () => null }))
+vi.mock('../confirmation-newsletter-signup', () => ({
+  ConfirmationNewsletterSignup: ({ email }: { email: string }) => (
+    <p>{`newsletter-for=${email}`}</p>
+  ),
+}))
+vi.mock('../confirmation-referral-card', () => ({ ConfirmationReferralCard: () => null }))
+vi.mock('../confirmation-pairs-well-with', () => ({ ConfirmationPairsWellWith: () => null }))
 
 import { ConfirmationBodyClient } from '../confirmation-body-client'
 
@@ -112,5 +119,24 @@ describe('ConfirmationBodyClient (#588)', () => {
     renderBody({ orderId: 'ghost-order', urlToken: null })
 
     await waitFor(() => expect(mockNotFound).toHaveBeenCalled())
+  })
+
+  // #470: guest checkouts get the newsletter signup; account orders don't
+  // re-ask for consent they may already have on file.
+  it('shows the newsletter signup pre-filled with the guest email', async () => {
+    mockFetchOrderById.mockResolvedValueOnce(BASE_ORDER)
+
+    renderBody({ orderId: 'order_abc', urlToken: null })
+
+    expect(await screen.findByText('newsletter-for=jane@example.com')).toBeInTheDocument()
+  })
+
+  it('omits the newsletter signup for a non-guest (account) order', async () => {
+    mockFetchOrderById.mockResolvedValueOnce({ ...BASE_ORDER, guestEmail: null })
+
+    renderBody({ orderId: 'order_abc', urlToken: null })
+
+    await screen.findByText('id=order_abc')
+    expect(screen.queryByText(/newsletter-for=/)).not.toBeInTheDocument()
   })
 })

@@ -8,9 +8,12 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { fetchOrderById, type OrderDetails } from '@/lib/api/orders'
 import { consumeGuestOrderAccessToken } from '@/lib/checkout/order-access-token'
+import { ConfirmationNewsletterSignup } from './confirmation-newsletter-signup'
 import { ConfirmationNextSteps } from './confirmation-next-steps'
 import { ConfirmationOrderItems } from './confirmation-order-items'
 import { ConfirmationOrderSummary } from './confirmation-order-summary'
+import { ConfirmationPairsWellWith } from './confirmation-pairs-well-with'
+import { ConfirmationReferralCard } from './confirmation-referral-card'
 import { ConfirmationSuccessHeader } from './confirmation-success-header'
 import { ExpressCheckoutCleanup } from './express-checkout-cleanup'
 import { OrderPlacedTracker } from './order-placed-tracker'
@@ -102,6 +105,26 @@ export function ConfirmationBodyClient({ orderId, urlToken }: ConfirmationBodyCl
         <Separator />
 
         <ConfirmationOrderSummary order={order} />
+
+        <Separator />
+
+        {/* #470: post-purchase is the highest-intent moment for marketing
+            consent + referral + cross-sell — only shown here, not re-asked
+            anywhere else on the order lifecycle. */}
+        {order.guestEmail && (
+          <>
+            <ConfirmationNewsletterSignup email={order.guestEmail} />
+            <Separator />
+          </>
+        )}
+
+        <ConfirmationReferralCard />
+
+        <Separator />
+
+        <ConfirmationPairsWellWith
+          excludeSlugs={order.items.map((orderItem) => orderItem.productSnapshot.slug)}
+        />
 
         <div className="flex justify-center pt-2">
           <Button asChild size="lg">
