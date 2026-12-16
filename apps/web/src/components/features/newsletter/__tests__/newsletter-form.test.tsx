@@ -109,4 +109,10 @@ describe('NewsletterForm', () => {
     expect(container.querySelector('#newsletter-email-hero')).not.toBeNull()
     expect(container.querySelector('#newsletter-consent-hero')).not.toBeNull()
   })
+
+  // #470: the post-purchase confirmation page pre-fills the guest's order email.
+  it('pre-fills the email field from initialEmail', () => {
+    render(<NewsletterForm variant="hero" initialEmail="guest@example.com" />)
+    expect(screen.getByLabelText('Email address')).toHaveValue('guest@example.com')
+  })
 })
