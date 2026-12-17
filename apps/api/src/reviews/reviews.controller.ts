@@ -32,6 +32,13 @@ export class ReviewsController {
     return this.reviewsService.findReviewsForProduct(slug, query)
   }
 
+  // #473: shop-wide social proof (aggregate rating + a few real review
+  // excerpts) — public, no auth, used on the homepage and product pages.
+  @Get('reviews/shop-stats')
+  getShopStats() {
+    return this.reviewsService.getShopStats()
+  }
+
   @Get('reviews/mine')
   @UseGuards(JwtAuthGuard)
   findMine(@CurrentUser() user: User, @Query('productId') productId: string) {

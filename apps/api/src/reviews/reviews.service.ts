@@ -127,6 +127,52 @@ export class ReviewsService {
     }
   }
 
+  // #473: shop-wide social proof — real aggregate across every product's
+  // approved reviews, plus a handful of real review excerpts with comments.
+  // No fabricated testimonials or press mentions; only actual DB content.
+  async getShopStats() {
+    const [aggregate, highlightReviews] = await Promise.all([
+      this.prismaService.review.aggregate({
+        where: { status: ReviewStatus.APPROVED },
+        _avg: { rating: true },
+        _count: true,
+      }),
+      this.prismaService.review.findMany({
+        where: { status: ReviewStatus.APPROVED, comment: { not: null } },
+        include: {
+          user: { select: { email: true } },
+          product: { select: { title: true, slug: true } },
+        },
+        orderBy: [{ rating: 'desc' }, { createdAt: 'desc' }],
+        take: 3,
+      }),
+    ])
+
+    // jane.doe@x.com → "Jane d." — same privacy mask as findReviewsForProduct.
+    const highlights = highlightReviews.map((review) => {
+      const localPart = review.user.email.split('@')[0] ?? 'User'
+      const cleaned = localPart.replace(/[._-]+/g, ' ')
+      const firstWord = cleaned.split(' ')[0] ?? 'User'
+      const displayName =
+        firstWord.charAt(0).toUpperCase() + firstWord.slice(1, 6).toLowerCase() + '.'
+
+      return {
+        id: review.id,
+        rating: review.rating,
+        comment: review.comment,
+        displayName,
+        productTitle: review.product.title,
+        productSlug: review.product.slug,
+      }
+    })
+
+    return {
+      avgRating: aggregate._avg.rating ?? 0,
+      totalReviewCount: aggregate._count,
+      highlights,
+    }
+  }
+
   async findUserReviewForProduct(userId: string, productId: string) {
     if (!productId) {
       throw new BadRequestException('productId query parameter is required')

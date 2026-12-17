@@ -1451,6 +1451,12 @@
       }
     }
   },
+  "shopReviews": {
+    "heading": "Opiniones de clientes",
+    "aggregateLine": "{rating} ★ promedio · {count, plural, one {# reseña} other {# reseñas}}",
+    "badgeLine": "{count, plural, one {# reseña} other {# reseñas}} · {rating} ★ promedio de la tienda",
+    "reviewAttribution": "{name}"
+  },
   "productReviews": {
     "heading": "Opiniones de Clientes",
     "totalCount": "{count, plural, =0 {Aún no hay opiniones} one {# opinión} other {# opiniones}}",

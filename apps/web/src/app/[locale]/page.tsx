@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { fetchCategories, fetchProducts } from '@/lib/api/products'
 import { buildLocaleAlternates } from '@/lib/seo/alternates'
 import { ProductGridSkeleton } from '@/components/features/catalog/product-grid-skeleton'
+import { ShopReviewsBand } from '@/components/features/reviews/shop-reviews-band'
 import { CatalogHeader } from './_components/catalog-header'
 import { CatalogFilters } from './_components/catalog-filters'
 import { CatalogFiltersMobile } from './_components/catalog-filters-mobile'
@@ -146,6 +147,7 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
       <HomeHero />
       {isDefaultView && (
         <>
+          <ShopReviewsBand />
           <CategoryTiles categories={categories} />
           <FeaturedProducts products={featuredProducts} />
         </>
