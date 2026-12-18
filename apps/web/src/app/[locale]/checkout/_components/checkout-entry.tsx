@@ -45,6 +45,9 @@ interface CheckoutFlowState {
   loyaltyPointsToRedeem: number
   /** Gift / handwritten note entered on the shipping step (#521). */
   orderNote: string
+  /** Gift options chosen on the shipping step (#474). */
+  isGiftWrapped: boolean
+  hideGiftPrices: boolean
 }
 
 export function CheckoutEntry() {
@@ -62,6 +65,8 @@ export function CheckoutEntry() {
     resolvedShippingCost: 0,
     loyaltyPointsToRedeem: 0,
     orderNote: '',
+    isGiftWrapped: false,
+    hideGiftPrices: false,
   })
 
   // Fire checkout_started once per checkout session — only after the cart is
@@ -108,12 +113,16 @@ export function CheckoutEntry() {
     selectedShippingOption: ShippingOption,
     resolvedShippingCost: number,
     orderNote: string,
+    isGiftWrapped: boolean,
+    hideGiftPrices: boolean,
   ) {
     setFlowState((prev) => ({
       ...prev,
       selectedShippingOption,
       resolvedShippingCost,
       orderNote,
+      isGiftWrapped,
+      hideGiftPrices,
       step: 3,
     }))
   }
@@ -153,6 +162,8 @@ export function CheckoutEntry() {
             onNext={handleShippingMethodCompleted}
             onBack={handleBackToAddressForm}
             initialOrderNote={flowState.orderNote}
+            initialIsGiftWrapped={flowState.isGiftWrapped}
+            initialHideGiftPrices={flowState.hideGiftPrices}
           />
         </div>
       )
@@ -166,6 +177,8 @@ export function CheckoutEntry() {
           selectedShippingOption={flowState.selectedShippingOption ?? undefined}
           loyaltyPointsToRedeem={flowState.loyaltyPointsToRedeem}
           orderNote={flowState.orderNote}
+          isGiftWrapped={flowState.isGiftWrapped}
+          hideGiftPrices={flowState.hideGiftPrices}
           onBack={handleBackToShippingMethod}
         />
       )

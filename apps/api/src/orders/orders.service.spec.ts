@@ -496,6 +496,52 @@ describe('OrdersService', () => {
       expect(callData.data.orderNote).toBeNull()
     })
 
+    // ── Gift options (#474) ──────────────────────────────────────────────────
+
+    it('persists isGiftWrapped and hideGiftPrices on the Order when provided', async () => {
+      mockPrismaService.order.create.mockResolvedValue(mockCreatedOrder)
+
+      await ordersService.create(
+        {
+          items: [mockOrderItem],
+          shippingAddress: mockShippingAddress,
+          subtotal: 100,
+          shippingCost: 5,
+          total: 105,
+          isGiftWrapped: true,
+          hideGiftPrices: true,
+        },
+        null,
+      )
+
+      const callData = mockPrismaService.order.create.mock.calls[0]?.[0] as {
+        data: { isGiftWrapped: boolean; hideGiftPrices: boolean }
+      }
+      expect(callData.data.isGiftWrapped).toBe(true)
+      expect(callData.data.hideGiftPrices).toBe(true)
+    })
+
+    it('defaults isGiftWrapped and hideGiftPrices to false when omitted', async () => {
+      mockPrismaService.order.create.mockResolvedValue(mockCreatedOrder)
+
+      await ordersService.create(
+        {
+          items: [mockOrderItem],
+          shippingAddress: mockShippingAddress,
+          subtotal: 100,
+          shippingCost: 5,
+          total: 105,
+        },
+        null,
+      )
+
+      const callData = mockPrismaService.order.create.mock.calls[0]?.[0] as {
+        data: { isGiftWrapped: boolean; hideGiftPrices: boolean }
+      }
+      expect(callData.data.isGiftWrapped).toBe(false)
+      expect(callData.data.hideGiftPrices).toBe(false)
+    })
+
     // ── Idempotency-Key (#543) ───────────────────────────────────────────────
 
     it('returns the existing order instead of creating when the key matches a prior row', async () => {

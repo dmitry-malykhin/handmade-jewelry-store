@@ -14,6 +14,10 @@ interface BuildOrderPayloadOptions {
   discountCode?: string
   /** Gift / handwritten note (#521). Stored on the Order, shown to admin + echoed in confirmation email. */
   orderNote?: string
+  /** Free gift-wrap toggle (#474). */
+  isGiftWrapped?: boolean
+  /** "Ship as a gift" — tells the packer to leave prices out of the box (#474). */
+  hideGiftPrices?: boolean
 }
 
 export function buildOrderPayload(
@@ -51,6 +55,8 @@ export function buildOrderPayload(
       : {}),
     ...(options.discountCode ? { discountCode: options.discountCode } : {}),
     ...(options.orderNote?.trim() ? { orderNote: options.orderNote.trim() } : {}),
+    ...(options.isGiftWrapped ? { isGiftWrapped: true } : {}),
+    ...(options.hideGiftPrices ? { hideGiftPrices: true } : {}),
     source: 'web',
   }
 }

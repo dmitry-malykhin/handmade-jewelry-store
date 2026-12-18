@@ -42,6 +42,9 @@ export interface CreateOrderPayload {
   source?: string
   // Gift / handwritten note the buyer leaves at checkout (#521). Max 500 chars.
   orderNote?: string
+  // Gift options chosen at checkout (#474).
+  isGiftWrapped?: boolean
+  hideGiftPrices?: boolean
 }
 
 export interface CreatedOrder {
@@ -95,6 +98,9 @@ export interface OrderDetails {
   guestEmail: string | null
   shippingAddress: ShippingAddress
   orderNote?: string | null
+  // Gift options chosen at checkout (#474).
+  isGiftWrapped?: boolean
+  hideGiftPrices?: boolean
   items: OrderItem[]
   createdAt: string
   updatedAt: string

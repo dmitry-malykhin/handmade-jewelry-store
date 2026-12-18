@@ -90,6 +90,31 @@ describe('useInitiateCheckout', () => {
     expect(result.current.clientSecret).toBeNull()
   })
 
+  // #474
+  it('forwards gift-wrap and hide-prices flags to createOrder', async () => {
+    vi.mocked(ordersApi.createOrder).mockResolvedValueOnce({
+      id: 'order_abc',
+      status: 'PENDING',
+      total: 55.97,
+      accessToken: 'signed-order-token',
+    })
+    vi.mocked(paymentsApi.createPaymentIntent).mockResolvedValueOnce({
+      clientSecret: 'pi_test_secret_xyz',
+    })
+
+    const { result } = renderHook(() =>
+      useInitiateCheckout(mockAddressValues, 5.99, 0, undefined, true, true),
+    )
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    expect(ordersApi.createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ isGiftWrapped: true, hideGiftPrices: true }),
+      null,
+      expect.any(String),
+    )
+  })
+
   it('sets error when createPaymentIntent fails', async () => {
     vi.mocked(ordersApi.createOrder).mockResolvedValueOnce({
       id: 'order_abc',

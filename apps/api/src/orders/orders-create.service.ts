@@ -57,6 +57,8 @@ export class OrdersCreateService {
       discountCode,
       source,
       orderNote,
+      isGiftWrapped,
+      hideGiftPrices,
     } = createOrderDto
     // Trust only the JWT. A client-supplied userId in the body used to be
     // accepted here (see #391) — anyone could attach a guest order to any
@@ -168,6 +170,8 @@ export class OrdersCreateService {
             discountType: appliedDiscount?.type ?? null,
             shippingAddress: shippingAddress as unknown as InputJsonValue,
             orderNote: orderNote?.trim() ? orderNote.trim() : null,
+            isGiftWrapped: isGiftWrapped ?? false,
+            hideGiftPrices: hideGiftPrices ?? false,
             source: source ?? 'web',
             status: OrderStatus.PENDING,
             items: {

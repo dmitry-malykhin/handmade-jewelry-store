@@ -19,9 +19,17 @@ import { CheckoutOrderSummary } from './checkout-order-summary'
 import { CheckoutSteps } from './checkout-steps'
 
 interface CheckoutShippingMethodFormProps {
-  onNext: (selectedOption: ShippingOption, shippingCost: number, orderNote: string) => void
+  onNext: (
+    selectedOption: ShippingOption,
+    shippingCost: number,
+    orderNote: string,
+    isGiftWrapped: boolean,
+    hideGiftPrices: boolean,
+  ) => void
   onBack: () => void
   initialOrderNote?: string
+  initialIsGiftWrapped?: boolean
+  initialHideGiftPrices?: boolean
 }
 
 const ORDER_NOTE_MAX_LENGTH = 500
@@ -37,11 +45,15 @@ export function CheckoutShippingMethodForm({
   onNext,
   onBack,
   initialOrderNote = '',
+  initialIsGiftWrapped = false,
+  initialHideGiftPrices = false,
 }: CheckoutShippingMethodFormProps) {
   const t = useTranslations('checkoutPage')
   const cartSubtotal = useCheckoutTotalPrice()
   const [selectedOptionId, setSelectedOptionId] = useState<ShippingOptionId>('standard')
   const [orderNote, setOrderNote] = useState<string>(initialOrderNote)
+  const [isGiftWrapped, setIsGiftWrapped] = useState<boolean>(initialIsGiftWrapped)
+  const [hideGiftPrices, setHideGiftPrices] = useState<boolean>(initialHideGiftPrices)
 
   // Precompute display data for each option — avoids redundant calls inside map
   const shippingOptionViewModels = useMemo<ShippingOptionViewModel[]>(
@@ -65,7 +77,13 @@ export function CheckoutShippingMethodForm({
 
   function handleContinue() {
     if (resolvedViewModel) {
-      onNext(resolvedViewModel.option, resolvedViewModel.shippingCost, orderNote.trim())
+      onNext(
+        resolvedViewModel.option,
+        resolvedViewModel.shippingCost,
+        orderNote.trim(),
+        isGiftWrapped,
+        hideGiftPrices,
+      )
     }
   }
 
@@ -157,6 +175,38 @@ export function CheckoutShippingMethodForm({
             {t('orderNoteHelper', { count: ORDER_NOTE_MAX_LENGTH - orderNote.length })}
           </p>
         </div>
+
+        {/* #474: free gift-wrap + "ship as gift" (hide prices) toggles —
+            distinct from the orderNote textarea above (#521), which only
+            captures the message, not fulfillment instructions. */}
+        <fieldset className="mt-6 space-y-3">
+          <legend className="mb-1 text-sm font-medium text-foreground">
+            {t('giftOptionsTitle')}
+          </legend>
+          <label htmlFor="isGiftWrapped" className="flex items-start gap-2 text-sm text-foreground">
+            <input
+              id="isGiftWrapped"
+              type="checkbox"
+              checked={isGiftWrapped}
+              onChange={(event) => setIsGiftWrapped(event.target.checked)}
+              className="mt-0.5 size-4 shrink-0 rounded border-input accent-primary"
+            />
+            <span>{t('giftWrapLabel')}</span>
+          </label>
+          <label
+            htmlFor="hideGiftPrices"
+            className="flex items-start gap-2 text-sm text-foreground"
+          >
+            <input
+              id="hideGiftPrices"
+              type="checkbox"
+              checked={hideGiftPrices}
+              onChange={(event) => setHideGiftPrices(event.target.checked)}
+              className="mt-0.5 size-4 shrink-0 rounded border-input accent-primary"
+            />
+            <span>{t('hideGiftPricesLabel')}</span>
+          </label>
+        </fieldset>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row-reverse">
           <Button size="lg" className="w-full sm:w-auto sm:min-w-48" onClick={handleContinue}>

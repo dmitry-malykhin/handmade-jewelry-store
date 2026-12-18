@@ -24,6 +24,9 @@ interface CheckoutPaymentFormProps {
   loyaltyPointsToRedeem?: number
   /** Gift / handwritten note entered on the shipping step (#521). */
   orderNote?: string
+  /** Gift options chosen on the shipping step (#474). */
+  isGiftWrapped?: boolean
+  hideGiftPrices?: boolean
   onBack: () => void
 }
 
@@ -33,6 +36,8 @@ export function CheckoutPaymentForm({
   selectedShippingOption,
   loyaltyPointsToRedeem = 0,
   orderNote,
+  isGiftWrapped = false,
+  hideGiftPrices = false,
   onBack,
 }: CheckoutPaymentFormProps) {
   const t = useTranslations('checkoutPage')
@@ -49,6 +54,8 @@ export function CheckoutPaymentForm({
     shippingCost,
     loyaltyPointsToRedeem,
     orderNote,
+    isGiftWrapped,
+    hideGiftPrices,
   )
 
   const [isSubmitting, setIsSubmitting] = useState(false)
