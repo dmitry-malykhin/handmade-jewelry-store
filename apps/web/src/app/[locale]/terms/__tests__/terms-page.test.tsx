@@ -252,4 +252,14 @@ describe('TermsPage — handmade-specific disclosures', () => {
       screen.getByText(/import duties and taxes levied by the destination country/i),
     ).toBeInTheDocument()
   })
+
+  // #561: pricing section must not imply no taxes are ever applicable — it
+  // must name VAT/customs duties specifically, consistent with the shipping
+  // section and FAQ wording.
+  it('discloses that displayed prices exclude VAT, customs duties, and import taxes', async () => {
+    await renderTermsPage()
+    expect(
+      screen.getByText(/do not include VAT, customs duties, or other import taxes/i),
+    ).toBeInTheDocument()
+  })
 })
