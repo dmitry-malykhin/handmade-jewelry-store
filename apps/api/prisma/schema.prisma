@@ -300,6 +300,15 @@ model Order {
   discountAmountCents Int?
   discountType        DiscountType?
 
+  // VAT / tax breakdown (#561). Nullable and unused for now — EU VAT
+  // registration is a Post-MVP business decision (docs/09_MULTI_CURRENCY.md
+  // §6: below the €10k/year EU-sales threshold, USD tax-exclusive pricing +
+  // a Terms disclaimer is the documented interim approach). Schema added now
+  // so activating Stripe Tax / OSS later needs no further migration.
+  taxAmount            Decimal? @db.Decimal(10, 2)
+  taxRate              Decimal? @db.Decimal(5, 4) // e.g. 0.19 for 19% German VAT
+  countryOfConsumption String? // ISO 3166-1 alpha-2, from shippingAddress.country at order time
+
   // Analytics
   source String? // "web" | "admin"
 

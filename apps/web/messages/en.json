@@ -162,7 +162,7 @@
     "s1Item3": "We reserve the right to cancel an order at any time if we are unable to fulfill it (for example, due to material unavailability). In such cases, a full refund will be issued promptly.",
     "s1Item4": "By placing an order, you confirm that the information you provide (name, shipping address, payment details) is accurate and complete.",
     "s2Heading": "2. Pricing and Payment",
-    "s2Item1": "All prices are displayed in US Dollars (USD) and do not include applicable taxes.",
+    "s2Item1": "All prices are displayed in US Dollars (USD) and do not include VAT, customs duties, or other import taxes. International orders may be subject to such charges collected by your country's customs authority on delivery — see Shipping & Returns.",
     "s2Item2": "Sales tax may be applied at checkout depending on your shipping address and applicable local laws.",
     "s2Item3": "Payment is processed securely by Stripe. We accept major credit and debit cards, Apple Pay, Google Pay, and select buy-now-pay-later options (Klarna, Afterpay).",
     "s2Item4": "Your card is charged at the time of order placement. We do not store your full payment card details.",

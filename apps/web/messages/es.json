@@ -162,7 +162,7 @@
     "s1Item3": "Nos reservamos el derecho de cancelar un pedido en cualquier momento si no podemos cumplirlo (por ejemplo, por falta de materiales). En tales casos, se emitirá un reembolso completo con prontitud.",
     "s1Item4": "Al realizar un pedido, confirmas que la información que proporcionas (nombre, dirección de envío, datos de pago) es precisa y completa.",
     "s2Heading": "2. Precios y pago",
-    "s2Item1": "Todos los precios se muestran en dólares estadounidenses (USD) y no incluyen los impuestos aplicables.",
+    "s2Item1": "Todos los precios se muestran en dólares estadounidenses (USD) y no incluyen el IVA, los aranceles aduaneros ni otros impuestos de importación. Los pedidos internacionales pueden estar sujetos a estos cargos, cobrados por la autoridad aduanera de tu país en la entrega; consulta Envíos y devoluciones.",
     "s2Item2": "El impuesto sobre las ventas puede aplicarse en el momento del pago según tu dirección de envío y las leyes locales vigentes.",
     "s2Item3": "El pago se procesa de forma segura a través de Stripe. Aceptamos las principales tarjetas de crédito y débito, Apple Pay, Google Pay y determinadas opciones de pago aplazado (Klarna, Afterpay).",
     "s2Item4": "El cargo a tu tarjeta se realiza en el momento de la realización del pedido. No almacenamos los datos completos de tu tarjeta de pago.",
