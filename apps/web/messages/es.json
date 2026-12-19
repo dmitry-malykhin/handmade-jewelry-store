@@ -532,7 +532,10 @@
     "placeOrderCta": "Realizar pedido (paga {amount})",
     "orderNoteLabel": "Mensaje de regalo o indicaciones (opcional)",
     "orderNotePlaceholder": "Ej.: «¡Feliz cumpleaños, mamá!» o «Añadid una tarjeta de cuidado, por favor.»",
-    "orderNoteHelper": "Te quedan {count} caracteres. Incluimos una nota a mano en cada caja."
+    "orderNoteHelper": "Te quedan {count} caracteres. Incluimos una nota a mano en cada caja.",
+    "giftOptionsTitle": "Opciones de regalo",
+    "giftWrapLabel": "Envolver este pedido para regalo (gratis)",
+    "hideGiftPricesLabel": "Es un regalo — no incluir precios en el paquete"
   },
   "confirmationPage": {
     "metaTitle": "Pedido confirmado",
@@ -1232,7 +1235,9 @@
     "actionInboxLowStock": "Stock bajo o agotado",
     "actionInboxDraftProducts": "Productos en borrador",
     "actionInboxCountAriaLabel": "Pendientes: {count}",
-    "orderDetailBuyerNote": "Mensaje del comprador"
+    "orderDetailBuyerNote": "Mensaje del comprador",
+    "orderDetailGiftWrapInstruction": "Envolver este pedido para regalo",
+    "orderDetailHidePricesInstruction": "Enviar como regalo — no incluir precios en el paquete"
   },
   "errors": {
     "somethingWentWrong": "Algo salió mal",

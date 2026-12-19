@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer'
 import {
   IsArray,
+  IsBoolean,
   IsEmail,
   IsInt,
   IsNotEmpty,
@@ -164,4 +165,16 @@ export class CreateOrderDto {
   @MaxLength(500)
   @IsOptional()
   orderNote?: string
+
+  // Free gift-wrap toggle (#474).
+  @IsBoolean()
+  @IsOptional()
+  isGiftWrapped?: boolean
+
+  // "Ship as a gift" — tells whoever packs the order to leave prices out of
+  // the box (no automated packing-slip generation exists yet; this is the
+  // actionable signal the admin order detail surfaces) (#474).
+  @IsBoolean()
+  @IsOptional()
+  hideGiftPrices?: boolean
 }

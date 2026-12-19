@@ -251,6 +251,11 @@ model Order {
   // and echoed back in the confirmation email so the buyer sees it was received.
   orderNote String? @db.VarChar(500)
 
+  // Gift options chosen at checkout (#474). No automated packing-slip
+  // generation exists yet — these are shown to admin as a packing instruction.
+  isGiftWrapped  Boolean @default(false)
+  hideGiftPrices Boolean @default(false)
+
   // Shipping tracking
   shippingCarrier     String?
   trackingNumber      String?

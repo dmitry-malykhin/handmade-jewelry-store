@@ -532,7 +532,10 @@
     "placeOrderCta": "Place order (pays {amount})",
     "orderNoteLabel": "Gift message or special requests (optional)",
     "orderNotePlaceholder": "e.g. 'Happy birthday, Mum! Love from Sarah.' or 'Please include a care card.'",
-    "orderNoteHelper": "{count} characters remaining — we add handwritten notes to every box."
+    "orderNoteHelper": "{count} characters remaining — we add handwritten notes to every box.",
+    "giftOptionsTitle": "Gift options",
+    "giftWrapLabel": "Gift wrap this order (free)",
+    "hideGiftPricesLabel": "This is a gift — hide prices in the package"
   },
   "confirmationPage": {
     "metaTitle": "Order Confirmed",
@@ -1232,7 +1235,9 @@
     "actionInboxLowStock": "Low or out-of-stock pieces",
     "actionInboxDraftProducts": "Draft products not yet published",
     "actionInboxCountAriaLabel": "{count} item(s) pending",
-    "orderDetailBuyerNote": "Buyer's gift note"
+    "orderDetailBuyerNote": "Buyer's gift note",
+    "orderDetailGiftWrapInstruction": "Gift wrap this order",
+    "orderDetailHidePricesInstruction": "Ship as a gift — do not include prices in the package"
   },
   "errors": {
     "somethingWentWrong": "Something went wrong",

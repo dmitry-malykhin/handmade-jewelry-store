@@ -13,7 +13,7 @@ import {
 //   2. the same productId appearing twice in items[]
 // Both invariants protect the master from impossible commitments at order-create time.
 
-function buildBaseOrder(items: Partial<OrderItemDto>[]): unknown {
+function buildBaseOrder(items: Partial<OrderItemDto>[]): Record<string, unknown> {
   return {
     guestEmail: 'shopper@example.com',
     items: items.map((item) => ({
@@ -82,5 +82,35 @@ describe('CreateOrderDto unique productIds validation', () => {
       (error) => error.property === 'items' && error.constraints?.hasUniqueProductIds,
     )
     expect(itemsError).toBeDefined()
+  })
+})
+
+// #474: gift options chosen at checkout
+describe('CreateOrderDto gift options validation', () => {
+  it('accepts isGiftWrapped/hideGiftPrices as booleans', async () => {
+    const dto = plainToInstance(CreateOrderDto, {
+      ...buildBaseOrder([{}]),
+      isGiftWrapped: true,
+      hideGiftPrices: true,
+    })
+    const errors = await validate(dto)
+    expect(errors.find((error) => error.property === 'isGiftWrapped')).toBeUndefined()
+    expect(errors.find((error) => error.property === 'hideGiftPrices')).toBeUndefined()
+  })
+
+  it('accepts an order with gift options omitted', async () => {
+    const dto = plainToInstance(CreateOrderDto, buildBaseOrder([{}]))
+    const errors = await validate(dto)
+    expect(errors.find((error) => error.property === 'isGiftWrapped')).toBeUndefined()
+    expect(errors.find((error) => error.property === 'hideGiftPrices')).toBeUndefined()
+  })
+
+  it('rejects a non-boolean isGiftWrapped value', async () => {
+    const dto = plainToInstance(CreateOrderDto, {
+      ...buildBaseOrder([{}]),
+      isGiftWrapped: 'yes',
+    })
+    const errors = await validate(dto)
+    expect(errors.find((error) => error.property === 'isGiftWrapped')).toBeDefined()
   })
 })

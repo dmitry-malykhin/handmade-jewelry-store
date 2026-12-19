@@ -25,6 +25,8 @@ export function useInitiateCheckout(
   shippingCost: number,
   loyaltyPointsToRedeem = 0,
   orderNote?: string,
+  isGiftWrapped?: boolean,
+  hideGiftPrices?: boolean,
 ): InitiateCheckoutResult {
   const checkoutItems = useCheckoutItems()
   const accessToken = useAuthStore((state) => state.accessToken)
@@ -49,6 +51,8 @@ export function useInitiateCheckout(
         const orderPayload = buildOrderPayload(checkoutItems, addressValues, shippingCost, {
           loyaltyPointsToRedeem,
           orderNote,
+          isGiftWrapped,
+          hideGiftPrices,
         })
         const createdOrder = await createOrder(
           orderPayload,

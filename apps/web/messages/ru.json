@@ -532,7 +532,10 @@
     "placeOrderCta": "Оформить заказ (оплата {amount})",
     "orderNoteLabel": "Подарочное сообщение или пожелание (необязательно)",
     "orderNotePlaceholder": "Например: «С днём рождения, мама!» или «Добавьте, пожалуйста, карточку по уходу».",
-    "orderNoteHelper": "Осталось {count} символов. Мы вкладываем рукописную записку в каждую коробку."
+    "orderNoteHelper": "Осталось {count} символов. Мы вкладываем рукописную записку в каждую коробку.",
+    "giftOptionsTitle": "Подарочные опции",
+    "giftWrapLabel": "Подарочная упаковка (бесплатно)",
+    "hideGiftPricesLabel": "Это подарок — не указывать цены в посылке"
   },
   "confirmationPage": {
     "metaTitle": "Заказ подтверждён",
@@ -1232,7 +1235,9 @@
     "actionInboxLowStock": "Заканчивается или нет в наличии",
     "actionInboxDraftProducts": "Черновики товаров",
     "actionInboxCountAriaLabel": "Ожидает действий: {count}",
-    "orderDetailBuyerNote": "Подарочное сообщение от покупателя"
+    "orderDetailBuyerNote": "Подарочное сообщение от покупателя",
+    "orderDetailGiftWrapInstruction": "Упаковать как подарок",
+    "orderDetailHidePricesInstruction": "Отправить как подарок — не указывать цены в посылке"
   },
   "errors": {
     "somethingWentWrong": "Что-то пошло не так",

@@ -143,4 +143,20 @@ describe('buildOrderPayload()', () => {
     })
     expect(payload.orderNote).toBeUndefined()
   })
+
+  // #474
+  it('attaches isGiftWrapped and hideGiftPrices when true', () => {
+    const payload = buildOrderPayload(mockCartItems, mockFormValues, CHECKOUT_SHIPPING_COST, {
+      isGiftWrapped: true,
+      hideGiftPrices: true,
+    })
+    expect(payload.isGiftWrapped).toBe(true)
+    expect(payload.hideGiftPrices).toBe(true)
+  })
+
+  it('omits isGiftWrapped and hideGiftPrices when false/unset', () => {
+    const payload = buildOrderPayload(mockCartItems, mockFormValues, CHECKOUT_SHIPPING_COST, {})
+    expect(payload.isGiftWrapped).toBeUndefined()
+    expect(payload.hideGiftPrices).toBeUndefined()
+  })
 })

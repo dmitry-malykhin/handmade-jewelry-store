@@ -119,6 +119,31 @@ describe('CheckoutShippingMethodForm', () => {
     expect(orderNote).toBe('')
   })
 
+  // #474
+  it('forwards gift-wrap and hide-prices as false by default', async () => {
+    const handleNext = vi.fn()
+    render(<CheckoutShippingMethodForm onNext={handleNext} onBack={vi.fn()} />)
+
+    await userEvent.click(screen.getByText('continueToPayment'))
+
+    const [, , , isGiftWrapped, hideGiftPrices] = handleNext.mock.calls[0]!
+    expect(isGiftWrapped).toBe(false)
+    expect(hideGiftPrices).toBe(false)
+  })
+
+  it('forwards gift-wrap and hide-prices as true when both checkboxes are ticked', async () => {
+    const handleNext = vi.fn()
+    render(<CheckoutShippingMethodForm onNext={handleNext} onBack={vi.fn()} />)
+
+    await userEvent.click(screen.getByLabelText('giftWrapLabel'))
+    await userEvent.click(screen.getByLabelText('hideGiftPricesLabel'))
+    await userEvent.click(screen.getByText('continueToPayment'))
+
+    const [, , , isGiftWrapped, hideGiftPrices] = handleNext.mock.calls[0]!
+    expect(isGiftWrapped).toBe(true)
+    expect(hideGiftPrices).toBe(true)
+  })
+
   it('calls onBack when back button is clicked', async () => {
     const handleBack = vi.fn()
     render(<CheckoutShippingMethodForm onNext={vi.fn()} onBack={handleBack} />)
