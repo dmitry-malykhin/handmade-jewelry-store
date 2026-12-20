@@ -36,6 +36,14 @@ function getDummyPasswordHash(): string {
   return cachedDummyHash
 }
 
+// #539: deterministic digest of the plain token, unique-indexed so
+// resetPassword/verifyEmail can look up the candidate row in O(1) instead of
+// bcrypt.compare-looping every unexpired token. bcrypt.compare against the
+// stored salted hash remains the actual auth check.
+function hashTokenForLookup(plainToken: string): string {
+  return crypto.createHash('sha256').update(plainToken).digest('hex')
+}
+
 export interface AuthTokens {
   accessToken: string
   refreshToken: string
@@ -91,35 +99,35 @@ export class AuthService {
   async verifyEmail(plainToken: string): Promise<void> {
     const expiryThreshold = new Date(Date.now() - EMAIL_VERIFICATION_TOKEN_EXPIRY_MS)
 
-    // Same sequential-compare pattern as resetPassword — constant-time guarantee.
-    const candidates = await this.prismaService.user.findMany({
-      where: {
-        emailVerificationToken: { not: null },
-        emailVerificationTokenAt: { gte: expiryThreshold },
-        emailVerifiedAt: null,
-      },
+    // #539: O(1) lookup by the token's SHA-256 digest instead of
+    // bcrypt.compare-looping every unexpired token in the table.
+    const candidate = await this.prismaService.user.findUnique({
+      where: { emailVerificationTokenLookup: hashTokenForLookup(plainToken) },
     })
 
-    let matchedUserId: string | null = null
-    for (const candidate of candidates) {
-      if (!candidate.emailVerificationToken) continue
-      const tokenMatches = await bcrypt.compare(plainToken, candidate.emailVerificationToken)
-      if (tokenMatches) {
-        matchedUserId = candidate.id
-        break
-      }
+    const isEligible =
+      candidate !== null &&
+      candidate.emailVerificationToken !== null &&
+      candidate.emailVerificationTokenAt !== null &&
+      candidate.emailVerificationTokenAt >= expiryThreshold &&
+      candidate.emailVerifiedAt === null
+
+    if (!candidate || !isEligible || !candidate.emailVerificationToken) {
+      throw new BadRequestException('Invalid or expired email verification token')
     }
 
-    if (!matchedUserId) {
+    const tokenMatches = await bcrypt.compare(plainToken, candidate.emailVerificationToken)
+    if (!tokenMatches) {
       throw new BadRequestException('Invalid or expired email verification token')
     }
 
     const verifiedUser = await this.prismaService.user.update({
-      where: { id: matchedUserId },
+      where: { id: candidate.id },
       data: {
         emailVerifiedAt: new Date(),
         emailVerificationToken: null,
         emailVerificationTokenAt: null,
+        emailVerificationTokenLookup: null,
       },
     })
 
@@ -165,7 +173,11 @@ export class AuthService {
 
     await this.prismaService.user.update({
       where: { id: userId },
-      data: { emailVerificationToken: hashedToken, emailVerificationTokenAt: new Date() },
+      data: {
+        emailVerificationToken: hashedToken,
+        emailVerificationTokenAt: new Date(),
+        emailVerificationTokenLookup: hashTokenForLookup(plainToken),
+      },
     })
 
     const frontendUrl = getFrontendUrl()
@@ -220,7 +232,11 @@ export class AuthService {
 
     await this.prismaService.user.update({
       where: { id: user.id },
-      data: { passwordResetToken: hashedToken, passwordResetTokenAt: new Date() },
+      data: {
+        passwordResetToken: hashedToken,
+        passwordResetTokenAt: new Date(),
+        passwordResetTokenLookup: hashTokenForLookup(plainToken),
+      },
     })
 
     const frontendUrl = getFrontendUrl()
@@ -234,25 +250,24 @@ export class AuthService {
   async resetPassword(plainToken: string, newPassword: string): Promise<void> {
     const expiryThreshold = new Date(Date.now() - PASSWORD_RESET_TOKEN_EXPIRY_MS)
 
-    const candidates = await this.prismaService.user.findMany({
-      where: {
-        passwordResetToken: { not: null },
-        passwordResetTokenAt: { gte: expiryThreshold },
-      },
+    // #539: O(1) lookup by the token's SHA-256 digest instead of
+    // bcrypt.compare-looping every unexpired token in the table.
+    const candidate = await this.prismaService.user.findUnique({
+      where: { passwordResetTokenLookup: hashTokenForLookup(plainToken) },
     })
 
-    let matchedUserId: string | null = null
-    for (const candidate of candidates) {
-      if (!candidate.passwordResetToken) continue
-      // Sequential on purpose — parallelising negates the constant-time guarantee.
-      const tokenMatches = await bcrypt.compare(plainToken, candidate.passwordResetToken)
-      if (tokenMatches) {
-        matchedUserId = candidate.id
-        break
-      }
+    const isEligible =
+      candidate !== null &&
+      candidate.passwordResetToken !== null &&
+      candidate.passwordResetTokenAt !== null &&
+      candidate.passwordResetTokenAt >= expiryThreshold
+
+    if (!candidate || !isEligible || !candidate.passwordResetToken) {
+      throw new BadRequestException('Invalid or expired password reset token')
     }
 
-    if (!matchedUserId) {
+    const tokenMatches = await bcrypt.compare(plainToken, candidate.passwordResetToken)
+    if (!tokenMatches) {
       throw new BadRequestException('Invalid or expired password reset token')
     }
 
@@ -260,10 +275,15 @@ export class AuthService {
 
     await this.prismaService.$transaction([
       this.prismaService.user.update({
-        where: { id: matchedUserId },
-        data: { password: hashedPassword, passwordResetToken: null, passwordResetTokenAt: null },
+        where: { id: candidate.id },
+        data: {
+          password: hashedPassword,
+          passwordResetToken: null,
+          passwordResetTokenAt: null,
+          passwordResetTokenLookup: null,
+        },
       }),
-      this.prismaService.refreshToken.deleteMany({ where: { userId: matchedUserId } }),
+      this.prismaService.refreshToken.deleteMany({ where: { userId: candidate.id } }),
     ])
   }
 
