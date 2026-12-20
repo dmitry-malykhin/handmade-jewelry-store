@@ -95,31 +95,38 @@ enum NewsletterConsentStatus {
 // ─── Models ──────────────────────────────────────────────────────────────────
 
 model User {
-  id                       String               @id @default(cuid())
-  email                    String               @unique
-  password                 String
-  role                     Role                 @default(USER)
-  name                     String?
-  phone                    String?
+  id                           String               @id @default(cuid())
+  email                        String               @unique
+  password                     String
+  role                         Role                 @default(USER)
+  name                         String?
+  phone                        String?
   // Hashed password reset token — cleared after use or expiry (1h window)
-  passwordResetToken       String?
-  passwordResetTokenAt     DateTime?
+  passwordResetToken           String?
+  passwordResetTokenAt         DateTime?
+  // SHA-256 hex digest of the plain token (#539) — unique-indexed so
+  // resetPassword/verifyEmail can look up the candidate row in O(1) instead
+  // of bcrypt.compare-looping every unexpired token in the table. bcrypt
+  // hash above remains the actual auth check (salted, defense-in-depth
+  // against a DB leak); the lookup column only replaces the O(N) scan.
+  passwordResetTokenLookup     String?              @unique
   // Email verification — timestamp set on successful verify; null blocks login.
-  emailVerifiedAt          DateTime?
-  emailVerificationToken   String?
-  emailVerificationTokenAt DateTime?
+  emailVerifiedAt              DateTime?
+  emailVerificationToken       String?
+  emailVerificationTokenAt     DateTime?
+  emailVerificationTokenLookup String?              @unique
   // Loyalty points balance (#124). 1 point = $0.01 USD. Earned at DELIVERED,
   // reversed on CANCELLED/REFUNDED, spent at checkout. The canonical truth
   // lives here — LoyaltyTransaction is the audit log.
-  loyaltyBalance           Int                  @default(0)
-  refreshTokens            RefreshToken[]
-  orders                   Order[]
-  reviews                  Review[]
-  wishlist                 Wishlist?
-  addresses                Address[]
-  loyaltyTransactions      LoyaltyTransaction[]
-  createdAt                DateTime             @default(now())
-  updatedAt                DateTime             @updatedAt
+  loyaltyBalance               Int                  @default(0)
+  refreshTokens                RefreshToken[]
+  orders                       Order[]
+  reviews                      Review[]
+  wishlist                     Wishlist?
+  addresses                    Address[]
+  loyaltyTransactions          LoyaltyTransaction[]
+  createdAt                    DateTime             @default(now())
+  updatedAt                    DateTime             @updatedAt
 }
 
 // Audit log of every loyalty point movement (#124). Append-only — we never

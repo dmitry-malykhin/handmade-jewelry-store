@@ -31,9 +31,11 @@ const mockUser = {
   password: 'hashed_password',
   role: Role.USER,
   passwordResetToken: null,
+  passwordResetTokenLookup: null,
   emailVerifiedAt: new Date(),
   emailVerificationToken: null,
   emailVerificationTokenAt: null,
+  emailVerificationTokenLookup: null,
   passwordResetTokenAt: null,
   loyaltyBalance: 0,
   name: null,
@@ -79,7 +81,7 @@ const mockEmailService = {
 const mockPrismaService = {
   user: {
     update: jest.fn(),
-    findMany: jest.fn(),
+    findUnique: jest.fn(),
   },
   refreshToken: {
     create: jest.fn().mockResolvedValue(mockStoredRefreshToken),
@@ -220,7 +222,7 @@ describe('AuthService', () => {
         emailVerificationTokenAt: new Date(),
         emailVerifiedAt: null,
       }
-      mockPrismaService.user.findMany.mockResolvedValueOnce([unverifiedCandidate])
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(unverifiedCandidate)
       mockPrismaService.user.update.mockResolvedValueOnce({
         ...unverifiedCandidate,
         emailVerifiedAt: new Date(),
@@ -241,9 +243,49 @@ describe('AuthService', () => {
     })
 
     it('throws BadRequestException when no candidate matches', async () => {
-      mockPrismaService.user.findMany.mockResolvedValueOnce([])
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(null)
 
       await expect(authService.verifyEmail('bad-token')).rejects.toThrow(BadRequestException)
+    })
+
+    // #539: looks up by SHA-256 digest (O(1)) instead of bcrypt-looping every
+    // unexpired token row — assert the lookup is keyed, not a table scan.
+    it('looks up the candidate by the token SHA-256 digest instead of scanning all users', async () => {
+      const unverifiedCandidate = {
+        ...mockUser,
+        emailVerificationToken: '$2b$10$hashedToken',
+        emailVerificationTokenAt: new Date(),
+        emailVerifiedAt: null,
+      }
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(unverifiedCandidate)
+      mockPrismaService.user.update.mockResolvedValueOnce(unverifiedCandidate)
+      mockBcryptCompare.mockResolvedValueOnce(true)
+
+      const expectedDigest = crypto
+        .createHash('sha256')
+        .update('plain-verification-token')
+        .digest('hex')
+
+      await authService.verifyEmail('plain-verification-token')
+
+      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
+        where: { emailVerificationTokenLookup: expectedDigest },
+      })
+    })
+
+    it('throws BadRequestException and does not update when the stored token is expired', async () => {
+      const expiredCandidate = {
+        ...mockUser,
+        emailVerificationToken: '$2b$10$hashedToken',
+        emailVerificationTokenAt: new Date(Date.now() - 25 * 60 * 60 * 1000), // 25h ago, window is 24h
+        emailVerifiedAt: null,
+      }
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(expiredCandidate)
+
+      await expect(authService.verifyEmail('plain-verification-token')).rejects.toThrow(
+        BadRequestException,
+      )
+      expect(mockPrismaService.user.update).not.toHaveBeenCalled()
     })
 
     // #525: verified-email is the first moment we ask for a purchase — hand
@@ -255,7 +297,7 @@ describe('AuthService', () => {
         emailVerificationTokenAt: new Date(),
         emailVerifiedAt: null,
       }
-      mockPrismaService.user.findMany.mockResolvedValueOnce([unverifiedCandidate])
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(unverifiedCandidate)
       mockPrismaService.user.update.mockResolvedValueOnce({
         ...unverifiedCandidate,
         emailVerifiedAt: new Date(),
@@ -280,7 +322,7 @@ describe('AuthService', () => {
         emailVerificationTokenAt: new Date(),
         emailVerifiedAt: null,
       }
-      mockPrismaService.user.findMany.mockResolvedValueOnce([unverifiedCandidate])
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(unverifiedCandidate)
       mockPrismaService.user.update.mockResolvedValueOnce({
         ...unverifiedCandidate,
         emailVerifiedAt: new Date(),
@@ -461,7 +503,7 @@ describe('AuthService', () => {
         passwordResetToken: 'hashed_reset_token',
         passwordResetTokenAt: new Date(),
       }
-      mockPrismaService.user.findMany.mockResolvedValueOnce([userWithResetToken])
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(userWithResetToken)
       mockBcryptCompare.mockResolvedValueOnce(true)
       mockPrismaService.$transaction.mockResolvedValueOnce(undefined)
 
@@ -481,9 +523,11 @@ describe('AuthService', () => {
     })
 
     it('throws BadRequestException when no candidate matches the token', async () => {
-      mockPrismaService.user.findMany.mockResolvedValueOnce([
-        { ...mockUser, passwordResetToken: 'hashed_other_token', passwordResetTokenAt: new Date() },
-      ])
+      mockPrismaService.user.findUnique.mockResolvedValueOnce({
+        ...mockUser,
+        passwordResetToken: 'hashed_other_token',
+        passwordResetTokenAt: new Date(),
+      })
       mockBcryptCompare.mockResolvedValueOnce(false)
 
       await expect(authService.resetPassword('wrong_token', 'new_password')).rejects.toThrow(
@@ -492,11 +536,46 @@ describe('AuthService', () => {
     })
 
     it('throws BadRequestException when no candidates with valid reset tokens exist', async () => {
-      mockPrismaService.user.findMany.mockResolvedValueOnce([])
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(null)
 
       await expect(authService.resetPassword('any_token', 'new_password')).rejects.toThrow(
         BadRequestException,
       )
+    })
+
+    // #539: looks up by SHA-256 digest (O(1)) instead of bcrypt-looping every
+    // unexpired token row — assert the lookup is keyed, not a table scan.
+    it('looks up the candidate by the token SHA-256 digest instead of scanning all users', async () => {
+      const userWithResetToken = {
+        ...mockUser,
+        passwordResetToken: 'hashed_reset_token',
+        passwordResetTokenAt: new Date(),
+      }
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(userWithResetToken)
+      mockBcryptCompare.mockResolvedValueOnce(true)
+      mockPrismaService.$transaction.mockResolvedValueOnce(undefined)
+
+      const expectedDigest = crypto.createHash('sha256').update('plain-uuid-token').digest('hex')
+
+      await authService.resetPassword('plain-uuid-token', 'new_secure_password')
+
+      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
+        where: { passwordResetTokenLookup: expectedDigest },
+      })
+    })
+
+    it('throws BadRequestException and does not run the transaction when the stored token is expired', async () => {
+      const expiredCandidate = {
+        ...mockUser,
+        passwordResetToken: 'hashed_reset_token',
+        passwordResetTokenAt: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2h ago, window is 1h
+      }
+      mockPrismaService.user.findUnique.mockResolvedValueOnce(expiredCandidate)
+
+      await expect(authService.resetPassword('plain-uuid-token', 'new_password')).rejects.toThrow(
+        BadRequestException,
+      )
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled()
     })
   })
 
