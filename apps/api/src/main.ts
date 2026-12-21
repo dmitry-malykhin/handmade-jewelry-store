@@ -9,7 +9,7 @@ import * as cookieParser from 'cookie-parser'
 import { json as expressJson } from 'express'
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston'
 import { ProxyAgent, setGlobalDispatcher } from 'undici'
-import { getFrontendUrl } from './common/config/urls'
+import { isAllowedCorsOrigin } from './common/config/cors'
 import { AppModule } from './app.module'
 import { assertProductionEnv } from './common/config/required-env'
 import { HttpExceptionFilter } from './common/filters/http-exception.filter'
@@ -47,7 +47,7 @@ async function bootstrap() {
   app.use(expressJson({ type: ['application/csp-report', 'application/reports+json'] }))
 
   app.enableCors({
-    origin: getFrontendUrl(),
+    origin: (origin, callback) => callback(null, isAllowedCorsOrigin(origin)),
     credentials: true,
   })
 
