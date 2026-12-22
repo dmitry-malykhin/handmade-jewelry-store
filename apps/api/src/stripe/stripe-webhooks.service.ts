@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
 import { OrderStatus, PaymentStatus } from '@prisma/client'
+import * as Sentry from '@sentry/nestjs'
 import type Stripe from 'stripe'
 import { AnalyticsService } from '../analytics/analytics.service'
 import { EmailService } from '../email/email.service'
@@ -10,6 +11,26 @@ import { issueOrderAccessToken } from '../orders/order-access-token'
 import { isValidOrderStatusTransition } from '../orders/order-status.transitions'
 import { SlackNotifierService } from './slack-notifier.service'
 import { StripeService } from './stripe.service'
+
+// #541: without this, a throw inside a money-path webhook handler shows up in
+// Sentry with a stack trace only — no orderId, no PaymentIntent/charge id, no
+// amount. First triage step becomes "find the affected order". Mirrors the
+// setContext + breadcrumb pattern already used by the admin refund/status
+// paths (orders-refunds.service.ts, orders-status.service.ts).
+function attachStripeWebhookSentryContext(stripeEvent: {
+  eventType: string
+  paymentIntentId?: string
+  chargeId?: string
+  amountCents?: number
+}): void {
+  Sentry.setContext('stripeEvent', stripeEvent)
+  Sentry.addBreadcrumb({
+    category: 'stripe.webhook',
+    message: stripeEvent.eventType,
+    level: 'info',
+    data: stripeEvent,
+  })
+}
 
 @Injectable()
 export class StripeWebhooksService {
@@ -26,6 +47,12 @@ export class StripeWebhooksService {
   ) {}
 
   async handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent): Promise<void> {
+    attachStripeWebhookSentryContext({
+      eventType: 'payment_intent.succeeded',
+      paymentIntentId: paymentIntent.id,
+      amountCents: paymentIntent.amount,
+    })
+
     const payment = await this.prismaService.payment.findUnique({
       where: { stripeId: paymentIntent.id },
       include: { order: true },
@@ -87,6 +114,12 @@ export class StripeWebhooksService {
   }
 
   async handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent): Promise<void> {
+    attachStripeWebhookSentryContext({
+      eventType: 'payment_intent.payment_failed',
+      paymentIntentId: paymentIntent.id,
+      amountCents: paymentIntent.amount,
+    })
+
     const payment = await this.prismaService.payment.findUnique({
       where: { stripeId: paymentIntent.id },
       include: { order: true },
@@ -132,6 +165,12 @@ export class StripeWebhooksService {
   }
 
   async handleChargeRefunded(charge: Stripe.Charge): Promise<void> {
+    attachStripeWebhookSentryContext({
+      eventType: 'charge.refunded',
+      chargeId: charge.id,
+      amountCents: charge.amount_refunded,
+    })
+
     if (!charge.payment_intent) {
       this.logger.warn(`Charge ${charge.id} has no payment_intent — skipping`)
       return
@@ -207,6 +246,12 @@ export class StripeWebhooksService {
   async handleChargeDisputeCreated(dispute: Stripe.Dispute): Promise<void> {
     const chargeId = typeof dispute.charge === 'string' ? dispute.charge : dispute.charge.id
     const amountUsd = dispute.amount / 100
+
+    attachStripeWebhookSentryContext({
+      eventType: 'charge.dispute.created',
+      chargeId,
+      amountCents: dispute.amount,
+    })
 
     this.logger.error(
       `DISPUTE CREATED — dispute ${dispute.id}, charge ${chargeId}, amount $${amountUsd}`,

@@ -4,6 +4,13 @@ import { Test, TestingModule } from '@nestjs/testing'
 import { OrderStatus, PaymentStatus } from '@prisma/client'
 import { Decimal } from '@prisma/client/runtime/library'
 import type Stripe from 'stripe'
+
+const mockSentrySetContext = jest.fn()
+const mockSentryAddBreadcrumb = jest.fn()
+jest.mock('@sentry/nestjs', () => ({
+  setContext: (...args: unknown[]) => mockSentrySetContext(...args),
+  addBreadcrumb: (...args: unknown[]) => mockSentryAddBreadcrumb(...args),
+}))
 import { AnalyticsService } from '../analytics/analytics.service'
 import { EmailService } from '../email/email.service'
 import { PrismaService } from '../prisma/prisma.service'
@@ -99,6 +106,8 @@ describe('StripeWebhooksService', () => {
   let mockConfigService: { get: jest.Mock }
 
   beforeEach(async () => {
+    mockSentrySetContext.mockClear()
+    mockSentryAddBreadcrumb.mockClear()
     mockPrismaService = {
       payment: { findUnique: jest.fn(), update: jest.fn() },
       order: { findUnique: jest.fn(), update: jest.fn() },
@@ -149,6 +158,25 @@ describe('StripeWebhooksService', () => {
         expect.objectContaining({
           data: expect.objectContaining({ status: OrderStatus.PAID }),
         }),
+      )
+    })
+
+    // #541: a throw further down this handler must land in Sentry with the
+    // PaymentIntent id and amount already attached, not a bare stack trace.
+    it('attaches the PaymentIntent id and amount to Sentry before processing', async () => {
+      mockPrismaService.payment.findUnique.mockResolvedValueOnce(buildMockPayment())
+
+      await stripeWebhooksService.handlePaymentIntentSucceeded(
+        buildMockPaymentIntent({ amount: 4998 }),
+      )
+
+      expect(mockSentrySetContext).toHaveBeenCalledWith('stripeEvent', {
+        eventType: 'payment_intent.succeeded',
+        paymentIntentId: STRIPE_INTENT_ID,
+        amountCents: 4998,
+      })
+      expect(mockSentryAddBreadcrumb).toHaveBeenCalledWith(
+        expect.objectContaining({ category: 'stripe.webhook' }),
       )
     })
 
@@ -263,6 +291,21 @@ describe('StripeWebhooksService', () => {
       )
     })
 
+    // #541
+    it('attaches the PaymentIntent id and amount to Sentry before processing', async () => {
+      mockPrismaService.payment.findUnique.mockResolvedValueOnce(buildMockPayment())
+
+      await stripeWebhooksService.handlePaymentIntentFailed(
+        buildMockPaymentIntent({ amount: 4998 }),
+      )
+
+      expect(mockSentrySetContext).toHaveBeenCalledWith('stripeEvent', {
+        eventType: 'payment_intent.payment_failed',
+        paymentIntentId: STRIPE_INTENT_ID,
+        amountCents: 4998,
+      })
+    })
+
     it('skips processing when payment is already FAILED (idempotency)', async () => {
       mockPrismaService.payment.findUnique.mockResolvedValueOnce(
         buildMockPayment({ status: PaymentStatus.FAILED }),
@@ -294,6 +337,21 @@ describe('StripeWebhooksService', () => {
           }),
         }),
       )
+    })
+
+    // #541
+    it('attaches the charge id and refunded amount to Sentry before processing', async () => {
+      mockPrismaService.payment.findUnique.mockResolvedValueOnce(
+        buildMockPayment({ order: { id: ORDER_ID, status: OrderStatus.DELIVERED } }),
+      )
+
+      await stripeWebhooksService.handleChargeRefunded(buildMockCharge())
+
+      expect(mockSentrySetContext).toHaveBeenCalledWith('stripeEvent', {
+        eventType: 'charge.refunded',
+        chargeId: STRIPE_CHARGE_ID,
+        amountCents: 4998,
+      })
     })
 
     it('skips when charge has no payment_intent', async () => {
@@ -455,6 +513,25 @@ describe('StripeWebhooksService', () => {
           }),
         }),
       )
+    })
+
+    // #541
+    it('attaches the dispute charge id and amount to Sentry before processing', async () => {
+      mockStripeService.client.charges.retrieve.mockResolvedValueOnce({
+        id: STRIPE_CHARGE_ID,
+        payment_intent: STRIPE_INTENT_ID,
+      })
+      mockPrismaService.payment.findUnique.mockResolvedValueOnce(
+        buildMockPayment({ order: { id: ORDER_ID, status: OrderStatus.PAID } }),
+      )
+
+      await stripeWebhooksService.handleChargeDisputeCreated(buildMockDispute())
+
+      expect(mockSentrySetContext).toHaveBeenCalledWith('stripeEvent', {
+        eventType: 'charge.dispute.created',
+        chargeId: STRIPE_CHARGE_ID,
+        amountCents: 4998,
+      })
     })
 
     it('fires both Slack + email alerts with the dispute payload', async () => {
