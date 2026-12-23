@@ -88,7 +88,7 @@ describe('buildContentSecurityPolicy — with nonce', () => {
     expect(csp).toContain("default-src 'self'")
     expect(csp).toContain('script-src')
     expect(csp).toContain('connect-src')
-    expect(csp).toContain("img-src 'self' data: https:")
+    expect(csp).toContain('img-src')
     expect(csp).toContain("style-src 'self' 'unsafe-inline'")
     expect(csp).toContain("font-src 'self' data:")
     expect(csp).toContain('frame-src')
@@ -96,6 +96,7 @@ describe('buildContentSecurityPolicy — with nonce', () => {
     expect(csp).toContain("object-src 'none'")
     expect(csp).toContain("base-uri 'self'")
     expect(csp).toContain("form-action 'self'")
+    expect(csp).toContain("frame-ancestors 'self'")
   })
 
   it('script-src pins nonce + strict-dynamic (blocks XSS-injected inline scripts)', () => {
@@ -153,6 +154,36 @@ describe('buildContentSecurityPolicy — with nonce', () => {
       expect(getDirective('connect-src')).toMatch(/^connect-src 'self'/)
     })
   })
+
+  describe('img-src — tightened allowlist (#573)', () => {
+    afterEach(() => {
+      delete process.env.NEXT_PUBLIC_IMAGE_CDN_ORIGIN
+    })
+
+    it("does NOT accept a bare https: scheme wildcard (was: img-src 'self' data: https:)", () => {
+      expect(getDirective('img-src')).not.toMatch(/\shttps:(\s|$)/)
+    })
+
+    it('whitelists placehold.co (seed-data product image placeholder)', () => {
+      expect(getDirective('img-src')).toContain('https://placehold.co')
+    })
+
+    it('includes the configured CDN origin when NEXT_PUBLIC_IMAGE_CDN_ORIGIN is set', () => {
+      process.env.NEXT_PUBLIC_IMAGE_CDN_ORIGIN = 'https://cdn.example.com'
+      expect(getDirective('img-src')).toContain('https://cdn.example.com')
+    })
+
+    it('omits a trailing empty host when NEXT_PUBLIC_IMAGE_CDN_ORIGIN is unset', () => {
+      delete process.env.NEXT_PUBLIC_IMAGE_CDN_ORIGIN
+      expect(getDirective('img-src')).toBe("img-src 'self' data: https://placehold.co")
+    })
+  })
+
+  describe('frame-ancestors — clickjacking defence (#573)', () => {
+    it("is present as 'self', authoritative over legacy X-Frame-Options", () => {
+      expect(getDirective('frame-ancestors')).toBe("frame-ancestors 'self'")
+    })
+  })
 })
 
 describe('buildContentSecurityPolicy — without nonce (build-time fallback)', () => {
@@ -197,6 +228,7 @@ describe('buildContentSecurityPolicyReportOnly — tightened style-src probe (#5
     expect(csp).toContain("object-src 'none'")
     expect(csp).toContain("base-uri 'self'")
     expect(csp).toContain("form-action 'self'")
+    expect(csp).toContain("frame-ancestors 'self'")
   })
 
   it('ships violations to the same endpoint as the enforce policy', () => {
