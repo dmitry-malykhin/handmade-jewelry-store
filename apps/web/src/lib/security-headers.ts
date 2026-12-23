@@ -2,6 +2,8 @@
 // Split out for unit-testing: next.config.ts isn't importable from vitest
 // (withSentryConfig has side effects at module load).
 
+import { getImageCdnOrigin } from './config/image-cdn'
+
 interface SecurityHeader {
   key: string
   value: string
@@ -60,6 +62,15 @@ const CONNECT_SRC_HOSTS = [
   'https://*.ingest.sentry.io',
 ]
 
+// img-src allowlist: 'self' + the seed's placehold.co placeholder + the real
+// CDN origin (R2/S3) once NEXT_PUBLIC_IMAGE_CDN_ORIGIN is set. Replaces a bare
+// `https:` scheme wildcard, which let any injected <img src> exfiltrate data.
+function buildImgSrcDirective(): string {
+  const cdnOrigin = getImageCdnOrigin()
+  const hosts = ['https://placehold.co', ...(cdnOrigin ? [cdnOrigin] : [])]
+  return `img-src 'self' data: ${hosts.join(' ')}`
+}
+
 function extractOrigin(url: string | undefined): string | null {
   if (!url) return null
   try {
@@ -106,7 +117,7 @@ export function buildContentSecurityPolicy(nonce?: string): string {
     scriptSrc,
     `connect-src 'self' ${connectSrcHosts.join(' ')}`,
     // CDN images (R2 / S3) + base64 data URIs (next/image blur placeholders)
-    "img-src 'self' data: https:",
+    buildImgSrcDirective(),
     // 'unsafe-inline' for next-intl font preloads + CSS-in-JS components
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
@@ -116,6 +127,9 @@ export function buildContentSecurityPolicy(nonce?: string): string {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    // Defence-in-depth clickjacking guard: some browsers ignore X-Frame-Options
+    // once a CSP is present, so frame-ancestors is the authoritative directive.
+    "frame-ancestors 'self'",
     `report-uri ${reportEndpoint}`,
     `report-to csp-endpoint`,
   ].join('; ')
@@ -133,7 +147,7 @@ export function buildContentSecurityPolicyReportOnly(nonce: string): string {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${SCRIPT_SRC_HOSTS.join(' ')}`,
     `connect-src 'self' ${connectSrcHosts.join(' ')}`,
-    "img-src 'self' data: https:",
+    buildImgSrcDirective(),
     `style-src 'self' 'nonce-${nonce}'`,
     "font-src 'self' data:",
     `frame-src ${FRAME_SRC_HOSTS.join(' ')}`,
@@ -141,6 +155,7 @@ export function buildContentSecurityPolicyReportOnly(nonce: string): string {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    "frame-ancestors 'self'",
     `report-uri ${reportEndpoint}`,
     `report-to csp-endpoint`,
   ].join('; ')
