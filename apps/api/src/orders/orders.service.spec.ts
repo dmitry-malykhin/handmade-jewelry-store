@@ -329,6 +329,45 @@ describe('OrdersService', () => {
       expect(callData.data.total).toBe(0)
     })
 
+    // #538: loyalty + discount combined used to chain dollar-float subtraction
+    // (Number((total - redemptionUsd).toFixed(2)), then again for the discount)
+    // — values like 19.99 - 7.33 - 1.33 are exactly where IEEE-754 doubles
+    // drift by a cent. Cents-integer arithmetic must not.
+    it('combines loyalty redemption and a discount without float rounding drift', async () => {
+      const oddCentsProduct = {
+        id: 'prod-1',
+        price: new Decimal('19.99'),
+        status: ProductStatus.ACTIVE,
+      }
+      mockPrismaService.product.findMany.mockResolvedValueOnce([oddCentsProduct])
+      mockLoyaltyService.getBalance.mockResolvedValueOnce({ balance: 733 })
+      mockDiscountsService.applyOnOrderCreate.mockResolvedValueOnce({
+        code: 'ODD1',
+        type: DiscountType.FIXED_AMOUNT,
+        discountAmountCents: 133, // $1.33 off
+      })
+      mockPrismaService.order.create.mockResolvedValue(mockCreatedOrder)
+
+      await ordersService.create(
+        {
+          items: [{ ...mockOrderItem, quantity: 1, price: 19.99 }],
+          shippingAddress: mockShippingAddress,
+          subtotal: 19.99,
+          shippingCost: 0,
+          total: 19.99,
+          loyaltyPointsToRedeem: 733,
+          discountCode: 'odd1',
+        },
+        'user-1',
+      )
+
+      const callData = mockPrismaService.order.create.mock.calls[0]?.[0] as {
+        data: { total: number }
+      }
+      // 19.99 - 7.33 (733 points) - 1.33 (discount) = 11.33 exactly
+      expect(callData.data.total).toBe(11.33)
+    })
+
     it('returns a signed accessToken alongside the order (guest confirmation-page reads)', async () => {
       mockPrismaService.order.create.mockResolvedValue(mockCreatedOrder)
 

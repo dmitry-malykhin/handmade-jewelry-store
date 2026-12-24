@@ -125,19 +125,18 @@ export class OrdersCreateService {
     if (Math.abs(authoritativeTotalCents - clientTotalCents) > 1) {
       throw new BadRequestException('Total mismatch — refresh the cart')
     }
-    const authoritativeTotal = Number((authoritativeTotalCents / 100).toFixed(2))
-
     // Re-verify the client's loyaltyPointsToRedeem against the real balance
     // and the per-order cap (50% of subtotal); recalculate `total` server-side.
+    // #538: stay in integer cents end-to-end (1 point = 1 cent) — dollar-based
+    // float subtraction here was the rounding-drift risk flagged for refunds.
     let pointsToRedeem = 0
-    let adjustedTotal = authoritativeTotal
+    let adjustedTotalCents = authoritativeTotalCents
     if (userId && loyaltyPointsToRedeem && loyaltyPointsToRedeem > 0) {
       const { balance } = await this.loyaltyService.getBalance(userId)
-      const maxRedeemable = Math.floor(authoritativeSubtotal * 100 * 0.5)
+      const maxRedeemable = Math.floor(authoritativeSubtotalCents * 0.5)
       pointsToRedeem = Math.min(loyaltyPointsToRedeem, balance, maxRedeemable)
       if (pointsToRedeem > 0) {
-        const redemptionUsd = pointsToRedeem / 100
-        adjustedTotal = Math.max(0, Number((authoritativeTotal - redemptionUsd).toFixed(2)))
+        adjustedTotalCents = Math.max(0, authoritativeTotalCents - pointsToRedeem)
       }
     }
 
@@ -152,9 +151,12 @@ export class OrdersCreateService {
             code: discountCode,
             subtotalCents: authoritativeSubtotalCents,
           })
-          const discountUsd = appliedDiscount.discountAmountCents / 100
-          adjustedTotal = Math.max(0, Number((adjustedTotal - discountUsd).toFixed(2)))
+          adjustedTotalCents = Math.max(0, adjustedTotalCents - appliedDiscount.discountAmountCents)
         }
+
+        // Dollars are needed only at the Prisma write boundary (Decimal(10,2)
+        // columns) — every computation above stays in integer cents.
+        const adjustedTotal = Number((adjustedTotalCents / 100).toFixed(2))
 
         const created = await tx.order.create({
           data: {
