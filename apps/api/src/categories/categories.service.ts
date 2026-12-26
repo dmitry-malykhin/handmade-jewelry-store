@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import { CatalogCacheService } from '../cache/catalog-cache.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { CreateCategoryDto } from './dto/create-category.dto'
 import { UpdateCategoryDto } from './dto/update-category.dto'
@@ -14,7 +15,10 @@ function generateSlug(name: string): string {
 
 @Injectable()
 export class CategoriesService {
-  constructor(private readonly prismaService: PrismaService) {}
+  constructor(
+    private readonly prismaService: PrismaService,
+    private readonly catalogCacheService: CatalogCacheService,
+  ) {}
 
   async findAll() {
     return this.prismaService.category.findMany({
@@ -53,7 +57,7 @@ export class CategoriesService {
       throw new ConflictException(`Category with slug "${slug}" already exists`)
     }
 
-    return this.prismaService.category.create({
+    const createdCategory = await this.prismaService.category.create({
       data: {
         name: createCategoryDto.name,
         slug,
@@ -61,6 +65,8 @@ export class CategoriesService {
       },
       select: { id: true, name: true, slug: true, description: true },
     })
+    await this.catalogCacheService.invalidateCatalog()
+    return createdCategory
   }
 
   async update(categoryId: string, updateCategoryDto: UpdateCategoryDto) {
@@ -80,7 +86,7 @@ export class CategoriesService {
       updateCategoryDto.slug ??
       (updateCategoryDto.name !== undefined ? generateSlug(updateCategoryDto.name) : undefined)
 
-    return this.prismaService.category.update({
+    const updatedCategory = await this.prismaService.category.update({
       where: { id: categoryId },
       data: {
         ...(updateCategoryDto.name !== undefined && { name: updateCategoryDto.name }),
@@ -91,6 +97,9 @@ export class CategoriesService {
       },
       select: { id: true, name: true, slug: true, description: true },
     })
+    // Product responses embed the category name and slug, so they go stale too.
+    await this.catalogCacheService.invalidateCatalog()
+    return updatedCategory
   }
 
   async remove(categoryId: string) {
@@ -110,5 +119,6 @@ export class CategoriesService {
     }
 
     await this.prismaService.category.delete({ where: { id: categoryId } })
+    await this.catalogCacheService.invalidateCatalog()
   }
 }

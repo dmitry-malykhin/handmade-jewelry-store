@@ -1,3 +1,5 @@
+import { CatalogCacheService } from '../cache/catalog-cache.service'
+import { createPassThroughCatalogCacheProvider } from '../cache/testing/pass-through-catalog-cache'
 import { ConflictException, NotFoundException } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing'
 import { PrismaService } from '../prisma/prisma.service'
@@ -28,13 +30,19 @@ beforeEach(async () => {
 
 describe('CategoriesService', () => {
   let categoriesService: CategoriesService
+  let catalogCacheService: { invalidateCatalog: jest.Mock }
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [CategoriesService, { provide: PrismaService, useValue: mockPrismaService }],
+      providers: [
+        createPassThroughCatalogCacheProvider(),
+        CategoriesService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
     }).compile()
 
     categoriesService = module.get<CategoriesService>(CategoriesService)
+    catalogCacheService = module.get(CatalogCacheService)
   })
 
   afterEach(() => jest.clearAllMocks())
@@ -155,6 +163,8 @@ describe('CategoriesService', () => {
       const result = await categoriesService.update('cat-1', { name: 'Gold Bracelets' })
 
       expect(result).toEqual({ id: 'cat-1', name: 'Gold Bracelets', slug: 'gold-bracelets' })
+      // Product responses embed the category name, so a rename must drop them from cache.
+      expect(catalogCacheService.invalidateCatalog).toHaveBeenCalledTimes(1)
     })
 
     it('updates slug explicitly without auto-regenerating from name', async () => {

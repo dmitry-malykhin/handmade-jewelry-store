@@ -198,13 +198,17 @@ resource "aws_ecs_task_definition" "api" {
 
       # Database creds resolved from Secrets Manager at task startup — the
       # secret is a JSON blob, jsonField pulls the individual keys.
-      secrets = [
-        { name = "DATABASE_USERNAME", valueFrom = "${var.db_credentials_secret_arn}:username::" },
-        { name = "DATABASE_PASSWORD", valueFrom = "${var.db_credentials_secret_arn}:password::" },
-        { name = "DATABASE_HOST", valueFrom = "${var.db_credentials_secret_arn}:host::" },
-        { name = "DATABASE_PORT", valueFrom = "${var.db_credentials_secret_arn}:port::" },
-        { name = "DATABASE_NAME", valueFrom = "${var.db_credentials_secret_arn}:db::" },
-      ]
+      secrets = concat(
+        [
+          { name = "DATABASE_USERNAME", valueFrom = "${var.db_credentials_secret_arn}:username::" },
+          { name = "DATABASE_PASSWORD", valueFrom = "${var.db_credentials_secret_arn}:password::" },
+          { name = "DATABASE_HOST", valueFrom = "${var.db_credentials_secret_arn}:host::" },
+          { name = "DATABASE_PORT", valueFrom = "${var.db_credentials_secret_arn}:port::" },
+          { name = "DATABASE_NAME", valueFrom = "${var.db_credentials_secret_arn}:db::" },
+        ],
+        # Only when the cache module is enabled (#83); absent REDIS_URL = in-memory mode.
+        var.redis_url_secret_arn != "" ? [{ name = "REDIS_URL", valueFrom = var.redis_url_secret_arn }] : [],
+      )
 
       logConfiguration = {
         logDriver = "awslogs"

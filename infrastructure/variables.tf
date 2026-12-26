@@ -129,3 +129,15 @@ variable "cors_origins" {
     "https://senichka.vercel.app",
   ]
 }
+
+variable "enable_redis" {
+  description = "Create ElastiCache Redis for shared rate limiting and catalog cache (#83)"
+  type        = bool
+  default     = false
+}
+
+variable "redis_node_type" {
+  description = "ElastiCache node type; t4g.micro is the cheapest Graviton option"
+  type        = string
+  default     = "cache.t4g.micro"
+}

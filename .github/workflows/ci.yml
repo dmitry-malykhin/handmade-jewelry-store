@@ -246,8 +246,19 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
+      # #83: the smoke run exercises the Redis-backed throttler and catalog cache.
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     env:
       DATABASE_URL: postgresql://smoke:smoke@localhost:5432/smoke?schema=public
+      REDIS_URL: redis://localhost:6379
       # Throwaway values: the job's database and tokens exist only for this run.
       JWT_SECRET: ci-smoke-jwt-secret
       JWT_REFRESH_SECRET: ci-smoke-jwt-refresh-secret
@@ -293,6 +304,13 @@ jobs:
 
       - name: Run API smoke
         run: API_URL=http://localhost:4000 scripts/api-smoke.sh
+
+      # Fails if the API silently fell back to in-memory mode (#83).
+      - name: Redis holds throttler counters and catalog cache entries
+        run: |
+          redis_keys="$(docker exec ${{ job.services.redis.id }} redis-cli --scan)"
+          echo "$redis_keys" | grep -q '^catalog:v' || { echo "no catalog cache keys"; echo "$redis_keys"; exit 1; }
+          echo "$redis_keys" | grep -qv '^catalog:' || { echo "no throttler keys"; echo "$redis_keys"; exit 1; }
 
       - name: API log on failure
         if: failure()

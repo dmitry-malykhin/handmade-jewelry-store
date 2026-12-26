@@ -46,3 +46,8 @@ cors_origins = [
   "https://www.senichka.com",
   "https://senichka.vercel.app",
 ]
+
+# Redis (#83): shared rate limiting + catalog cache. Turn on once the API runs on
+# more than one ECS task; ~$12/month for cache.t4g.micro.
+enable_redis    = false
+redis_node_type = "cache.t4g.micro"
