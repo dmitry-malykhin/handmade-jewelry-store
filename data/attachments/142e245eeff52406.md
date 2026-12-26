@@ -1,0 +1,166 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - link "Skip to main content" [ref=e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - link "Senichka — Handmade Beaded Jewelry — home" [ref=e5] [cursor=pointer]:
+        - /url: /en
+        - img "Senichka — Handmade Beaded Jewelry" [ref=e6]
+      - navigation "Main navigation" [ref=e7]:
+        - list [ref=e8]:
+          - listitem [ref=e9]:
+            - link "Shop" [ref=e10] [cursor=pointer]:
+              - /url: /en
+          - listitem [ref=e11]:
+            - link "About" [ref=e12] [cursor=pointer]:
+              - /url: /en/about
+          - listitem [ref=e13]:
+            - link "Contact" [ref=e14] [cursor=pointer]:
+              - /url: /en/contact
+      - generic [ref=e15]:
+        - link "Search" [ref=e16] [cursor=pointer]:
+          - /url: /en/search
+          - img
+        - button "Account menu" [ref=e17]:
+          - img
+        - link "Shopping cart" [ref=e18] [cursor=pointer]:
+          - /url: /en/cart
+          - img
+        - button "Dark mode" [ref=e19]:
+          - img
+        - generic [ref=e20]:
+          - 'button "Display currency: USD. Click to change." [ref=e21]':
+            - generic [ref=e22]: $
+            - generic [ref=e23]: USD
+            - img [ref=e24]
+          - 'button "Language: English. Click to change" [ref=e26]':
+            - generic [ref=e27]: 🇺🇸
+            - generic [ref=e28]: EN
+            - img [ref=e29]
+  - main [ref=e31]:
+    - region "Jewelry that tells your story" [ref=e32]:
+      - generic [ref=e33]:
+        - paragraph [ref=e34]: Handmade with ethically sourced beads
+        - heading "Jewelry that tells your story" [level=1] [ref=e35]
+        - paragraph [ref=e36]: Every bracelet, necklace, and pair of earrings is crafted by hand in our studio — one piece at a time.
+        - link "Shop the collection" [ref=e37] [cursor=pointer]:
+          - /url: "#catalog-heading"
+    - region "All Jewelry" [ref=e38]:
+      - heading "All Jewelry" [level=1] [ref=e40]
+      - generic [ref=e41]:
+        - complementary "Product filters" [ref=e43]:
+          - group "Price" [ref=e44]:
+            - generic [ref=e45]: Price
+            - generic [ref=e46]:
+              - generic [ref=e47]: From
+              - spinbutton "From" [ref=e48]
+              - generic [ref=e49]: —
+              - generic [ref=e50]: To
+              - spinbutton "To" [ref=e51]
+          - group "Sort by" [ref=e52]:
+            - generic [ref=e53]: Sort by
+            - combobox "Sort by" [ref=e54]:
+              - option "Newest first" [selected]
+              - option "Oldest first"
+              - 'option "Price: low to high"'
+              - 'option "Price: high to low"'
+              - option "Top rated"
+        - generic [ref=e55]:
+          - paragraph [ref=e56]: 0 products
+          - generic [ref=e57]:
+            - paragraph [ref=e58]: No products found
+            - paragraph [ref=e59]: Try adjusting your filters or check back later.
+  - contentinfo [ref=e60]:
+    - generic [ref=e61]:
+      - region "Stay in the loop" [ref=e62]:
+        - generic [ref=e63]:
+          - heading "Stay in the loop" [level=2] [ref=e64]
+          - paragraph [ref=e65]: Get 10% off your first order plus first dibs on new collections and restocks.
+        - form "Newsletter signup" [ref=e67]:
+          - group "Newsletter signup" [ref=e68]:
+            - generic [ref=e69]: Newsletter signup
+            - generic [ref=e70]: Email address
+            - generic [ref=e71]:
+              - textbox "Email address" [ref=e72]:
+                - /placeholder: you@example.com
+              - button "Subscribe" [ref=e73]
+            - generic [ref=e75]:
+              - checkbox "I agree to receive marketing emails from ✦ Jewelry. I understand I can unsubscribe at any time and have read the Privacy Policy." [ref=e76]
+              - generic [ref=e77]: I agree to receive marketing emails from ✦ Jewelry. I understand I can unsubscribe at any time and have read the Privacy Policy.
+      - generic [ref=e78]:
+        - generic [ref=e79]:
+          - img "Senichka — Handmade Beaded Jewelry" [ref=e80]
+          - paragraph [ref=e81]: Unique handmade jewelry crafted with love using ethically sourced materials.
+        - navigation "Shop" [ref=e82]:
+          - paragraph [ref=e83]: Shop
+          - list [ref=e84]:
+            - listitem [ref=e85]:
+              - link "All Jewelry" [ref=e86] [cursor=pointer]:
+                - /url: /en
+            - listitem [ref=e87]:
+              - link "Rings" [ref=e88] [cursor=pointer]:
+                - /url: /en/categories/rings
+            - listitem [ref=e89]:
+              - link "Necklaces" [ref=e90] [cursor=pointer]:
+                - /url: /en/categories/necklaces
+            - listitem [ref=e91]:
+              - link "Earrings" [ref=e92] [cursor=pointer]:
+                - /url: /en/categories/earrings
+        - navigation "Company" [ref=e93]:
+          - paragraph [ref=e94]: Company
+          - list [ref=e95]:
+            - listitem [ref=e96]:
+              - link "About Us" [ref=e97] [cursor=pointer]:
+                - /url: /en/about
+            - listitem [ref=e98]:
+              - link "Our Story" [ref=e99] [cursor=pointer]:
+                - /url: /en/about#story
+            - listitem [ref=e100]:
+              - link "Contact" [ref=e101] [cursor=pointer]:
+                - /url: /en/contact
+        - navigation "Support" [ref=e102]:
+          - paragraph [ref=e103]: Support
+          - list [ref=e104]:
+            - listitem [ref=e105]:
+              - link "FAQ" [ref=e106] [cursor=pointer]:
+                - /url: /en/faq
+            - listitem [ref=e107]:
+              - link "Shipping & Returns" [ref=e108] [cursor=pointer]:
+                - /url: /en/shipping
+            - listitem [ref=e109]:
+              - link "Care Guide" [ref=e110] [cursor=pointer]:
+                - /url: /en/care
+            - listitem [ref=e111]:
+              - link "Size Guide" [ref=e112] [cursor=pointer]:
+                - /url: /en/ring-size-guide
+      - generic [ref=e113]:
+        - paragraph [ref=e114]: © 2026 Senichka. All rights reserved.
+        - generic [ref=e115]:
+          - link "Privacy Policy" [ref=e116] [cursor=pointer]:
+            - /url: /en/privacy
+          - link "Terms of Service" [ref=e117] [cursor=pointer]:
+            - /url: /en/terms
+          - link "Refund Policy" [ref=e118] [cursor=pointer]:
+            - /url: /en/refund-policy
+          - link "Legal Notice" [ref=e119] [cursor=pointer]:
+            - /url: /en/impressum
+          - button "Cookie preferences" [ref=e120]
+          - button "Opt out of the sale or sharing of your personal information (California CPRA)" [ref=e121]: Do Not Sell or Share My Personal Information
+  - dialog "We use cookies" [ref=e122]:
+    - generic [ref=e124]:
+      - generic [ref=e125]:
+        - paragraph [ref=e126]: We use cookies
+        - paragraph [ref=e127]:
+          - text: We use strictly necessary cookies to keep the site working and optional cookies for analytics and marketing. You can accept all, reject optional cookies, or customise your preferences.
+          - link "Privacy Policy" [ref=e128] [cursor=pointer]:
+            - /url: /privacy
+      - generic [ref=e129]:
+        - button "Customise" [ref=e130]
+        - button "Reject optional" [ref=e131]
+        - button "Accept all" [ref=e132]
+  - region "Notifications alt+T"
+  - alert [ref=e133]
+```
