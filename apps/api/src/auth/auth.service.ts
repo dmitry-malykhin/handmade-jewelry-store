@@ -22,6 +22,7 @@ import {
   PASSWORD_HASH_COST,
 } from '../common/security/password-hash'
 import { UsersService } from '../users/users.service'
+import { computeLoginLockDurationMs, LOGIN_LOCKOUT_NOTIFY_AT_FAILURES } from './login-lockout'
 import type { JwtPayload } from './strategies/jwt.strategy'
 
 const REFRESH_TOKEN_HASH_ROUNDS = 10
@@ -79,14 +80,72 @@ export class AuthService {
       return null
     }
 
+    // Compared even while locked so a locked account answers in the same time as an
+    // unlocked one with a wrong password.
     const passwordMatches = await this.usersService.verifyPassword(plainPassword, user.password)
-    if (!passwordMatches) return null
+
+    // #708: same null (same generic 401) as a wrong password, so the lock is not a signal
+    // that the email is registered or that the guess was right.
+    const isLoginLocked = user.loginLockedUntil !== null && user.loginLockedUntil > new Date()
+    if (isLoginLocked) return null
+
+    if (!passwordMatches) {
+      // Not awaited: the extra DB write would make a wrong password on a real account
+      // measurably slower than one on an unknown email.
+      void this.recordFailedLogin(user)
+      return null
+    }
+
+    if (user.failedLoginCount > 0 || user.loginLockedUntil !== null) {
+      await this.prismaService.user.update({
+        where: { id: user.id },
+        data: { failedLoginCount: 0, loginLockedUntil: null },
+      })
+    }
 
     if (needsPasswordRehash(user.password)) {
       await this.upgradePasswordHash(user.id, plainPassword)
     }
 
     return user
+  }
+
+  private async recordFailedLogin(user: User): Promise<void> {
+    try {
+      // Atomic increment: parallel guesses from a botnet each count.
+      const { failedLoginCount } = await this.prismaService.user.update({
+        where: { id: user.id },
+        data: { failedLoginCount: { increment: 1 } },
+        select: { failedLoginCount: true },
+      })
+
+      const lockDurationMs = computeLoginLockDurationMs(failedLoginCount)
+      if (lockDurationMs === 0) return
+
+      await this.prismaService.user.update({
+        where: { id: user.id },
+        data: { loginLockedUntil: new Date(Date.now() + lockDurationMs) },
+      })
+      this.logger.warn({
+        msg: 'auth.login_locked',
+        userId: user.id,
+        failedLoginCount,
+        lockDurationMs,
+      })
+
+      if (failedLoginCount === LOGIN_LOCKOUT_NOTIFY_AT_FAILURES) {
+        await this.emailService.sendAccountLockedNotice({
+          recipientEmail: user.email,
+          frontendUrl: getFrontendUrl(),
+        })
+      }
+    } catch (error) {
+      this.logger.error({
+        msg: 'auth.record_failed_login_failed',
+        userId: user.id,
+        error: String(error),
+      })
+    }
   }
 
   // #707: hashes written before the cost was unified (reset/change used cost 10) are
@@ -324,6 +383,9 @@ export class AuthService {
           passwordResetToken: null,
           passwordResetTokenAt: null,
           passwordResetTokenLookup: null,
+          // #708: proving control of the mailbox lifts a brute-force lock
+          failedLoginCount: 0,
+          loginLockedUntil: null,
         },
       }),
       this.prismaService.refreshToken.deleteMany({ where: { userId: candidate.id } }),

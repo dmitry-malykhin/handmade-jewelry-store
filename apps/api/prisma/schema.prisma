@@ -119,6 +119,10 @@ model User {
   // reversed on CANCELLED/REFUNDED, spent at checkout. The canonical truth
   // lives here — LoyaltyTransaction is the audit log.
   loyaltyBalance               Int                  @default(0)
+  // Per-account brute-force protection (#708): consecutive failed logins and the moment
+  // until which further attempts are refused. Cleared on success and on password reset.
+  failedLoginCount             Int                  @default(0)
+  loginLockedUntil             DateTime?
   refreshTokens                RefreshToken[]
   orders                       Order[]
   reviews                      Review[]
