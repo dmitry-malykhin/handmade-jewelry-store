@@ -23,7 +23,13 @@ jest.mock('bcrypt', () => ({
   hashSync: (...args: unknown[]) => mockBcryptHashSync(...args),
 }))
 
+const mockSentryCaptureMessage = jest.fn()
+jest.mock('@sentry/nestjs', () => ({
+  captureMessage: (...args: unknown[]) => mockSentryCaptureMessage(...args),
+}))
+
 const MOCK_TOKEN_ID = 'mock-token-id-uuid'
+const MOCK_FAMILY_ID = 'mock-family-id-uuid'
 
 const mockUser = {
   id: 'user_test_1',
@@ -50,6 +56,8 @@ const mockStoredRefreshToken = {
   userId: mockUser.id,
   createdAt: new Date(),
   expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+  familyId: MOCK_FAMILY_ID,
+  usedAt: null as Date | null,
 }
 
 const mockUsersService = {
@@ -88,6 +96,7 @@ const mockPrismaService = {
     findUnique: jest.fn(),
     delete: jest.fn(),
     deleteMany: jest.fn(),
+    updateMany: jest.fn(),
   },
   $transaction: jest.fn(),
 }
@@ -393,18 +402,78 @@ describe('AuthService', () => {
   })
 
   describe('refreshTokens', () => {
-    it('returns new token pair when refresh token is valid', async () => {
+    it('marks the presented token as used (not deleted) and issues the next token in the same family', async () => {
       mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce(mockStoredRefreshToken)
       mockBcryptCompare.mockResolvedValueOnce(true)
+      mockPrismaService.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 })
       mockUsersService.findById.mockResolvedValueOnce(mockUser)
 
       const result = await authService.refreshTokens(mockUser.id, MOCK_TOKEN_ID, 'valid_raw_token')
 
-      expect(mockPrismaService.refreshToken.delete).toHaveBeenCalledWith({
-        where: { id: MOCK_TOKEN_ID },
+      expect(mockPrismaService.refreshToken.updateMany).toHaveBeenCalledWith({
+        where: { id: MOCK_TOKEN_ID, usedAt: null },
+        data: { usedAt: expect.any(Date) },
+      })
+      expect(mockPrismaService.refreshToken.delete).not.toHaveBeenCalled()
+      expect(mockPrismaService.refreshToken.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ familyId: MOCK_FAMILY_ID }),
       })
       expect(result).toHaveProperty('accessToken')
       expect(result).toHaveProperty('refreshToken')
+    })
+
+    it('revokes the whole family and reports to Sentry when a rotated token is replayed after the grace window', async () => {
+      mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
+        ...mockStoredRefreshToken,
+        usedAt: new Date(Date.now() - 5 * 60 * 1000),
+      })
+      mockBcryptCompare.mockResolvedValueOnce(true)
+      mockPrismaService.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 })
+      mockPrismaService.refreshToken.deleteMany.mockResolvedValueOnce({ count: 3 })
+
+      await expect(
+        authService.refreshTokens(mockUser.id, MOCK_TOKEN_ID, 'replayed_old_token'),
+      ).rejects.toThrow(UnauthorizedException)
+
+      expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
+        where: { familyId: MOCK_FAMILY_ID, userId: mockUser.id },
+      })
+      expect(mockSentryCaptureMessage).toHaveBeenCalledWith(
+        expect.stringContaining('reuse'),
+        expect.objectContaining({
+          tags: expect.objectContaining({ 'auth.reuse_reason': 'replay' }),
+        }),
+      )
+      expect(mockPrismaService.refreshToken.create).not.toHaveBeenCalled()
+    })
+
+    it('issues a sibling token without revoking when the same token is reused within the grace window (concurrent tabs)', async () => {
+      mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
+        ...mockStoredRefreshToken,
+        usedAt: new Date(Date.now() - 2 * 1000),
+      })
+      mockBcryptCompare.mockResolvedValueOnce(true)
+      mockPrismaService.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 })
+      mockUsersService.findById.mockResolvedValueOnce(mockUser)
+
+      const result = await authService.refreshTokens(mockUser.id, MOCK_TOKEN_ID, 'valid_raw_token')
+
+      expect(result).toHaveProperty('refreshToken')
+      expect(mockPrismaService.refreshToken.deleteMany).not.toHaveBeenCalled()
+      expect(mockSentryCaptureMessage).not.toHaveBeenCalled()
+    })
+
+    it('treats losing the usedAt race to a concurrent refresh as within the grace window', async () => {
+      // Row read before the other request flipped usedAt, so usedAt is still null here.
+      mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce(mockStoredRefreshToken)
+      mockBcryptCompare.mockResolvedValueOnce(true)
+      mockPrismaService.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 })
+      mockUsersService.findById.mockResolvedValueOnce(mockUser)
+
+      await expect(
+        authService.refreshTokens(mockUser.id, MOCK_TOKEN_ID, 'valid_raw_token'),
+      ).resolves.toHaveProperty('accessToken')
+      expect(mockPrismaService.refreshToken.deleteMany).not.toHaveBeenCalled()
     })
 
     it('throws UnauthorizedException when the token record does not exist', async () => {
@@ -440,26 +509,44 @@ describe('AuthService', () => {
       })
     })
 
-    it('revokes ALL sessions and throws UnauthorizedException on token reuse', async () => {
+    it('revokes the family when the token hash does not match the stored row', async () => {
       mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce(mockStoredRefreshToken)
       mockBcryptCompare.mockResolvedValueOnce(false)
+      mockPrismaService.refreshToken.deleteMany.mockResolvedValueOnce({ count: 1 })
 
       await expect(
-        authService.refreshTokens(mockUser.id, MOCK_TOKEN_ID, 'stolen_old_token'),
+        authService.refreshTokens(mockUser.id, MOCK_TOKEN_ID, 'forged_token'),
       ).rejects.toThrow(UnauthorizedException)
       expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
-        where: { userId: mockUser.id },
+        where: { familyId: MOCK_FAMILY_ID, userId: mockUser.id },
       })
+      expect(mockPrismaService.refreshToken.updateMany).not.toHaveBeenCalled()
     })
   })
 
   describe('logout', () => {
-    it('deletes only the specific session token, leaving other sessions intact', async () => {
+    it('deletes every token of the current session family, leaving other sessions intact', async () => {
+      mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
+        userId: mockUser.id,
+        familyId: MOCK_FAMILY_ID,
+      })
+
       await authService.logout(mockUser.id, MOCK_TOKEN_ID)
 
       expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
-        where: { id: MOCK_TOKEN_ID, userId: mockUser.id },
+        where: { familyId: MOCK_FAMILY_ID, userId: mockUser.id },
       })
+    })
+
+    it('does nothing when the session token is already gone or belongs to another user', async () => {
+      mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
+        userId: 'different-user-id',
+        familyId: MOCK_FAMILY_ID,
+      })
+
+      await authService.logout(mockUser.id, MOCK_TOKEN_ID)
+
+      expect(mockPrismaService.refreshToken.deleteMany).not.toHaveBeenCalled()
     })
   })
 
