@@ -152,6 +152,7 @@ jobs:
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       backend: ${{ steps.filter.outputs.backend }}
+      docker: ${{ steps.filter.outputs.docker }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -168,6 +169,57 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'scripts/api-smoke.sh'
               - '.github/workflows/ci.yml'
+            docker:
+              - 'apps/*/Dockerfile'
+              - '.dockerignore'
+              - '**/package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'tsconfig.base.json'
+              - 'apps/web/next.config.ts'
+              - 'apps/api/prisma/schema.prisma'
+              - '.github/workflows/ci.yml'
+
+  # One job for both images, not a matrix: a skipped matrix job reports its check under
+  # the unexpanded name, which would never satisfy the required "Docker images" check.
+  docker-images:
+    name: Docker images
+    runs-on: ubuntu-24.04
+    needs: detect-changes
+    # Nothing else builds these images before a deploy, so both Dockerfiles stayed broken
+    # unnoticed until #736/#737.
+    if: |
+      always() && (
+        (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        || (github.event_name == 'pull_request' && needs.detect-changes.outputs.docker == 'true')
+      )
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build api image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          build-args: |
+            NEXT_PUBLIC_SITE_URL=http://localhost:3000
+            NEXT_PUBLIC_API_URL=http://localhost:4000
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
 
   api-smoke:
     name: API smoke (Postgres)

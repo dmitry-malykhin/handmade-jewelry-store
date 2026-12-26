@@ -14,7 +14,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/shared/package.json ./packages/shared/
 
-RUN pnpm install --frozen-lockfile
+# --ignore-scripts: the root "prepare" script runs husky, which needs a git checkout
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # ── Stage 2: builder ──────────────────────────────────────────────────────────
 FROM node:22-alpine AS builder
@@ -23,13 +24,13 @@ RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
 
 WORKDIR /app
 
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
-COPY --from=deps /app/packages/shared/node_modules ./packages/shared/node_modules 2>/dev/null || true
+# Whole /app from deps: pnpm keeps per-package node_modules as symlinks into the root
+# store, and @jewelry/shared has no dependencies, so it has no node_modules of its own.
+COPY --from=deps /app ./
 
+COPY tsconfig.base.json ./
 COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
-COPY package.json pnpm-workspace.yaml ./
 
 # NEXT_PUBLIC_* vars are inlined at build time by Next.js.
 # They must be provided as build args so the built bundle points to the right API.
@@ -46,7 +47,7 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 # This significantly reduces the final image size (no node_modules in runner).
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN pnpm --filter web build
+RUN pnpm --filter @jewelry/shared build && pnpm --filter web build
 
 # ── Stage 3: production runner ────────────────────────────────────────────────
 FROM node:22-alpine AS runner
