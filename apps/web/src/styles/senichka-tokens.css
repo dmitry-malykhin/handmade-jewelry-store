@@ -247,11 +247,12 @@
   --btn-secondary-hover-bg: #F8EFF1;
   --btn-secondary-active:   #F0D8DC;
 
-  --btn-cta-bg:       #B76E79;
+  /* Was #B76E79: 3.1:1 with the nude text (axe, #721). #9A4E58 gives ~4.8:1, same fix as #443. */
+  --btn-cta-bg:       #9A4E58;
   --btn-cta-text:     #F4E7E3;
   --btn-cta-border:   transparent;
-  --btn-cta-hover-bg: #A25A64;
-  --btn-cta-active:   #8A4450;
+  --btn-cta-hover-bg: #7D3B44;
+  --btn-cta-active:   #6B2F38;
 
   --btn-ghost-bg:       transparent;
   --btn-ghost-text:     #6E5F5B;

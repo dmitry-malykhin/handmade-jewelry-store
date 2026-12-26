@@ -197,6 +197,11 @@ jobs:
 
       - name: Run Playwright E2E tests
         run: pnpm --filter web test:e2e
+        env:
+          # The production build throws on legal/contact pages without these (FTC/CAN-SPAM guard).
+          NEXT_PUBLIC_SUPPORT_EMAIL: support@e2e.example.com
+          NEXT_PUBLIC_PRIVACY_EMAIL: privacy@e2e.example.com
+          NEXT_PUBLIC_LEGAL_EMAIL: legal@e2e.example.com
 
       - name: Upload Playwright report on failure
         if: failure()
