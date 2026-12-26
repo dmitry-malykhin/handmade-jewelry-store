@@ -17,7 +17,7 @@ export function AuthBootstrap() {
     let cancelled = false
     void refreshAccessToken()
       .then((tokens) => {
-        if (!cancelled) setTokens(tokens.accessToken, tokens.refreshToken)
+        if (!cancelled) setTokens(tokens.accessToken)
       })
       .catch(() => {
         // No refresh cookie or token expired: user stays anonymous.

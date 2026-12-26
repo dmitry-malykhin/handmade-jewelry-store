@@ -50,7 +50,7 @@ describe('WishlistButton', () => {
   })
 
   it('calls addToWishlist API when authenticated and not yet wishlisted', async () => {
-    useAuthStore.getState().setTokens('access-token', 'refresh-token')
+    useAuthStore.getState().setTokens('access-token')
     const user = userEvent.setup()
     render(<WishlistButton productId="p1" />)
 
@@ -63,7 +63,7 @@ describe('WishlistButton', () => {
   })
 
   it('rolls back the optimistic add when the API fails', async () => {
-    useAuthStore.getState().setTokens('access-token', 'refresh-token')
+    useAuthStore.getState().setTokens('access-token')
     vi.spyOn(wishlistApi, 'addToWishlist').mockRejectedValueOnce(new Error('network'))
     const user = userEvent.setup()
     render(<WishlistButton productId="p1" />)
@@ -86,7 +86,7 @@ describe('WishlistButton', () => {
   })
 
   it('on stale-token (401) keeps the local change and clears tokens silently', async () => {
-    useAuthStore.getState().setTokens('stale-token', 'stale-refresh')
+    useAuthStore.getState().setTokens('stale-token')
     vi.spyOn(wishlistApi, 'addToWishlist').mockRejectedValueOnce(
       new ApiError(401, 'API 401: Unauthorized'),
     )

@@ -4,11 +4,11 @@ const API_BASE = 'http://localhost:4000'
 
 export const handlers = [
   http.post(`${API_BASE}/api/auth/register`, () => {
-    return HttpResponse.json({ accessToken: 'access-token', refreshToken: 'refresh-token' })
+    return HttpResponse.json({ accessToken: 'access-token' })
   }),
 
   http.post(`${API_BASE}/api/auth/login`, () => {
-    return HttpResponse.json({ accessToken: 'access-token', refreshToken: 'refresh-token' })
+    return HttpResponse.json({ accessToken: 'access-token' })
   }),
 
   http.get(`${API_BASE}/products`, () => {

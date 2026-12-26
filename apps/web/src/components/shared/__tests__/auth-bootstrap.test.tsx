@@ -30,10 +30,7 @@ beforeEach(async () => {
 
 describe('AuthBootstrap (#590)', () => {
   it('calls refreshAccessToken on mount and stores the fresh token in memory', async () => {
-    mockRefreshAccessToken.mockResolvedValueOnce({
-      accessToken: validJwt,
-      refreshToken: 'cookie-rotated-server-side',
-    })
+    mockRefreshAccessToken.mockResolvedValueOnce({ accessToken: validJwt })
 
     render(<AuthBootstrap />)
 

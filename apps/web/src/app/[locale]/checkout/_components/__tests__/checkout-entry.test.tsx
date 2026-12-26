@@ -253,7 +253,7 @@ describe('CheckoutEntry — authenticated user skips the gateway', () => {
     'header.' + btoa(JSON.stringify({ sub: 'u1', email: 't@test.com', role: 'USER' })) + '.sig'
 
   it('renders the address form (step 1) directly when user is logged in', async () => {
-    useAuthStore.getState().setTokens(fakeJwt, 'refresh-token')
+    useAuthStore.getState().setTokens(fakeJwt)
 
     render(<CheckoutEntry />)
 

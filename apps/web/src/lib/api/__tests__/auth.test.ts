@@ -48,7 +48,7 @@ describe('auth API', () => {
     server.use(
       http.post(`${API_BASE}/api/auth/login`, async ({ request }) => {
         receivedBody = await request.json()
-        return HttpResponse.json({ accessToken: 'a', refreshToken: 'r' })
+        return HttpResponse.json({ accessToken: 'a' })
       }),
     )
 

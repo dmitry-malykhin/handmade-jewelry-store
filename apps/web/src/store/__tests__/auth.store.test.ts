@@ -40,11 +40,11 @@ beforeEach(async () => {
 
 describe('useAuthStore', () => {
   describe('setTokens', () => {
-    it('sets accessToken, refreshToken, and isAuthenticated', () => {
+    it('sets accessToken and isAuthenticated', () => {
       const { result } = renderHook(() => useAuthStore())
 
       act(() => {
-        result.current.setTokens(adminJwt, 'refresh-token')
+        result.current.setTokens(adminJwt)
       })
 
       expect(result.current.accessToken).toBe(adminJwt)
@@ -55,7 +55,7 @@ describe('useAuthStore', () => {
       const { result } = renderHook(() => useAuthStore())
 
       act(() => {
-        result.current.setTokens(adminJwt, 'refresh-token')
+        result.current.setTokens(adminJwt)
       })
 
       expect(result.current.role).toBe('ADMIN')
@@ -65,7 +65,7 @@ describe('useAuthStore', () => {
       const { result } = renderHook(() => useAuthStore())
 
       act(() => {
-        result.current.setTokens(userJwt, 'refresh-token')
+        result.current.setTokens(userJwt)
       })
 
       expect(result.current.role).toBe('USER')
@@ -75,7 +75,7 @@ describe('useAuthStore', () => {
       const { result } = renderHook(() => useAuthStore())
 
       act(() => {
-        result.current.setTokens(malformedJwt, 'refresh-token')
+        result.current.setTokens(malformedJwt)
       })
 
       expect(result.current.role).toBeNull()
@@ -86,7 +86,7 @@ describe('useAuthStore', () => {
       const { result } = renderHook(() => useAuthStore())
 
       act(() => {
-        result.current.setTokens(noRoleJwt, 'refresh-token')
+        result.current.setTokens(noRoleJwt)
       })
 
       expect(result.current.role).toBeNull()
@@ -97,10 +97,10 @@ describe('useAuthStore', () => {
       const { result } = renderHook(() => useAuthStore())
 
       act(() => {
-        result.current.setTokens(userJwt, 'refresh-token-v1')
+        result.current.setTokens(userJwt)
       })
       act(() => {
-        result.current.setTokens(adminJwt, 'refresh-token-v2')
+        result.current.setTokens(adminJwt)
       })
 
       expect(result.current.role).toBe('ADMIN')
@@ -113,7 +113,7 @@ describe('useAuthStore', () => {
 
       const { result } = renderHook(() => useAuthStore())
       act(() => {
-        result.current.setTokens(adminJwt, 'refresh-token')
+        result.current.setTokens(adminJwt)
       })
 
       expect(window.localStorage.getItem('auth-store')).toBeNull()
@@ -145,7 +145,7 @@ describe('useAuthStore', () => {
       const { result } = renderHook(() => useAuthStore())
 
       act(() => {
-        result.current.setTokens(adminJwt, 'refresh-token')
+        result.current.setTokens(adminJwt)
       })
       act(() => {
         result.current.clearTokens()

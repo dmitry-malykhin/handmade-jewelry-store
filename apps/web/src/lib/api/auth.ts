@@ -1,8 +1,8 @@
 import { apiClient } from './client'
 
+// Refresh token is HttpOnly-cookie only (#702); the body carries the access token.
 export interface AuthTokens {
   accessToken: string
-  refreshToken: string
 }
 
 // Register no longer auto-issues tokens — user must verify email first (#558).

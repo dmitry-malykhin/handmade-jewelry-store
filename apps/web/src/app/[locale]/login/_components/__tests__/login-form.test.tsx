@@ -131,7 +131,7 @@ describe('LoginForm — successful login', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign In' }))
 
     await waitFor(() => {
-      expect(mockSetTokens).toHaveBeenCalledWith('access-token', 'refresh-token')
+      expect(mockSetTokens).toHaveBeenCalledWith('access-token')
     })
 
     expect(mockRouterPush).toHaveBeenCalledWith('/')
@@ -156,7 +156,7 @@ describe('LoginForm — successful login', () => {
     server.use(
       http.post('http://localhost:4000/api/auth/login', async () => {
         await new Promise((resolve) => setTimeout(resolve, 50))
-        return HttpResponse.json({ accessToken: 'access-token', refreshToken: 'refresh-token' })
+        return HttpResponse.json({ accessToken: 'access-token' })
       }),
     )
 

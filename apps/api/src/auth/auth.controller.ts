@@ -13,7 +13,7 @@ import { Throttle } from '@nestjs/throttler'
 import type { User } from '@prisma/client'
 import type { Response } from 'express'
 import { CurrentUser } from '../common/decorators/current-user.decorator'
-import { AuthService, type AuthTokens } from './auth.service'
+import { AuthService } from './auth.service'
 import { ChangePasswordDto } from './dto/change-password.dto'
 import { ForgotPasswordDto } from './dto/forgot-password.dto'
 import { LoginDto } from './dto/login.dto'
@@ -26,6 +26,12 @@ import { JwtRefreshGuard } from './guards/jwt-refresh.guard'
 import { LocalAuthGuard } from './guards/local-auth.guard'
 import type { JwtRefreshPayload } from './strategies/jwt-refresh.strategy'
 import type { JwtPayload } from './strategies/jwt.strategy'
+
+// The refresh token travels only in the HttpOnly cookie (#702): echoing it in
+// the JSON body would hand it to any XSS payload that reads the response.
+interface AccessTokenResponse {
+  accessToken: string
+}
 
 const REFRESH_COOKIE_NAME = 'refreshToken'
 const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
@@ -84,10 +90,10 @@ export class AuthController {
     // LoginDto is declared here for Swagger documentation — actual validation is done by LocalAuthGuard
     @Body() _loginDto: LoginDto,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<AuthTokens> {
+  ): Promise<AccessTokenResponse> {
     const tokens = await this.authService.login(user)
     setRefreshCookie(response, tokens.refreshToken)
-    return tokens
+    return { accessToken: tokens.accessToken }
   }
 
   @Post('refresh')
@@ -96,14 +102,14 @@ export class AuthController {
   async refresh(
     @CurrentUser() payload: JwtRefreshPayload,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<AuthTokens> {
+  ): Promise<AccessTokenResponse> {
     const tokens = await this.authService.refreshTokens(
       payload.sub,
       payload.tokenId,
       payload.refreshToken,
     )
     setRefreshCookie(response, tokens.refreshToken)
-    return tokens
+    return { accessToken: tokens.accessToken }
   }
 
   @Post('logout')

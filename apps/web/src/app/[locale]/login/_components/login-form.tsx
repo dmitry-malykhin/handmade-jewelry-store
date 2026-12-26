@@ -51,7 +51,7 @@ export function LoginForm() {
 
     try {
       const tokens = await loginUser(email, password)
-      setTokens(tokens.accessToken, tokens.refreshToken)
+      setTokens(tokens.accessToken)
       // Klaviyo needs a $email tag to attach flows (win-back, abandoned cart)
       // to a real profile — no-op if marketing consent is off.
       klaviyoIdentify(email)
