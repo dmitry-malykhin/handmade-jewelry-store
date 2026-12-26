@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { JwtModule } from '@nestjs/jwt'
+import { JwtModule, JwtSecretRequestType } from '@nestjs/jwt'
 import { PassportModule } from '@nestjs/passport'
 import { EmailModule } from '../email/email.module'
 import { PrismaModule } from '../prisma/prisma.module'
 import { UsersModule } from '../users/users.module'
 import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
+import { buildJwtKeyRing } from './jwt-key-ring'
 import { MfaService } from './mfa/mfa.service'
 import { JwtAuthGuard } from './guards/jwt-auth.guard'
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard'
@@ -25,17 +26,34 @@ import { LocalStrategy } from './strategies/local.strategy'
     // Access token module — used by JwtStrategy (short-lived, 15m by default)
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.getOrThrow<string>('JWT_SECRET'),
-        signOptions: {
-          // Pin HS256 — must match strategies' `algorithms` allowlist below.
-          algorithm: 'HS256',
-          expiresIn: configService.get(
-            'JWT_EXPIRES_IN',
-            '15m',
-          ) as `${number}${'s' | 'm' | 'h' | 'd' | 'w'}`,
-        },
-      }),
+      useFactory: (configService: ConfigService) => {
+        const accessKeyRing = buildJwtKeyRing(configService, 'access')
+        return {
+          // #712: in @nestjs/jwt the provider wins over a per-call `secret`, so an
+          // explicit one (refresh token, MFA challenge) is passed through untouched.
+          secretOrKeyProvider: (
+            requestType: JwtSecretRequestType,
+            tokenOrPayload: string | object | Buffer,
+            // Typed as jsonwebtoken options, but @nestjs/jwt hands over its own, `secret` included.
+            options?: object,
+          ) => {
+            const explicitSecret = (options as { secret?: string | Buffer } | undefined)?.secret
+            if (explicitSecret) return explicitSecret
+            if (requestType === JwtSecretRequestType.SIGN) return accessKeyRing.signingKey.secret
+            // An unknown kid yields no secret, which jsonwebtoken rejects as an invalid token.
+            return accessKeyRing.resolveVerificationSecret(String(tokenOrPayload)) ?? ''
+          },
+          signOptions: {
+            // Pin HS256 — must match strategies' `algorithms` allowlist below.
+            algorithm: 'HS256',
+            keyid: accessKeyRing.signingKey.keyId,
+            expiresIn: configService.get(
+              'JWT_EXPIRES_IN',
+              '15m',
+            ) as `${number}${'s' | 'm' | 'h' | 'd' | 'w'}`,
+          },
+        }
+      },
     }),
   ],
   controllers: [AuthController],

@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport'
 import type { Request } from 'express'
 import { ExtractJwt, Strategy } from 'passport-jwt'
 import { UsersService } from '../../users/users.service'
+import { buildJwtKeyRing, buildPassportSecretProvider } from '../jwt-key-ring'
 import { getRefreshCookieName } from '../refresh-cookie'
 import type { JwtPayload } from './jwt.strategy'
 
@@ -28,7 +29,7 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([extractRefreshToken]),
       ignoreExpiration: false,
-      secretOrKey: configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+      secretOrKeyProvider: buildPassportSecretProvider(buildJwtKeyRing(configService, 'refresh')),
       // Pin HS256 — blocks alg=none + HS/RS confusion (CVE-2015-9235 class).
       algorithms: ['HS256'],
       // passReqToCallback allows extracting the raw token from the request

@@ -26,6 +26,7 @@ function buildRequest(overrides: {
 
 const mockConfigService = {
   getOrThrow: jest.fn(() => 'test-refresh-secret'),
+  get: jest.fn(() => undefined),
 } as unknown as ConfigService
 
 const mockUsersService = {} as UsersService

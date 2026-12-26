@@ -1,12 +1,15 @@
-import { assertProductionEnv, validateRequiredEnv } from './required-env'
+import { assertProductionEnv, findJwtSecretProblems, validateRequiredEnv } from './required-env'
+
+const STRONG_ACCESS_SECRET = 'a'.repeat(32)
+const STRONG_REFRESH_SECRET = 'b'.repeat(32)
 
 /** Build a complete env that passes validation, minus whatever the test removes. */
 function buildValidProdEnv(): NodeJS.ProcessEnv {
   return {
     NODE_ENV: 'production',
     DATABASE_URL: 'postgresql://user:pass@host:5432/db',
-    JWT_SECRET: 'long-secret',
-    JWT_REFRESH_SECRET: 'another-long-secret',
+    JWT_SECRET: STRONG_ACCESS_SECRET,
+    JWT_REFRESH_SECRET: STRONG_REFRESH_SECRET,
     STRIPE_SECRET_KEY: 'sk_live_xxx',
     STRIPE_WEBHOOK_SECRET: 'whsec_xxx',
     RESEND_API_KEY: 're_xxx',
@@ -102,5 +105,49 @@ describe('assertProductionEnv', () => {
     expect(() => assertProductionEnv(env, mockLogger)).not.toThrow()
     const allWarnings = mockLogger.warn.mock.calls.map((args) => String(args[0]))
     expect(allWarnings.some((w) => w.includes('localhost'))).toBe(true)
+  })
+})
+
+describe('findJwtSecretProblems (#712)', () => {
+  it('accepts two different secrets of at least 32 bytes', () => {
+    expect(findJwtSecretProblems(buildValidProdEnv())).toEqual([])
+  })
+
+  it('flags a secret shorter than 32 bytes without echoing its value', () => {
+    const env = buildValidProdEnv()
+    env.JWT_SECRET = 'short-secret'
+
+    const problems = findJwtSecretProblems(env)
+    expect(problems).toEqual(['JWT_SECRET is shorter than 32 bytes'])
+    expect(problems.join(' ')).not.toContain('short-secret')
+  })
+
+  it('flags the access and refresh secrets being equal', () => {
+    const env = buildValidProdEnv()
+    env.JWT_REFRESH_SECRET = STRONG_ACCESS_SECRET
+
+    expect(findJwtSecretProblems(env)).toEqual([
+      'JWT_SECRET and JWT_REFRESH_SECRET must be different',
+    ])
+  })
+
+  it('checks the optional previous secrets used during rotation', () => {
+    const env = buildValidProdEnv()
+    env.JWT_SECRET_PREVIOUS = 'old'
+    env.JWT_REFRESH_SECRET_PREVIOUS = STRONG_REFRESH_SECRET
+
+    expect(findJwtSecretProblems(env)).toEqual([
+      'JWT_SECRET_PREVIOUS is shorter than 32 bytes',
+      'JWT_REFRESH_SECRET and JWT_REFRESH_SECRET_PREVIOUS must be different',
+    ])
+  })
+
+  it('refuses to start in production with a weak secret', () => {
+    const env = buildValidProdEnv()
+    env.JWT_REFRESH_SECRET = 'weak'
+    const mockLogger = { warn: jest.fn(), error: jest.fn() }
+
+    expect(() => assertProductionEnv(env, mockLogger)).toThrow(/JWT secrets are too weak/)
+    expect(String(mockLogger.error.mock.calls[0]?.[0])).toContain('JWT_REFRESH_SECRET')
   })
 })

@@ -15,6 +15,7 @@ import { JwtPayload, JwtStrategy } from './jwt.strategy'
 
 const mockConfigService = {
   getOrThrow: jest.fn((key: string) => (key === 'JWT_SECRET' ? 'test-secret' : '')),
+  get: jest.fn(() => undefined),
 } as unknown as ConfigService
 
 const mockUsersService = {
