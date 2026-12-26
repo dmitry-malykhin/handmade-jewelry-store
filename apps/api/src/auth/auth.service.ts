@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
 import type { User } from '@prisma/client'
+import * as Sentry from '@sentry/nestjs'
 import * as bcrypt from 'bcrypt'
 import * as crypto from 'crypto'
 import { WELCOME_DISCOUNT_CODE, WELCOME_DISCOUNT_PERCENT } from '../discounts/welcome-code'
@@ -20,6 +21,9 @@ import type { JwtPayload } from './strategies/jwt.strategy'
 
 const REFRESH_TOKEN_HASH_ROUNDS = 10
 const REFRESH_TOKEN_EXPIRES_IN_SECONDS = 7 * 24 * 60 * 60
+// Two tabs refreshing at once both present the same token; the second one within
+// this window gets a sibling token instead of tripping reuse detection.
+const REFRESH_TOKEN_REUSE_GRACE_WINDOW_MS = 20 * 1000
 const PASSWORD_RESET_TOKEN_HASH_ROUNDS = 10
 const PASSWORD_RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000
 const EMAIL_VERIFICATION_TOKEN_HASH_ROUNDS = 10
@@ -201,24 +205,40 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token invalid or revoked')
     }
 
-    if (storedToken.expiresAt < new Date()) {
+    const now = new Date()
+    if (storedToken.expiresAt < now) {
       await this.prismaService.refreshToken.delete({ where: { id: tokenId } })
       throw new UnauthorizedException('Refresh token expired')
     }
 
     const tokenMatches = await bcrypt.compare(incomingRefreshToken, storedToken.tokenHash)
     if (!tokenMatches) {
-      // Stale token presented — revoke ALL sessions as a precaution.
-      await this.revokeAllRefreshTokens(userId)
-      throw new UnauthorizedException('Refresh token reuse detected — please log in again')
+      // Valid signature but wrong token for this row: only possible with a leaked signing secret.
+      await this.revokeRefreshTokenFamily(storedToken.familyId, userId, 'hash_mismatch')
+      throw new UnauthorizedException('Refresh token reuse detected, please log in again')
     }
 
-    await this.prismaService.refreshToken.delete({ where: { id: tokenId } })
+    // Conditional update is the race guard: of two concurrent refreshes only one
+    // flips usedAt, the other sees count 0 and falls into the grace-window check.
+    const { count: markedAsUsedCount } = await this.prismaService.refreshToken.updateMany({
+      where: { id: tokenId, usedAt: null },
+      data: { usedAt: now },
+    })
+
+    if (markedAsUsedCount === 0) {
+      const usedAt = storedToken.usedAt ?? now
+      const isWithinGraceWindow =
+        now.getTime() - usedAt.getTime() <= REFRESH_TOKEN_REUSE_GRACE_WINDOW_MS
+      if (!isWithinGraceWindow) {
+        await this.revokeRefreshTokenFamily(storedToken.familyId, userId, 'replay')
+        throw new UnauthorizedException('Refresh token reuse detected, please log in again')
+      }
+    }
 
     const user = await this.usersService.findById(userId)
     if (!user) throw new UnauthorizedException('User not found')
 
-    return this.generateTokens(user)
+    return this.generateTokens(user, storedToken.familyId)
   }
 
   async forgotPassword(email: string): Promise<void> {
@@ -314,16 +334,46 @@ export class AuthService {
   }
 
   async logout(userId: string, tokenId: string): Promise<void> {
+    const currentToken = await this.prismaService.refreshToken.findUnique({
+      where: { id: tokenId },
+      select: { userId: true, familyId: true },
+    })
+    if (!currentToken || currentToken.userId !== userId) return
+
+    // Whole family, not just the current row: rotated rows of this session must not
+    // outlive the logout.
     await this.prismaService.refreshToken.deleteMany({
-      where: { id: tokenId, userId },
+      where: { familyId: currentToken.familyId, userId },
     })
   }
 
-  private async revokeAllRefreshTokens(userId: string): Promise<void> {
-    await this.prismaService.refreshToken.deleteMany({ where: { userId } })
+  private async revokeRefreshTokenFamily(
+    familyId: string,
+    userId: string,
+    reason: 'replay' | 'hash_mismatch',
+  ): Promise<void> {
+    const { count: revokedTokenCount } = await this.prismaService.refreshToken.deleteMany({
+      where: { familyId, userId },
+    })
+
+    this.logger.warn({
+      msg: 'auth.refresh_token_reuse',
+      userId,
+      familyId,
+      reason,
+      revokedTokenCount,
+    })
+    Sentry.captureMessage('Refresh token reuse detected, session family revoked', {
+      level: 'warning',
+      tags: { 'auth.event': 'refresh_token_reuse', 'auth.reuse_reason': reason },
+      extra: { userId, familyId, revokedTokenCount },
+    })
   }
 
-  private async generateTokens(user: User): Promise<AuthTokens> {
+  private async generateTokens(
+    user: User,
+    familyId: string = crypto.randomUUID(),
+  ): Promise<AuthTokens> {
     const refreshSecret = this.configService.getOrThrow<string>('JWT_REFRESH_SECRET')
     const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRES_IN_SECONDS * 1000)
 
@@ -344,7 +394,7 @@ export class AuthService {
     const tokenHash = await bcrypt.hash(refreshToken, REFRESH_TOKEN_HASH_ROUNDS)
 
     await this.prismaService.refreshToken.create({
-      data: { id: tokenId, tokenHash, userId: user.id, expiresAt },
+      data: { id: tokenId, tokenHash, userId: user.id, expiresAt, familyId },
     })
 
     return { accessToken, refreshToken }
