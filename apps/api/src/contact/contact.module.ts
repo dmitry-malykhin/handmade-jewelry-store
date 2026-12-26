@@ -7,6 +7,11 @@ import { ContactService } from './contact.service'
 @Module({
   imports: [EmailModule],
   controllers: [ContactController],
-  providers: [ContactService, ContactMessageDedupStore],
+  providers: [
+    ContactService,
+    // Factory, not a class provider: the store's `ttlMs: number` constructor parameter
+    // would make Nest try to inject `Number` and the app would fail to boot (#728).
+    { provide: ContactMessageDedupStore, useFactory: () => new ContactMessageDedupStore() },
+  ],
 })
 export class ContactModule {}
