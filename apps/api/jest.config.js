@@ -9,6 +9,10 @@ module.exports = {
   collectCoverageFrom: ['**/*.(t|j)s'],
   coverageDirectory: '../coverage',
   testEnvironment: 'node',
+  // Several suites run real bcrypt on purpose (seed, password-hash, users, newsletter
+  // tokens; cost 12 since #707). Under a parallel full run one test can exceed Jest's
+  // default 5 s, which showed up as intermittent failures (#745).
+  testTimeout: 20_000,
   moduleNameMapper: {
     '^@jewelry/shared$': '<rootDir>/../../../packages/shared/src/index.ts',
   },
