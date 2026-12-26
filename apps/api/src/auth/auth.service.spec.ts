@@ -17,8 +17,10 @@ import {
 const mockBcryptHash = jest.fn().mockResolvedValue('hashed_value')
 const mockBcryptCompare = jest.fn()
 const mockBcryptHashSync = jest.fn().mockReturnValue('$2b$12$dummyhashsyncvalue')
+const mockBcryptGetRounds = jest.fn().mockReturnValue(12)
 jest.mock('bcrypt', () => ({
   hash: (...args: unknown[]) => mockBcryptHash(...args),
+  getRounds: (...args: unknown[]) => mockBcryptGetRounds(...args),
   compare: (...args: unknown[]) => mockBcryptCompare(...args),
   hashSync: (...args: unknown[]) => mockBcryptHashSync(...args),
 }))
@@ -142,6 +144,41 @@ describe('AuthService', () => {
       const result = await authService.validateUserCredentials('test@example.com', 'password123')
 
       expect(result).toEqual(mockUser)
+    })
+
+    it('upgrades a password hash made with a lower cost after a successful login', async () => {
+      mockUsersService.findByEmail.mockResolvedValueOnce(mockUser)
+      mockUsersService.verifyPassword.mockResolvedValueOnce(true)
+      mockBcryptGetRounds.mockReturnValueOnce(10)
+
+      const result = await authService.validateUserCredentials('test@example.com', 'password123')
+
+      expect(result).toEqual(mockUser)
+      expect(mockBcryptHash).toHaveBeenCalledWith('password123', 12)
+      expect(mockPrismaService.user.update).toHaveBeenCalledWith({
+        where: { id: mockUser.id },
+        data: { password: 'hashed_value' },
+      })
+    })
+
+    it('does not rehash a password hash that already uses the current cost', async () => {
+      mockUsersService.findByEmail.mockResolvedValueOnce(mockUser)
+      mockUsersService.verifyPassword.mockResolvedValueOnce(true)
+
+      await authService.validateUserCredentials('test@example.com', 'password123')
+
+      expect(mockPrismaService.user.update).not.toHaveBeenCalled()
+    })
+
+    it('still logs the user in when the hash upgrade fails', async () => {
+      mockUsersService.findByEmail.mockResolvedValueOnce(mockUser)
+      mockUsersService.verifyPassword.mockResolvedValueOnce(true)
+      mockBcryptGetRounds.mockReturnValueOnce(10)
+      mockPrismaService.user.update.mockRejectedValueOnce(new Error('database unavailable'))
+
+      await expect(
+        authService.validateUserCredentials('test@example.com', 'password123'),
+      ).resolves.toEqual(mockUser)
     })
 
     it('returns null when user is not found', async () => {
@@ -647,6 +684,8 @@ describe('AuthService', () => {
       expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
         where: { userId: mockUser.id },
       })
+      // #707: same cost as registration, not the cost-10 used for the reset token itself
+      expect(mockBcryptHash).toHaveBeenCalledWith('new_secure_password', 12)
     })
 
     it('throws BadRequestException when no candidate matches the token', async () => {
@@ -726,6 +765,7 @@ describe('AuthService', () => {
       expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
         where: { userId: mockUser.id },
       })
+      expect(mockBcryptHash).toHaveBeenCalledWith('NewStrong123', 12)
     })
 
     it('throws UnauthorizedException when current password is incorrect', async () => {

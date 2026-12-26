@@ -16,6 +16,11 @@ import { EmailService } from '../email/email.service'
 import { buildUnsubscribeUrl } from '../newsletter/newsletter.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { getFrontendUrl } from '../common/config/urls'
+import {
+  hashPassword,
+  needsPasswordRehash,
+  PASSWORD_HASH_COST,
+} from '../common/security/password-hash'
 import { UsersService } from '../users/users.service'
 import type { JwtPayload } from './strategies/jwt.strategy'
 
@@ -31,11 +36,11 @@ const EMAIL_VERIFICATION_TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000
 // One resend per 24h per email — blocks welcome-mail-bombing via /register.
 const EMAIL_VERIFICATION_RESEND_COOLDOWN_MS = 24 * 60 * 60 * 1000
 
-// Cost 12 must match UsersService.BCRYPT_SALT_ROUNDS or timing side-channel stays.
+// Same cost as real password hashes, otherwise the timing side-channel stays.
 let cachedDummyHash: string | null = null
 function getDummyPasswordHash(): string {
   if (cachedDummyHash === null) {
-    cachedDummyHash = bcrypt.hashSync('never-matches-any-password', 12)
+    cachedDummyHash = bcrypt.hashSync('never-matches-any-password', PASSWORD_HASH_COST)
   }
   return cachedDummyHash
 }
@@ -77,7 +82,25 @@ export class AuthService {
     const passwordMatches = await this.usersService.verifyPassword(plainPassword, user.password)
     if (!passwordMatches) return null
 
+    if (needsPasswordRehash(user.password)) {
+      await this.upgradePasswordHash(user.id, plainPassword)
+    }
+
     return user
+  }
+
+  // #707: hashes written before the cost was unified (reset/change used cost 10) are
+  // upgraded on the next successful login, the only moment the plain password is known.
+  // Best effort: a failed upgrade must not block the login.
+  private async upgradePasswordHash(userId: string, plainPassword: string): Promise<void> {
+    try {
+      await this.prismaService.user.update({
+        where: { id: userId },
+        data: { password: await hashPassword(plainPassword) },
+      })
+    } catch (error) {
+      this.logger.warn({ msg: 'auth.password_rehash_failed', userId, error: String(error) })
+    }
   }
 
   async register(email: string, plainPassword: string): Promise<{ email: string }> {
@@ -291,7 +314,7 @@ export class AuthService {
       throw new BadRequestException('Invalid or expired password reset token')
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, PASSWORD_RESET_TOKEN_HASH_ROUNDS)
+    const hashedPassword = await hashPassword(newPassword)
 
     await this.prismaService.$transaction([
       this.prismaService.user.update({
@@ -320,7 +343,7 @@ export class AuthService {
       throw new UnauthorizedException('Current password is incorrect')
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, PASSWORD_RESET_TOKEN_HASH_ROUNDS)
+    const hashedPassword = await hashPassword(newPassword)
 
     // Other devices are logged out; this device keeps its ~15-min access token
     // and gets a fresh refresh token on the next request.
