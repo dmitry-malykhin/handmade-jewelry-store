@@ -8,6 +8,7 @@ import { EmailService } from '../email/email.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { UsersService } from '../users/users.service'
 import { AuthService } from './auth.service'
+import { MfaService } from './mfa/mfa.service'
 import {
   suite as $allureSuite,
   subSuite as $allureSubSuite,
@@ -48,6 +49,11 @@ const mockUser = {
   loyaltyBalance: 0,
   failedLoginCount: 0,
   loginLockedUntil: null,
+  totpSecretEncrypted: null,
+  totpPendingSecretEncrypted: null,
+  totpEnabledAt: null,
+  totpLastUsedStep: null,
+  totpRecoveryCodeHashes: [],
   name: null,
   phone: null,
   createdAt: new Date(),
@@ -92,6 +98,14 @@ const mockEmailService = {
   sendAccountLockedNotice: jest.fn().mockResolvedValue(undefined),
 }
 
+const mockMfaService = {
+  issueChallengeToken: jest.fn().mockResolvedValue('mfa-challenge-token'),
+  verifyChallengeToken: jest.fn(),
+  verifySecondFactor: jest.fn(),
+  startEnrollment: jest.fn(),
+  confirmEnrollment: jest.fn(),
+}
+
 const mockPrismaService = {
   user: {
     update: jest.fn(),
@@ -133,6 +147,7 @@ describe('AuthService', () => {
         { provide: ConfigService, useValue: mockConfigService },
         { provide: EmailService, useValue: mockEmailService },
         { provide: PrismaService, useValue: mockPrismaService },
+        { provide: MfaService, useValue: mockMfaService },
       ],
     }).compile()
 
@@ -357,8 +372,106 @@ describe('AuthService', () => {
 
     it('returns tokens when emailVerifiedAt is set', async () => {
       const result = await authService.login(mockUser)
-      expect(result).toHaveProperty('accessToken')
-      expect(result).toHaveProperty('refreshToken')
+
+      expect(result.kind).toBe('tokens')
+      expect(result).toHaveProperty('tokens.accessToken')
+      expect(result).toHaveProperty('tokens.refreshToken')
+    })
+  })
+
+  describe('admin second factor (#709)', () => {
+    const adminUser = { ...mockUser, role: Role.ADMIN }
+    const enrolledAdmin = { ...adminUser, totpEnabledAt: new Date() }
+
+    it('gives an admin without TOTP an enrolment challenge and no tokens', async () => {
+      const result = await authService.login(adminUser)
+
+      expect(result).toEqual({
+        kind: 'mfa',
+        mfaToken: 'mfa-challenge-token',
+        isEnrollmentRequired: true,
+      })
+      expect(mockMfaService.issueChallengeToken).toHaveBeenCalledWith(adminUser.id, 'enroll')
+      expect(mockPrismaService.refreshToken.create).not.toHaveBeenCalled()
+    })
+
+    it('gives an enrolled admin a verify challenge and no tokens', async () => {
+      const result = await authService.login(enrolledAdmin)
+
+      expect(result).toMatchObject({ kind: 'mfa', isEnrollmentRequired: false })
+      expect(mockMfaService.issueChallengeToken).toHaveBeenCalledWith(adminUser.id, 'verify')
+    })
+
+    it('issues tokens after a valid second factor', async () => {
+      mockMfaService.verifyChallengeToken.mockResolvedValueOnce(adminUser.id)
+      mockUsersService.findById.mockResolvedValueOnce(enrolledAdmin)
+      mockMfaService.verifySecondFactor.mockResolvedValueOnce(true)
+
+      const tokens = await authService.completeSecondFactorLogin('mfa-token', { code: '123456' })
+
+      expect(mockMfaService.verifyChallengeToken).toHaveBeenCalledWith('mfa-token', 'verify')
+      expect(tokens).toHaveProperty('accessToken')
+    })
+
+    it('counts a wrong code towards the login lockout and refuses tokens', async () => {
+      mockMfaService.verifyChallengeToken.mockResolvedValueOnce(adminUser.id)
+      mockUsersService.findById.mockResolvedValueOnce(enrolledAdmin)
+      mockMfaService.verifySecondFactor.mockResolvedValueOnce(false)
+      mockPrismaService.user.update.mockResolvedValueOnce({ failedLoginCount: 1 })
+
+      await expect(
+        authService.completeSecondFactorLogin('mfa-token', { code: '000000' }),
+      ).rejects.toThrow(UnauthorizedException)
+      expect(mockPrismaService.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { failedLoginCount: { increment: 1 } } }),
+      )
+      expect(mockPrismaService.refreshToken.create).not.toHaveBeenCalled()
+    })
+
+    it('refuses the second factor while the account is locked, without checking the code', async () => {
+      mockMfaService.verifyChallengeToken.mockResolvedValueOnce(adminUser.id)
+      mockUsersService.findById.mockResolvedValueOnce({
+        ...enrolledAdmin,
+        loginLockedUntil: new Date(Date.now() + 60_000),
+      })
+
+      await expect(
+        authService.completeSecondFactorLogin('mfa-token', { code: '123456' }),
+      ).rejects.toThrow(UnauthorizedException)
+      expect(mockMfaService.verifySecondFactor).not.toHaveBeenCalled()
+    })
+
+    it('refuses a challenge that resolves to a non-admin user', async () => {
+      mockMfaService.verifyChallengeToken.mockResolvedValueOnce(mockUser.id)
+      mockUsersService.findById.mockResolvedValueOnce(mockUser)
+
+      await expect(
+        authService.completeSecondFactorLogin('mfa-token', { code: '123456' }),
+      ).rejects.toThrow(UnauthorizedException)
+    })
+
+    it('returns tokens and recovery codes when enrolment is confirmed', async () => {
+      mockMfaService.verifyChallengeToken.mockResolvedValueOnce(adminUser.id)
+      mockUsersService.findById.mockResolvedValueOnce(adminUser)
+      mockMfaService.confirmEnrollment.mockResolvedValueOnce(['AAAAA-BBBBB'])
+
+      const result = await authService.confirmMfaEnrollment('mfa-token', '123456')
+
+      expect(mockMfaService.verifyChallengeToken).toHaveBeenCalledWith('mfa-token', 'enroll')
+      expect(result.recoveryCodes).toEqual(['AAAAA-BBBBB'])
+      expect(result.tokens).toHaveProperty('accessToken')
+    })
+
+    it('refuses enrolment with a wrong code and counts the failure', async () => {
+      mockMfaService.verifyChallengeToken.mockResolvedValueOnce(adminUser.id)
+      mockUsersService.findById.mockResolvedValueOnce(adminUser)
+      mockMfaService.confirmEnrollment.mockResolvedValueOnce(null)
+      mockPrismaService.user.update.mockResolvedValueOnce({ failedLoginCount: 1 })
+
+      await expect(authService.confirmMfaEnrollment('mfa-token', '000000')).rejects.toThrow(
+        UnauthorizedException,
+      )
+      expect(mockPrismaService.user.update).toHaveBeenCalled()
     })
   })
 
@@ -535,8 +648,8 @@ describe('AuthService', () => {
       const result = await authService.login(mockUser)
 
       expect(mockPrismaService.refreshToken.create).toHaveBeenCalled()
-      expect(result).toHaveProperty('accessToken')
-      expect(result).toHaveProperty('refreshToken')
+      expect(result).toHaveProperty('tokens.accessToken')
+      expect(result).toHaveProperty('tokens.refreshToken')
     })
   })
 

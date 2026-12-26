@@ -10,10 +10,17 @@ import { Label } from '@/components/ui/label'
 import { Link } from '@/i18n/navigation'
 import { useAuthStore } from '@/store/auth.store'
 import { useWishlistStore } from '@/store/wishlist.store'
-import { loginUser, resendVerificationEmail } from '@/lib/api/auth'
+import {
+  isMfaChallenge,
+  loginUser,
+  resendVerificationEmail,
+  type MfaChallenge,
+} from '@/lib/api/auth'
 import { ApiError } from '@/lib/api/client'
 import { mergeGuestWishlist } from '@/lib/api/wishlist'
 import { klaviyoIdentify } from '@/lib/analytics/klaviyo'
+import { MfaEnrollStep } from './mfa-enroll-step'
+import { MfaVerifyStep } from './mfa-verify-step'
 
 export function LoginForm() {
   const t = useTranslations('auth')
@@ -28,6 +35,7 @@ export function LoginForm() {
   const [isResending, setIsResending] = useState(false)
   const [resendConfirmation, setResendConfirmation] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null)
 
   async function handleResend() {
     setIsResending(true)
@@ -42,6 +50,32 @@ export function LoginForm() {
     }
   }
 
+  function handleAuthenticated(accessToken: string) {
+    setTokens(accessToken)
+    // Klaviyo needs a $email tag to attach flows (win-back, abandoned cart)
+    // to a real profile — no-op if marketing consent is off.
+    klaviyoIdentify(email)
+    // Merge guest wishlist (localStorage) into the user's server-side wishlist.
+    // Failures here must not block login, so the call is fire-and-forget with a
+    // catch — the local wishlist stays as a fallback if the merge fails.
+    const guestProductIds = useWishlistStore.getState().productIds
+    if (guestProductIds.length > 0) {
+      mergeGuestWishlist(accessToken, guestProductIds)
+        .then((merged) => {
+          useWishlistStore.getState().setAll(merged.map((product) => product.id))
+        })
+        .catch(() => {
+          // Stay quiet — local list is the safety net.
+        })
+    }
+    router.push('/')
+  }
+
+  function handleRestartSignIn() {
+    setMfaChallenge(null)
+    setPassword('')
+  }
+
   async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
     setErrorMessage(null)
@@ -50,25 +84,12 @@ export function LoginForm() {
     setIsSubmitting(true)
 
     try {
-      const tokens = await loginUser(email, password)
-      setTokens(tokens.accessToken)
-      // Klaviyo needs a $email tag to attach flows (win-back, abandoned cart)
-      // to a real profile — no-op if marketing consent is off.
-      klaviyoIdentify(email)
-      // Merge guest wishlist (localStorage) into the user's server-side wishlist.
-      // Failures here must not block login, so the call is fire-and-forget with a
-      // catch — the local wishlist stays as a fallback if the merge fails.
-      const guestProductIds = useWishlistStore.getState().productIds
-      if (guestProductIds.length > 0) {
-        mergeGuestWishlist(tokens.accessToken, guestProductIds)
-          .then((merged) => {
-            useWishlistStore.getState().setAll(merged.map((product) => product.id))
-          })
-          .catch(() => {
-            // Stay quiet — local list is the safety net.
-          })
+      const loginResult = await loginUser(email, password)
+      if (isMfaChallenge(loginResult)) {
+        setMfaChallenge(loginResult)
+        return
       }
-      router.push('/')
+      handleAuthenticated(loginResult.accessToken)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         // Backend message contract: "Email not verified" for unverified accounts
@@ -84,6 +105,22 @@ export function LoginForm() {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  if (mfaChallenge !== null) {
+    return mfaChallenge.mfaEnrollmentRequired ? (
+      <MfaEnrollStep
+        mfaToken={mfaChallenge.mfaToken}
+        onAuthenticated={handleAuthenticated}
+        onRestartSignIn={handleRestartSignIn}
+      />
+    ) : (
+      <MfaVerifyStep
+        mfaToken={mfaChallenge.mfaToken}
+        onAuthenticated={handleAuthenticated}
+        onRestartSignIn={handleRestartSignIn}
+      />
+    )
   }
 
   return (

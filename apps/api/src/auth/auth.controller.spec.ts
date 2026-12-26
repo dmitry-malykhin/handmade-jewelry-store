@@ -24,6 +24,11 @@ const mockUser = {
   loyaltyBalance: 0,
   failedLoginCount: 0,
   loginLockedUntil: null,
+  totpSecretEncrypted: null,
+  totpPendingSecretEncrypted: null,
+  totpEnabledAt: null,
+  totpLastUsedStep: null,
+  totpRecoveryCodeHashes: [],
   name: null,
   phone: null,
   createdAt: new Date(),
@@ -40,6 +45,9 @@ const mockAuthService = {
   verifyEmail: jest.fn(),
   resendVerificationEmail: jest.fn(),
   changePassword: jest.fn(),
+  completeSecondFactorLogin: jest.fn(),
+  startMfaEnrollment: jest.fn(),
+  confirmMfaEnrollment: jest.fn(),
 }
 
 beforeEach(async () => {
@@ -108,7 +116,7 @@ describe('AuthController', () => {
 
   describe('login', () => {
     it('calls authService.login and sets refresh cookie', async () => {
-      mockAuthService.login.mockResolvedValueOnce(mockTokens)
+      mockAuthService.login.mockResolvedValueOnce({ kind: 'tokens', tokens: mockTokens })
       const response = buildMockResponse()
 
       const result = await authController.login(
@@ -126,6 +134,82 @@ describe('AuthController', () => {
         mockTokens.refreshToken,
         expect.objectContaining({ httpOnly: true }),
       )
+    })
+
+    it('returns the MFA challenge without a cookie or access token for an admin (#709)', async () => {
+      mockAuthService.login.mockResolvedValueOnce({
+        kind: 'mfa',
+        mfaToken: 'challenge-token',
+        isEnrollmentRequired: true,
+      })
+      const response = buildMockResponse()
+
+      const result = await authController.login(
+        mockUser,
+        { email: mockUser.email, password: 'password123' },
+        response,
+      )
+
+      expect(result).toEqual({
+        mfaRequired: true,
+        mfaEnrollmentRequired: true,
+        mfaToken: 'challenge-token',
+      })
+      expect(response.cookie).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('MFA endpoints (#709)', () => {
+    it('verifyMfa sets the refresh cookie and returns only the access token', async () => {
+      mockAuthService.completeSecondFactorLogin.mockResolvedValueOnce(mockTokens)
+      const response = buildMockResponse()
+
+      const result = await authController.verifyMfa(
+        { mfaToken: 'challenge-token', code: '123456' },
+        response,
+      )
+
+      expect(mockAuthService.completeSecondFactorLogin).toHaveBeenCalledWith('challenge-token', {
+        code: '123456',
+        recoveryCode: undefined,
+      })
+      expect(result).toEqual({ accessToken: mockTokens.accessToken })
+      expect(response.cookie).toHaveBeenCalledWith(
+        'refreshToken',
+        mockTokens.refreshToken,
+        expect.objectContaining({ httpOnly: true }),
+      )
+    })
+
+    it('confirmMfaEnrollment returns the recovery codes once with the access token', async () => {
+      mockAuthService.confirmMfaEnrollment.mockResolvedValueOnce({
+        tokens: mockTokens,
+        recoveryCodes: ['AAAAA-BBBBB'],
+      })
+      const response = buildMockResponse()
+
+      const result = await authController.confirmMfaEnrollment(
+        { mfaToken: 'challenge-token', code: '123456' },
+        response,
+      )
+
+      expect(result).toEqual({
+        accessToken: mockTokens.accessToken,
+        recoveryCodes: ['AAAAA-BBBBB'],
+      })
+      expect(response.cookie).toHaveBeenCalled()
+    })
+
+    it('MFA endpoints are throttled like login', () => {
+      for (const handler of [
+        AuthController.prototype.verifyMfa,
+        AuthController.prototype.startMfaEnrollment,
+        AuthController.prototype.confirmMfaEnrollment,
+      ]) {
+        expect(
+          Reflect.getMetadataKeys(handler).some((key) => String(key).includes('THROTTLER')),
+        ).toBe(true)
+      }
     })
   })
 

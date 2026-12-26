@@ -41,6 +41,10 @@ const RECOMMENDED_IN_PRODUCTION: ReadonlyArray<EnvCheck> = [
     description:
       "Shared with the web app's /api proxy; without it every proxied request has the proxy's IP (#706)",
   },
+  {
+    name: 'TOTP_ENCRYPTION_KEY',
+    description: 'Encrypts admin TOTP secrets (#709); without it admins cannot sign in',
+  },
 ]
 
 export interface ValidationReport {

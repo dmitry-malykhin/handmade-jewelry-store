@@ -15,9 +15,11 @@ import type { User } from '@prisma/client'
 import type { Request, Response } from 'express'
 import { CurrentUser } from '../common/decorators/current-user.decorator'
 import { AuthService } from './auth.service'
+import type { MfaEnrollmentStart } from './mfa/mfa.service'
 import { ChangePasswordDto } from './dto/change-password.dto'
 import { ForgotPasswordDto } from './dto/forgot-password.dto'
 import { LoginDto } from './dto/login.dto'
+import { ConfirmMfaEnrollmentDto, MfaChallengeDto, VerifyMfaDto } from './dto/mfa.dto'
 import { RegisterDto } from './dto/register.dto'
 import { ResendVerificationDto } from './dto/resend-verification.dto'
 import { ResetPasswordDto } from './dto/reset-password.dto'
@@ -36,6 +38,12 @@ import type { JwtRefreshPayload } from './strategies/jwt-refresh.strategy'
 // the JSON body would hand it to any XSS payload that reads the response.
 interface AccessTokenResponse {
   accessToken: string
+}
+
+interface MfaChallengeResponse {
+  mfaRequired: true
+  mfaEnrollmentRequired: boolean
+  mfaToken: string
 }
 
 function setRefreshCookie(response: Response, refreshToken: string): void {
@@ -87,10 +95,55 @@ export class AuthController {
     // LoginDto is declared here for Swagger documentation — actual validation is done by LocalAuthGuard
     @Body() _loginDto: LoginDto,
     @Res({ passthrough: true }) response: Response,
+  ): Promise<AccessTokenResponse | MfaChallengeResponse> {
+    const loginOutcome = await this.authService.login(user)
+    if (loginOutcome.kind === 'mfa') {
+      // #709: no cookie and no access token until the second factor is passed
+      return {
+        mfaRequired: true,
+        mfaEnrollmentRequired: loginOutcome.isEnrollmentRequired,
+        mfaToken: loginOutcome.mfaToken,
+      }
+    }
+    setRefreshCookie(response, loginOutcome.tokens.refreshToken)
+    return { accessToken: loginOutcome.tokens.accessToken }
+  }
+
+  @Post('mfa/verify')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async verifyMfa(
+    @Body() verifyMfaDto: VerifyMfaDto,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<AccessTokenResponse> {
-    const tokens = await this.authService.login(user)
+    const tokens = await this.authService.completeSecondFactorLogin(verifyMfaDto.mfaToken, {
+      code: verifyMfaDto.code,
+      recoveryCode: verifyMfaDto.recoveryCode,
+    })
     setRefreshCookie(response, tokens.refreshToken)
     return { accessToken: tokens.accessToken }
+  }
+
+  @Post('mfa/enroll/start')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  startMfaEnrollment(@Body() mfaChallengeDto: MfaChallengeDto): Promise<MfaEnrollmentStart> {
+    return this.authService.startMfaEnrollment(mfaChallengeDto.mfaToken)
+  }
+
+  @Post('mfa/enroll/confirm')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async confirmMfaEnrollment(
+    @Body() confirmMfaEnrollmentDto: ConfirmMfaEnrollmentDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AccessTokenResponse & { recoveryCodes: string[] }> {
+    const { tokens, recoveryCodes } = await this.authService.confirmMfaEnrollment(
+      confirmMfaEnrollmentDto.mfaToken,
+      confirmMfaEnrollmentDto.code,
+    )
+    setRefreshCookie(response, tokens.refreshToken)
+    return { accessToken: tokens.accessToken, recoveryCodes }
   }
 
   @Post('refresh')

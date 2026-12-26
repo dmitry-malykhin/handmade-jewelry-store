@@ -7,6 +7,7 @@ import { PrismaModule } from '../prisma/prisma.module'
 import { UsersModule } from '../users/users.module'
 import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
+import { MfaService } from './mfa/mfa.service'
 import { JwtAuthGuard } from './guards/jwt-auth.guard'
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard'
 import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard'
@@ -40,6 +41,7 @@ import { LocalStrategy } from './strategies/local.strategy'
   controllers: [AuthController],
   providers: [
     AuthService,
+    MfaService,
     LocalStrategy,
     JwtStrategy,
     JwtAuthGuard,
