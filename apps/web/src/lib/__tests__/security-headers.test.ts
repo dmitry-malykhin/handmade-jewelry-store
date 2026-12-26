@@ -115,11 +115,14 @@ describe('buildContentSecurityPolicy — with nonce', () => {
     'https://connect.facebook.net',
     'https://static.klaviyo.com',
     'https://us.i.posthog.com',
-    'https://us-assets.i.posthog.com',
     'https://www.clarity.ms',
     'https://challenges.cloudflare.com',
   ])('script-src still whitelists %s (third-party SDK host)', (host) => {
     expect(getDirective('script-src')).toContain(host)
+  })
+
+  it('script-src does not allow the PostHog asset CDN, whose code cannot be SRI-pinned (#574)', () => {
+    expect(getDirective('script-src')).not.toContain('us-assets.i.posthog.com')
   })
 
   it.each([

@@ -7,6 +7,12 @@ import { useAnalyticsConsent } from '@/store/cookie-consent.store'
 import { useAuthStore } from '@/store/auth.store'
 import { decodeAuthUser } from '@/lib/analytics/posthog'
 
+// Defines both halves the SDK checks for (rrweb.record + initSessionRecording), so
+// session replay starts without a remote script fetch.
+function loadBundledSessionRecorder(): Promise<unknown> {
+  return import('posthog-js/dist/posthog-recorder')
+}
+
 interface PostHogAnalyticsProps {
   apiKey: string
   host?: string
@@ -40,21 +46,32 @@ export function PostHogAnalytics({ apiKey, host }: PostHogAnalyticsProps) {
       return
     }
 
-    posthog.init(apiKey, {
-      api_host: host ?? 'https://us.i.posthog.com',
-      capture_pageview: false,
-      capture_pageleave: true,
-      autocapture: false,
-      session_recording: {
-        maskAllInputs: true,
-        maskInputOptions: { password: true, email: false },
-      },
-      persistence: 'localStorage',
-      loaded: (ph) => {
-        if (process.env.NODE_ENV !== 'production') ph.debug()
-        setIsSdkLoaded(true)
-      },
+    let isEffectStale = false
+    // #574: PostHog would otherwise download recorder.js from its CDN at runtime, code
+    // we cannot pin with SRI. The recorder is our own lazy chunk instead (same origin,
+    // fixed at build time, fetched only after consent), and external loading is off.
+    void loadBundledSessionRecorder().then(() => {
+      if (isEffectStale || posthog.__loaded) return
+      posthog.init(apiKey, {
+        api_host: host ?? 'https://us.i.posthog.com',
+        capture_pageview: false,
+        capture_pageleave: true,
+        autocapture: false,
+        disable_external_dependency_loading: true,
+        session_recording: {
+          maskAllInputs: true,
+          maskInputOptions: { password: true, email: false },
+        },
+        persistence: 'localStorage',
+        loaded: (ph) => {
+          if (process.env.NODE_ENV !== 'production') ph.debug()
+          setIsSdkLoaded(true)
+        },
+      })
     })
+    return () => {
+      isEffectStale = true
+    }
   }, [hasAnalyticsConsent, apiKey, host])
 
   useEffect(() => {

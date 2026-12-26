@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render } from '@/test-utils'
+import { render, waitFor } from '@/test-utils'
 import { PostHogAnalytics } from '@/components/analytics/posthog'
 import posthog from 'posthog-js'
 import {
@@ -30,6 +30,12 @@ vi.mock('@/store/auth.store', () => ({
 }))
 
 const initMock = vi.fn()
+const recorderLoadedMock = vi.fn()
+
+vi.mock('posthog-js/dist/posthog-recorder', () => {
+  recorderLoadedMock()
+  return {}
+})
 const captureMock = vi.fn()
 const identifyMock = vi.fn()
 const resetMock = vi.fn()
@@ -89,10 +95,11 @@ describe('PostHogAnalytics', () => {
     expect(container.firstChild).toBeNull()
   })
 
-  it('initializes the SDK and captures the initial pageview when consent is granted', () => {
+  it('initializes the SDK and captures the initial pageview when consent is granted', async () => {
     mockConsent = true
     render(<PostHogAnalytics apiKey="phc_test" />)
 
+    await waitFor(() => expect(initMock).toHaveBeenCalled())
     expect(initMock).toHaveBeenCalledWith(
       'phc_test',
       expect.objectContaining({
@@ -103,17 +110,19 @@ describe('PostHogAnalytics', () => {
     expect(captureMock).toHaveBeenCalledWith('$pageview', { $current_url: '/en' })
   })
 
-  it('includes search params in the captured pageview URL', () => {
+  it('includes search params in the captured pageview URL', async () => {
     mockConsent = true
     mockSearchParams = new URLSearchParams('categorySlug=rings')
     render(<PostHogAnalytics apiKey="phc_test" />)
 
-    expect(captureMock).toHaveBeenCalledWith('$pageview', {
-      $current_url: '/en?categorySlug=rings',
-    })
+    await waitFor(() =>
+      expect(captureMock).toHaveBeenCalledWith('$pageview', {
+        $current_url: '/en?categorySlug=rings',
+      }),
+    )
   })
 
-  it('identifies the user when a JWT access token is present', () => {
+  it('identifies the user when a JWT access token is present', async () => {
     mockConsent = true
     // header.payload.signature with sub/email/role
     const payload = btoa(JSON.stringify({ sub: 'user-7', email: 'a@b.com', role: 'USER' }))
@@ -124,23 +133,25 @@ describe('PostHogAnalytics', () => {
 
     render(<PostHogAnalytics apiKey="phc_test" />)
 
-    expect(identifyMock).toHaveBeenCalledWith('user-7', { email: 'a@b.com', role: 'USER' })
+    await waitFor(() =>
+      expect(identifyMock).toHaveBeenCalledWith('user-7', { email: 'a@b.com', role: 'USER' }),
+    )
   })
 
-  it('calls reset when there is no access token (anonymous session)', () => {
+  it('calls reset when there is no access token (anonymous session)', async () => {
     mockConsent = true
     mockAccessToken = null
 
     render(<PostHogAnalytics apiKey="phc_test" />)
 
-    expect(resetMock).toHaveBeenCalled()
+    await waitFor(() => expect(resetMock).toHaveBeenCalled())
     expect(identifyMock).not.toHaveBeenCalled()
   })
 
-  it('opts out and resets when consent is revoked after SDK was loaded', () => {
+  it('opts out and resets when consent is revoked after SDK was loaded', async () => {
     mockConsent = true
     const { rerender } = render(<PostHogAnalytics apiKey="phc_test" />)
-    expect(initMock).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(initMock).toHaveBeenCalledTimes(1))
 
     // Simulate user revoking analytics consent via the cookie banner
     mockConsent = false
@@ -148,5 +159,36 @@ describe('PostHogAnalytics', () => {
 
     expect(optOutMock).toHaveBeenCalled()
     expect(resetMock).toHaveBeenCalled()
+  })
+
+  it('never lets the SDK download scripts from the PostHog CDN (#574)', async () => {
+    mockConsent = true
+    render(<PostHogAnalytics apiKey="phc_test" />)
+
+    await waitFor(() =>
+      expect(initMock).toHaveBeenCalledWith(
+        'phc_test',
+        expect.objectContaining({ disable_external_dependency_loading: true }),
+      ),
+    )
+  })
+
+  it('loads the bundled session recorder before initializing the SDK', async () => {
+    mockConsent = true
+    render(<PostHogAnalytics apiKey="phc_test" />)
+
+    await waitFor(() => expect(initMock).toHaveBeenCalled())
+    expect(recorderLoadedMock).toHaveBeenCalled()
+  })
+
+  it('does not initialize when consent is withdrawn while the recorder is still loading', async () => {
+    mockConsent = true
+    const { rerender } = render(<PostHogAnalytics apiKey="phc_test" />)
+    mockConsent = false
+    rerender(<PostHogAnalytics apiKey="phc_test" />)
+
+    // Let the pending recorder import settle before asserting nothing was initialized.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(initMock).not.toHaveBeenCalled()
   })
 })
