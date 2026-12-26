@@ -1,10 +1,10 @@
 import { DiscountType, PrismaClient } from '@prisma/client'
-import * as bcrypt from 'bcrypt'
 import {
   NEWSLETTER_DISCOUNT_CODE,
   NEWSLETTER_DISCOUNT_MIN_ORDER_CENTS,
   NEWSLETTER_DISCOUNT_PERCENT,
 } from '../src/newsletter/welcome-discount'
+import { hashPassword } from '../src/common/security/password-hash'
 import {
   WELCOME_DISCOUNT_CODE,
   WELCOME_DISCOUNT_MIN_ORDER_CENTS,
@@ -68,10 +68,8 @@ export async function seedReferralDiscount(prisma: PrismaClient) {
   })
 }
 
-const SEED_BCRYPT_ROUNDS = 10
-
 export async function hashPasswordForSeed(plainText: string): Promise<string> {
-  return bcrypt.hash(plainText, SEED_BCRYPT_ROUNDS)
+  return hashPassword(plainText)
 }
 
 // noUncheckedIndexedAccess: Record<string, T>[key] returns T | undefined.

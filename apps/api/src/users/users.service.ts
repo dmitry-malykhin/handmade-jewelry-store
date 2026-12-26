@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { NewsletterConsentStatus, OrderStatus, Prisma, Role } from '@prisma/client'
-import * as bcrypt from 'bcrypt'
 import { paginate } from '../common/pagination/paginate'
+import { hashPassword, verifyPassword } from '../common/security/password-hash'
 import { KlaviyoNewsletterClient } from '../newsletter/klaviyo-newsletter.client'
 import { PrismaService } from '../prisma/prisma.service'
 import { AdminCustomerQueryDto } from './dto/admin-customer-query.dto'
@@ -11,8 +11,6 @@ import { UpdateProfileDto } from './dto/update-profile.dto'
 // strings live in the frontend copy; the API compares against this canonical
 // English token so backend tests and audit logs read the same thing.
 export const DELETE_ACCOUNT_CONFIRMATION_PHRASE = 'DELETE MY ACCOUNT'
-
-const BCRYPT_SALT_ROUNDS = 12
 
 // PARTIALLY_REFUNDED is included — its non-refunded slice is real revenue;
 // refundAmount is subtracted downstream.
@@ -42,14 +40,14 @@ export class UsersService {
   }
 
   async createUser(email: string, plainPassword: string) {
-    const hashedPassword = await bcrypt.hash(plainPassword, BCRYPT_SALT_ROUNDS)
+    const hashedPassword = await hashPassword(plainPassword)
     return this.prismaService.user.create({
       data: { email, password: hashedPassword, role: Role.USER },
     })
   }
 
   async verifyPassword(plainPassword: string, hashedPassword: string): Promise<boolean> {
-    return bcrypt.compare(plainPassword, hashedPassword)
+    return verifyPassword(plainPassword, hashedPassword)
   }
 
   // JS aggregation rather than SQL subquery — customer rosters are small for
@@ -203,7 +201,7 @@ export class UsersService {
       throw new NotFoundException(`User ${userId} not found`)
     }
 
-    const passwordMatches = await bcrypt.compare(password, user.password)
+    const passwordMatches = await verifyPassword(password, user.password)
     if (!passwordMatches) {
       throw new ForbiddenException('Invalid password')
     }
