@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { ActiveSessionsCard } from './_components/active-sessions-card'
 import { ChangePasswordForm } from './_components/change-password-form'
 import { DataExportCard } from './_components/data-export-card'
 import { DeleteAccountCard } from './_components/delete-account-card'
@@ -36,6 +37,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
 
       <ProfileForm />
       <ChangePasswordForm />
+      <ActiveSessionsCard />
       <DataExportCard />
       <DeleteAccountCard />
     </section>

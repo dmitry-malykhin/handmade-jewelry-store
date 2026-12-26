@@ -1413,6 +1413,27 @@
         "errorUnauthorized": "Debes iniciar sesión para cambiar tu contraseña.",
         "errorGeneric": "No se pudo actualizar la contraseña. Inténtalo de nuevo."
       },
+      "sessions": {
+        "title": "Dónde has iniciado sesión",
+        "description": "Navegadores y dispositivos con sesión iniciada en tu cuenta. Si no reconoces alguno, cierra su sesión y cambia tu contraseña.",
+        "listLabel": "Dispositivos con sesión iniciada",
+        "deviceDescription": "{browser} en {operatingSystem}",
+        "unknownDevice": "Dispositivo desconocido",
+        "currentSessionBadge": "Este dispositivo",
+        "lastActive": "Última actividad <date></date>",
+        "signedIn": "inicio de sesión <date></date>",
+        "networkPrefix": "Red {ipPrefix}",
+        "signOutSessionButton": "Cerrar sesión",
+        "signOutSessionLabel": "Cerrar sesión en {device}",
+        "signOutOthersButton": "Cerrar sesión en todos los demás dispositivos",
+        "signingOut": "Cerrando sesión...",
+        "noOtherSessions": "No tienes la sesión iniciada en ningún otro lugar.",
+        "loading": "Cargando tus sesiones...",
+        "loadError": "No se pudieron cargar tus sesiones. Inténtalo de nuevo.",
+        "revokeSuccess": "Se ha cerrado la sesión en ese dispositivo.",
+        "revokeOthersSuccess": "Se ha cerrado la sesión en todos los demás dispositivos.",
+        "revokeError": "No se pudo cerrar la sesión. Inténtalo de nuevo."
+      },
       "dataExport": {
         "title": "Descargar tus datos",
         "description": "Exporta todos los registros que guardamos sobre tu cuenta: perfil, pedidos, reseñas, direcciones, puntos de fidelidad, lista de deseos e historial de newsletter, en formato JSON (RGPD art. 15 y art. 20).",

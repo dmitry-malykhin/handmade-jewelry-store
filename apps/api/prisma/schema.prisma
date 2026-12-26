@@ -210,6 +210,10 @@ model RefreshToken {
   // #712: copied unchanged to every rotated row; refresh is refused once the
   // family is older than SESSION_ABSOLUTE_LIFETIME_MS.
   sessionStartedAt DateTime  @default(now())
+  // #710: shown in the account's sessions list; refreshed on every rotation. ipPrefix
+  // is a /24 or /48, never the full address.
+  userAgent        String?
+  ipPrefix         String?
 
   @@index([userId])
   @@index([familyId])

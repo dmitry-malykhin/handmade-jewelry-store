@@ -23,6 +23,7 @@ import {
 } from '../common/security/password-hash'
 import { UsersService } from '../users/users.service'
 import { buildJwtKeyRing } from './jwt-key-ring'
+import { NO_SESSION_CLIENT_INFO, type SessionClientInfo } from './sessions/session-client-info'
 import { computeLoginLockDurationMs, LOGIN_LOCKOUT_NOTIFY_AT_FAILURES } from './login-lockout'
 import {
   MfaService,
@@ -192,7 +193,10 @@ export class AuthService {
 
   // #709: an ADMIN gets a short-lived challenge instead of tokens and must pass TOTP
   // (or enrol first, if they never have). Everyone else gets tokens straight away.
-  async login(user: User): Promise<LoginOutcome> {
+  async login(
+    user: User,
+    clientInfo: SessionClientInfo = NO_SESSION_CLIENT_INFO,
+  ): Promise<LoginOutcome> {
     if (!user.emailVerifiedAt) {
       throw new UnauthorizedException('Email not verified — check your inbox for the link')
     }
@@ -204,12 +208,13 @@ export class AuthService {
       )
       return { kind: 'mfa', mfaToken, isEnrollmentRequired }
     }
-    return { kind: 'tokens', tokens: await this.generateTokens(user) }
+    return { kind: 'tokens', tokens: await this.generateTokens(user, clientInfo) }
   }
 
   async completeSecondFactorLogin(
     mfaToken: string,
     secondFactor: SecondFactorInput,
+    clientInfo: SessionClientInfo = NO_SESSION_CLIENT_INFO,
   ): Promise<AuthTokens> {
     const user = await this.findUserForMfaChallenge(mfaToken, 'verify')
     const isSecondFactorValid = await this.mfaService.verifySecondFactor(user, secondFactor)
@@ -219,7 +224,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid verification code')
     }
     await this.clearFailedLogins(user)
-    return this.generateTokens(user)
+    return this.generateTokens(user, clientInfo)
   }
 
   async startMfaEnrollment(mfaToken: string): Promise<MfaEnrollmentStart> {
@@ -230,6 +235,7 @@ export class AuthService {
   async confirmMfaEnrollment(
     mfaToken: string,
     code: string,
+    clientInfo: SessionClientInfo = NO_SESSION_CLIENT_INFO,
   ): Promise<{ tokens: AuthTokens; recoveryCodes: string[] }> {
     const user = await this.findUserForMfaChallenge(mfaToken, 'enroll')
     const recoveryCodes = await this.mfaService.confirmEnrollment(user, code)
@@ -238,7 +244,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid verification code')
     }
     await this.clearFailedLogins(user)
-    return { tokens: await this.generateTokens(user), recoveryCodes }
+    return { tokens: await this.generateTokens(user, clientInfo), recoveryCodes }
   }
 
   private async findUserForMfaChallenge(
@@ -358,6 +364,7 @@ export class AuthService {
     userId: string,
     tokenId: string,
     incomingRefreshToken: string,
+    clientInfo: SessionClientInfo = NO_SESSION_CLIENT_INFO,
   ): Promise<AuthTokens> {
     const storedToken = await this.prismaService.refreshToken.findUnique({
       where: { id: tokenId },
@@ -407,7 +414,7 @@ export class AuthService {
     const user = await this.usersService.findById(userId)
     if (!user) throw new UnauthorizedException('User not found')
 
-    return this.generateTokens(user, {
+    return this.generateTokens(user, clientInfo, {
       familyId: storedToken.familyId,
       sessionStartedAt: storedToken.sessionStartedAt,
     })
@@ -581,6 +588,7 @@ export class AuthService {
 
   private async generateTokens(
     user: User,
+    clientInfo: SessionClientInfo,
     session: TokenFamilySession = { familyId: crypto.randomUUID(), sessionStartedAt: new Date() },
   ): Promise<AuthTokens> {
     const refreshSigningKey = buildJwtKeyRing(this.configService, 'refresh').signingKey
@@ -617,6 +625,8 @@ export class AuthService {
         expiresAt,
         familyId: session.familyId,
         sessionStartedAt: session.sessionStartedAt,
+        userAgent: clientInfo.userAgent,
+        ipPrefix: clientInfo.ipPrefix,
       },
     })
 

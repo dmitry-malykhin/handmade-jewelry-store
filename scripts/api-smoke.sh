@@ -65,6 +65,12 @@ ACCESS_TOKEN="$(json_field accessToken)"
 echo "6. authenticated request"
 request 200 "$API_URL/api/auth/me" -H "Authorization: Bearer $ACCESS_TOKEN"
 
+echo "6b. sessions list shows the current session; log out everywhere else keeps it (#710)"
+request 200 "$API_URL/api/auth/sessions" -H "Authorization: Bearer $ACCESS_TOKEN"
+grep -q '"isCurrent":true' "$WORK_DIR/body" || fail "sessions list has no current session"
+request 204 -X DELETE "$API_URL/api/auth/sessions" -H "Authorization: Bearer $ACCESS_TOKEN"
+request 200 "$API_URL/api/auth/me" -H "Authorization: Bearer $ACCESS_TOKEN"
+
 echo "7. change password keeps the current session signed in (#743)"
 request 204 -X PATCH "$API_URL/api/auth/change-password" -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $ACCESS_TOKEN" \

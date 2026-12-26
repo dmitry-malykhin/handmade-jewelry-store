@@ -1,9 +1,11 @@
+import { JwtAuthGuard } from './guards/jwt-auth.guard'
 import { GUARDS_METADATA } from '@nestjs/common/constants'
 import { TrustedOriginGuard } from './guards/trusted-origin.guard'
 import { Test, TestingModule } from '@nestjs/testing'
 import { Role } from '@prisma/client'
 import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
+import { SessionsService } from './sessions/sessions.service'
 import {
   suite as $allureSuite,
   subSuite as $allureSubSuite,
@@ -37,6 +39,12 @@ const mockUser = {
   updatedAt: new Date(),
 }
 
+const mockSessionsService = {
+  listActiveSessions: jest.fn(),
+  revokeSession: jest.fn(),
+  revokeOtherSessions: jest.fn(),
+}
+
 const mockTokens = { accessToken: 'access_token_abc', refreshToken: 'refresh_token_xyz' }
 
 const mockAuthService = {
@@ -67,7 +75,10 @@ describe('AuthController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: mockAuthService }],
+      providers: [
+        { provide: AuthService, useValue: mockAuthService },
+        { provide: SessionsService, useValue: mockSessionsService },
+      ],
     }).compile()
 
     authController = module.get<AuthController>(AuthController)
@@ -76,8 +87,14 @@ describe('AuthController', () => {
   function buildMockResponse() {
     return { cookie: jest.fn(), clearCookie: jest.fn() } as unknown as Parameters<
       typeof authController.login
-    >[2]
+    >[3]
   }
+
+  const SIGN_IN_CLIENT_INFO = { userAgent: 'Mozilla/5.0 Firefox/130.0', ipPrefix: '203.0.113.x' }
+  const signInRequest = {
+    headers: { 'user-agent': SIGN_IN_CLIENT_INFO.userAgent },
+    ip: '203.0.113.57',
+  } as unknown as Parameters<typeof authController.login>[2]
 
   describe('register', () => {
     it('calls authService.register and returns just the email (no session started)', async () => {
@@ -124,10 +141,11 @@ describe('AuthController', () => {
       const result = await authController.login(
         mockUser,
         { email: mockUser.email, password: 'password123' },
+        signInRequest,
         response,
       )
 
-      expect(mockAuthService.login).toHaveBeenCalledWith(mockUser)
+      expect(mockAuthService.login).toHaveBeenCalledWith(mockUser, SIGN_IN_CLIENT_INFO)
       // #702: the refresh token lives only in the HttpOnly cookie, never in the body
       expect(result).toEqual({ accessToken: mockTokens.accessToken })
       expect(result).not.toHaveProperty('refreshToken')
@@ -149,6 +167,7 @@ describe('AuthController', () => {
       const result = await authController.login(
         mockUser,
         { email: mockUser.email, password: 'password123' },
+        signInRequest,
         response,
       )
 
@@ -168,13 +187,15 @@ describe('AuthController', () => {
 
       const result = await authController.verifyMfa(
         { mfaToken: 'challenge-token', code: '123456' },
+        signInRequest,
         response,
       )
 
-      expect(mockAuthService.completeSecondFactorLogin).toHaveBeenCalledWith('challenge-token', {
-        code: '123456',
-        recoveryCode: undefined,
-      })
+      expect(mockAuthService.completeSecondFactorLogin).toHaveBeenCalledWith(
+        'challenge-token',
+        { code: '123456', recoveryCode: undefined },
+        SIGN_IN_CLIENT_INFO,
+      )
       expect(result).toEqual({ accessToken: mockTokens.accessToken })
       expect(response.cookie).toHaveBeenCalledWith(
         'refreshToken',
@@ -192,6 +213,7 @@ describe('AuthController', () => {
 
       const result = await authController.confirmMfaEnrollment(
         { mfaToken: 'challenge-token', code: '123456' },
+        signInRequest,
         response,
       )
 
@@ -227,12 +249,13 @@ describe('AuthController', () => {
         tokenId: 'mock-token-id',
         refreshToken: 'old_raw_refresh_token',
       }
-      const result = await authController.refresh(refreshPayload, response)
+      const result = await authController.refresh(refreshPayload, signInRequest, response)
 
       expect(mockAuthService.refreshTokens).toHaveBeenCalledWith(
         mockUser.id,
         'mock-token-id',
         'old_raw_refresh_token',
+        SIGN_IN_CLIENT_INFO,
       )
       // #702: the refresh token lives only in the HttpOnly cookie, never in the body
       expect(result).toEqual({ accessToken: mockTokens.accessToken })
@@ -352,6 +375,47 @@ describe('AuthController', () => {
         ].sort(),
       )
     })
+  })
+
+  describe('sessions (#710)', () => {
+    const signedInUser = { ...mockUser, tokenId: 'current-token-id' }
+
+    it('lists the sessions of the signed-in user, marking the current one', async () => {
+      const activeSessions = [{ id: 'family-1', isCurrent: true }]
+      mockSessionsService.listActiveSessions.mockResolvedValueOnce(activeSessions)
+
+      await expect(authController.listSessions(signedInUser)).resolves.toBe(activeSessions)
+      expect(mockSessionsService.listActiveSessions).toHaveBeenCalledWith(
+        mockUser.id,
+        'current-token-id',
+      )
+    })
+
+    it('revokes one session of the signed-in user only', async () => {
+      await authController.revokeSession(signedInUser, 'family-2')
+
+      expect(mockSessionsService.revokeSession).toHaveBeenCalledWith(mockUser.id, 'family-2')
+    })
+
+    it('revokes every other session and keeps the current one', async () => {
+      await authController.revokeOtherSessions(signedInUser)
+
+      expect(mockSessionsService.revokeOtherSessions).toHaveBeenCalledWith(
+        mockUser.id,
+        'current-token-id',
+      )
+    })
+
+    it.each(['listSessions', 'revokeSession', 'revokeOtherSessions'] as const)(
+      'requires an access token on %s',
+      (routeName) => {
+        const routeGuards = Reflect.getMetadata(
+          GUARDS_METADATA,
+          AuthController.prototype[routeName],
+        ) as unknown[]
+        expect(routeGuards).toEqual([JwtAuthGuard])
+      },
+    )
   })
 })
 
