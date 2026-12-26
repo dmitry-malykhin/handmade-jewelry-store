@@ -105,6 +105,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           defaultTheme="system"
           enableSystem
           storageKey="jewelry-theme"
+          // next-themes injects an inline pre-hydration script; without the nonce
+          // the strict-dynamic CSP blocks it and the saved theme flashes in late.
+          nonce={nonce || undefined}
         >
           {children}
           <Toaster richColors position="top-right" />
