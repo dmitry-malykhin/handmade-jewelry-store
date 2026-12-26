@@ -1,3 +1,5 @@
+import { GUARDS_METADATA } from '@nestjs/common/constants'
+import { TrustedOriginGuard } from './guards/trusted-origin.guard'
 import { Test, TestingModule } from '@nestjs/testing'
 import { Role } from '@prisma/client'
 import { AuthController } from './auth.controller'
@@ -279,7 +281,7 @@ describe('AuthController', () => {
     it('is not behind JwtAuthGuard, so an expired access token cannot block logout', () => {
       const logoutGuards = Reflect.getMetadata('__guards__', AuthController.prototype.logout)
 
-      expect(logoutGuards).toBeUndefined()
+      expect(logoutGuards).toEqual([TrustedOriginGuard])
     })
   })
 
@@ -350,5 +352,23 @@ describe('AuthController', () => {
         ].sort(),
       )
     })
+  })
+})
+
+describe('AuthController — origin check on cookie routes (#711)', () => {
+  const cookieRouteNames = [
+    'login',
+    'verifyMfa',
+    'confirmMfaEnrollment',
+    'refresh',
+    'logout',
+  ] as const
+
+  it.each(cookieRouteNames)('runs TrustedOriginGuard first on %s', (routeName) => {
+    const routeGuards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      AuthController.prototype[routeName],
+    ) as unknown[]
+    expect(routeGuards[0]).toBe(TrustedOriginGuard)
   })
 })
