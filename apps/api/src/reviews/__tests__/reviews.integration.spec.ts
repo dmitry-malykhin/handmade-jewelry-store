@@ -95,7 +95,10 @@ describe('Reviews HTTP integration', () => {
         JwtAuthGuard,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: UsersService, useValue: mockUsersService },
-        { provide: ConfigService, useValue: { getOrThrow: () => VALID_JWT_SECRET } },
+        {
+          provide: ConfigService,
+          useValue: { getOrThrow: () => VALID_JWT_SECRET, get: () => undefined },
+        },
       ],
     }).compile()
 

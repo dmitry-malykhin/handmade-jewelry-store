@@ -22,6 +22,7 @@ import {
   PASSWORD_HASH_COST,
 } from '../common/security/password-hash'
 import { UsersService } from '../users/users.service'
+import { buildJwtKeyRing } from './jwt-key-ring'
 import { computeLoginLockDurationMs, LOGIN_LOCKOUT_NOTIFY_AT_FAILURES } from './login-lockout'
 import {
   MfaService,
@@ -31,8 +32,16 @@ import {
 } from './mfa/mfa.service'
 import type { JwtPayload } from './strategies/jwt.strategy'
 
+interface TokenFamilySession {
+  familyId: string
+  sessionStartedAt: Date
+}
+
 const REFRESH_TOKEN_HASH_ROUNDS = 10
 const REFRESH_TOKEN_EXPIRES_IN_SECONDS = 7 * 24 * 60 * 60
+// #712: rotation would otherwise keep a session alive forever; after this the user
+// signs in again no matter how active they are.
+export const SESSION_ABSOLUTE_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
 // Two tabs refreshing at once both present the same token; the second one within
 // this window gets a sibling token instead of tripping reuse detection.
 const REFRESH_TOKEN_REUSE_GRACE_WINDOW_MS = 20 * 1000
@@ -364,6 +373,13 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token expired')
     }
 
+    if (now.getTime() - storedToken.sessionStartedAt.getTime() > SESSION_ABSOLUTE_LIFETIME_MS) {
+      await this.prismaService.refreshToken.deleteMany({
+        where: { familyId: storedToken.familyId, userId },
+      })
+      throw new UnauthorizedException('Session expired, please log in again')
+    }
+
     const tokenMatches = await bcrypt.compare(incomingRefreshToken, storedToken.tokenHash)
     if (!tokenMatches) {
       // Valid signature but wrong token for this row: only possible with a leaked signing secret.
@@ -391,7 +407,10 @@ export class AuthService {
     const user = await this.usersService.findById(userId)
     if (!user) throw new UnauthorizedException('User not found')
 
-    return this.generateTokens(user, storedToken.familyId)
+    return this.generateTokens(user, {
+      familyId: storedToken.familyId,
+      sessionStartedAt: storedToken.sessionStartedAt,
+    })
   }
 
   async forgotPassword(email: string): Promise<void> {
@@ -503,12 +522,18 @@ export class AuthService {
   async logout(rawRefreshToken: string | undefined): Promise<void> {
     if (!rawRefreshToken) return
 
+    const verificationSecret = buildJwtKeyRing(
+      this.configService,
+      'refresh',
+    ).resolveVerificationSecret(rawRefreshToken)
+    if (!verificationSecret) return
+
     let refreshPayload: JwtPayload
     try {
       // ignoreExpiration: the signature already proves we issued the token, and deleting
       // the rows of an expired session is harmless.
       refreshPayload = await this.jwtService.verifyAsync<JwtPayload>(rawRefreshToken, {
-        secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+        secret: verificationSecret,
         algorithms: ['HS256'],
         ignoreExpiration: true,
       })
@@ -556,10 +581,16 @@ export class AuthService {
 
   private async generateTokens(
     user: User,
-    familyId: string = crypto.randomUUID(),
+    session: TokenFamilySession = { familyId: crypto.randomUUID(), sessionStartedAt: new Date() },
   ): Promise<AuthTokens> {
-    const refreshSecret = this.configService.getOrThrow<string>('JWT_REFRESH_SECRET')
-    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRES_IN_SECONDS * 1000)
+    const refreshSigningKey = buildJwtKeyRing(this.configService, 'refresh').signingKey
+    // Capped at the absolute session end so the last refresh token cannot outlive it.
+    const refreshLifetimeMs = Math.min(
+      REFRESH_TOKEN_EXPIRES_IN_SECONDS * 1000,
+      session.sessionStartedAt.getTime() + SESSION_ABSOLUTE_LIFETIME_MS - Date.now(),
+    )
+    const refreshLifetimeSeconds = Math.max(1, Math.floor(refreshLifetimeMs / 1000))
+    const expiresAt = new Date(Date.now() + refreshLifetimeSeconds * 1000)
 
     // Pre-generate so the same ID lives in both tokens AND in RefreshToken.id
     // — enables O(1) session lookup.
@@ -570,15 +601,23 @@ export class AuthService {
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(basePayload),
       this.jwtService.signAsync(basePayload, {
-        secret: refreshSecret,
-        expiresIn: REFRESH_TOKEN_EXPIRES_IN_SECONDS,
+        secret: refreshSigningKey.secret,
+        keyid: refreshSigningKey.keyId,
+        expiresIn: refreshLifetimeSeconds,
       }),
     ])
 
     const tokenHash = await bcrypt.hash(refreshToken, REFRESH_TOKEN_HASH_ROUNDS)
 
     await this.prismaService.refreshToken.create({
-      data: { id: tokenId, tokenHash, userId: user.id, expiresAt, familyId },
+      data: {
+        id: tokenId,
+        tokenHash,
+        userId: user.id,
+        expiresAt,
+        familyId: session.familyId,
+        sessionStartedAt: session.sessionStartedAt,
+      },
     })
 
     return { accessToken, refreshToken }

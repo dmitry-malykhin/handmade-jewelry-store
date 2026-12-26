@@ -52,6 +52,41 @@ export interface ValidationReport {
   warnings: string[]
 }
 
+// 32 bytes = 256 bits, the HS256 key size (RFC 7518 §3.2); shorter secrets make an
+// offline brute force from one captured token realistic.
+export const MIN_JWT_SECRET_BYTES = 32
+const JWT_SECRET_NAMES = [
+  'JWT_SECRET',
+  'JWT_REFRESH_SECRET',
+  'JWT_SECRET_PREVIOUS',
+  'JWT_REFRESH_SECRET_PREVIOUS',
+] as const
+
+// #712: returns readable problems, never the secret values themselves.
+export function findJwtSecretProblems(env: NodeJS.ProcessEnv): string[] {
+  const problems: string[] = []
+  const configuredSecrets = JWT_SECRET_NAMES.flatMap((name) => {
+    const secretValue = env[name]
+    return isEmpty(secretValue) ? [] : [{ name, secretValue: secretValue as string }]
+  })
+
+  for (const { name, secretValue } of configuredSecrets) {
+    if (Buffer.byteLength(secretValue, 'utf8') < MIN_JWT_SECRET_BYTES) {
+      problems.push(`${name} is shorter than ${MIN_JWT_SECRET_BYTES} bytes`)
+    }
+  }
+
+  // A shared secret would let a refresh token pass as an access token and vice versa.
+  for (const [index, first] of configuredSecrets.entries()) {
+    for (const second of configuredSecrets.slice(index + 1)) {
+      if (first.secretValue === second.secretValue) {
+        problems.push(`${first.name} and ${second.name} must be different`)
+      }
+    }
+  }
+  return problems
+}
+
 export function validateRequiredEnv(env: NodeJS.ProcessEnv): ValidationReport {
   const missing = REQUIRED_IN_PRODUCTION.filter(({ name }) => isEmpty(env[name]))
   const warnings: string[] = []
@@ -84,16 +119,29 @@ export function assertProductionEnv(
 
   for (const warning of warnings) logger.warn(warning)
 
-  if (missing.length === 0) return
+  if (missing.length > 0) {
+    const lines = missing.map(({ name, description }) => `  - ${name} — ${description}`)
+    failStartup(logger, [
+      `Refusing to start: ${missing.length} required environment variable(s) missing in production:`,
+      ...lines,
+      '',
+      'Set them via your deploy platform (Fly.io secrets, Vercel env vars, Kubernetes secrets) and redeploy.',
+    ])
+  }
 
-  const lines = missing.map(({ name, description }) => `  - ${name} — ${description}`)
-  const message = [
-    `Refusing to start: ${missing.length} required environment variable(s) missing in production:`,
-    ...lines,
-    '',
-    'Set them via your deploy platform (Fly.io secrets, Vercel env vars, Kubernetes secrets) and redeploy.',
-  ].join('\n')
+  const jwtSecretProblems = findJwtSecretProblems(env)
+  if (jwtSecretProblems.length > 0) {
+    failStartup(logger, [
+      'Refusing to start: JWT secrets are too weak for production:',
+      ...jwtSecretProblems.map((problem) => `  - ${problem}`),
+      '',
+      'Generate each one with `openssl rand -base64 48` (docs/runbooks/jwt-secret-rotation.md).',
+    ])
+  }
+}
 
+function failStartup(logger: { error: (m: string) => void }, messageLines: string[]): never {
+  const message = messageLines.join('\n')
   logger.error(message)
   throw new Error(message)
 }

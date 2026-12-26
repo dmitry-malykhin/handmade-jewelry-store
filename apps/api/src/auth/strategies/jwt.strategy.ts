@@ -5,6 +5,7 @@ import { Role } from '@prisma/client'
 import { ExtractJwt, Strategy } from 'passport-jwt'
 import { PrismaService } from '../../prisma/prisma.service'
 import { UsersService } from '../../users/users.service'
+import { buildJwtKeyRing, buildPassportSecretProvider } from '../jwt-key-ring'
 
 export interface JwtPayload {
   sub: string
@@ -25,7 +26,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
+      secretOrKeyProvider: buildPassportSecretProvider(buildJwtKeyRing(configService, 'access')),
       // Pin HS256 — blocks alg=none + HS/RS confusion (CVE-2015-9235 class).
       algorithms: ['HS256'],
     })

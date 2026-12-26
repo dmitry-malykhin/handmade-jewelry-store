@@ -68,6 +68,7 @@ const mockStoredRefreshToken = {
   expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
   familyId: MOCK_FAMILY_ID,
   usedAt: null as Date | null,
+  sessionStartedAt: new Date(),
 }
 
 const mockUsersService = {
@@ -654,6 +655,84 @@ describe('AuthService', () => {
   })
 
   describe('refreshTokens', () => {
+    describe('absolute session lifetime (#712)', () => {
+      const DAY_MS = 24 * 60 * 60 * 1000
+
+      it('refuses to refresh a session older than 30 days and revokes the whole family', async () => {
+        mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
+          ...mockStoredRefreshToken,
+          sessionStartedAt: new Date(Date.now() - 31 * DAY_MS),
+        })
+
+        await expect(
+          authService.refreshTokens(mockUser.id, MOCK_TOKEN_ID, 'valid_raw_token'),
+        ).rejects.toThrow('Session expired, please log in again')
+
+        expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
+          where: { familyId: MOCK_FAMILY_ID, userId: mockUser.id },
+        })
+        expect(mockPrismaService.refreshToken.create).not.toHaveBeenCalled()
+      })
+
+      it('carries the original session start into the rotated token', async () => {
+        const sessionStartedAt = new Date(Date.now() - 10 * DAY_MS)
+        mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
+          ...mockStoredRefreshToken,
+          sessionStartedAt,
+        })
+        mockBcryptCompare.mockResolvedValueOnce(true)
+        mockPrismaService.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 })
+        mockUsersService.findById.mockResolvedValueOnce(mockUser)
+
+        await authService.refreshTokens(mockUser.id, MOCK_TOKEN_ID, 'valid_raw_token')
+
+        expect(mockPrismaService.refreshToken.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ familyId: MOCK_FAMILY_ID, sessionStartedAt }),
+        })
+      })
+
+      it('caps the new refresh token so it expires together with the session', async () => {
+        const sessionStartedAt = new Date(Date.now() - 28 * DAY_MS)
+        mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
+          ...mockStoredRefreshToken,
+          sessionStartedAt,
+        })
+        mockBcryptCompare.mockResolvedValueOnce(true)
+        mockPrismaService.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 })
+        mockUsersService.findById.mockResolvedValueOnce(mockUser)
+
+        await authService.refreshTokens(mockUser.id, MOCK_TOKEN_ID, 'valid_raw_token')
+
+        const createdRow = mockPrismaService.refreshToken.create.mock.calls[0]?.[0] as {
+          data: { expiresAt: Date }
+        }
+        const sessionEndsAtMs = sessionStartedAt.getTime() + 30 * DAY_MS
+        expect(Math.abs(createdRow.data.expiresAt.getTime() - sessionEndsAtMs)).toBeLessThan(2000)
+        expect(mockJwtService.signAsync).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({ expiresIn: expect.any(Number) }),
+        )
+        const refreshSignOptions = mockJwtService.signAsync.mock.calls.find(
+          (signCall: unknown[]) => signCall[1] !== undefined,
+        )?.[1] as { expiresIn: number }
+        expect(refreshSignOptions.expiresIn).toBeLessThanOrEqual(2 * 24 * 60 * 60)
+      })
+
+      it('signs the refresh token with a kid so the secret can be rotated (#712)', async () => {
+        mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce(mockStoredRefreshToken)
+        mockBcryptCompare.mockResolvedValueOnce(true)
+        mockPrismaService.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 })
+        mockUsersService.findById.mockResolvedValueOnce(mockUser)
+
+        await authService.refreshTokens(mockUser.id, MOCK_TOKEN_ID, 'valid_raw_token')
+
+        expect(mockJwtService.signAsync).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({ keyid: expect.stringMatching(/^[0-9a-f]{16}$/) }),
+        )
+      })
+    })
+
     it('marks the presented token as used (not deleted) and issues the next token in the same family', async () => {
       mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce(mockStoredRefreshToken)
       mockBcryptCompare.mockResolvedValueOnce(true)
