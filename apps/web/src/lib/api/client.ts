@@ -1,4 +1,12 @@
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
+export const API_ORIGIN_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
+
+// #706: with the same-origin proxy on, the browser calls /api/* on the web origin
+// (app/api/[...apiPath]/route.ts forwards it), so the refresh cookie is first-party.
+// Server-side code has no origin to be relative to and always calls the API directly.
+const isBrowser = typeof window !== 'undefined'
+const isSameOriginProxyEnabled = process.env.NEXT_PUBLIC_API_SAME_ORIGIN_PROXY === 'true'
+
+export const API_BASE_URL = isBrowser && isSameOriginProxyEnabled ? '' : API_ORIGIN_URL
 
 export class ApiError extends Error {
   constructor(

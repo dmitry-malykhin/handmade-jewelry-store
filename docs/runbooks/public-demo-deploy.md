@@ -171,6 +171,9 @@ flyctl launch \
 ```bash
 JWT_SECRET=$(node -e "console.log(require('crypto').randomBytes(64).toString('hex'))")
 JWT_REFRESH_SECRET=$(node -e "console.log(require('crypto').randomBytes(64).toString('hex'))")
+# Тот же секрет потом пойдёт в Vercel (Phase 6.2): прокси /api передаёт с ним IP посетителя.
+PROXY_SHARED_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+echo "PROXY_SHARED_SECRET=$PROXY_SHARED_SECRET  # сохрани для Vercel"
 
 flyctl secrets set \
   --app handmade-jewelry-api \
@@ -180,6 +183,7 @@ flyctl secrets set \
   DATABASE_URL="postgresql://jewelry_app:...@ep-xxx-pooler.us-east-2.aws.neon.tech/jewelry?sslmode=require" \
   JWT_SECRET="$JWT_SECRET" \
   JWT_REFRESH_SECRET="$JWT_REFRESH_SECRET" \
+  PROXY_SHARED_SECRET="$PROXY_SHARED_SECRET" \
   JWT_EXPIRES_IN=15m \
   JWT_REFRESH_EXPIRES_IN=7d \
   STRIPE_SECRET_KEY=sk_test_xxx \
@@ -251,6 +255,9 @@ curl https://handmade-jewelry-api.fly.dev/api/health
 | Имя                                 | Значение                                       | Назначение                                |
 | ----------------------------------- | ---------------------------------------------- | ----------------------------------------- |
 | `NEXT_PUBLIC_API_URL`               | `https://handmade-jewelry-api.fly.dev`         | Куда фронт стучится за данными            |
+| `NEXT_PUBLIC_API_SAME_ORIGIN_PROXY` | `true`                                         | Браузер ходит в API через `/api` на домене Vercel: refresh-cookie first-party (#706) |
+| `API_INTERNAL_URL`                  | `https://handmade-jewelry-api.fly.dev`         | Куда прокси и серверные компоненты шлют запросы |
+| `PROXY_SHARED_SECRET`               | значение из Phase 5.2                          | API доверяет IP посетителя только с этим секретом |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_...` (из Phase 2)                    | Stripe.js на клиенте                      |
 | `DATABASE_URL`                      | тот же pooled URL из Phase 1                   | Серверные компоненты Next.js (если есть)  |
 | `NEXT_PUBLIC_APP_VERSION`           | `1.0.0-demo`                                   | Показывается в футере                     |

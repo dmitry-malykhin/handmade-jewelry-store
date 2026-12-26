@@ -36,6 +36,11 @@ const RECOMMENDED_IN_PRODUCTION: ReadonlyArray<EnvCheck> = [
   { name: 'SENTRY_DSN', description: 'Sentry error-tracking DSN' },
   { name: 'POSTHOG_API_KEY', description: 'PostHog server-side event capture' },
   { name: 'KLAVIYO_PRIVATE_API_KEY', description: 'Klaviyo email-marketing API key' },
+  {
+    name: 'PROXY_SHARED_SECRET',
+    description:
+      "Shared with the web app's /api proxy; without it every proxied request has the proxy's IP (#706)",
+  },
 ]
 
 export interface ValidationReport {

@@ -164,7 +164,11 @@ describe('AuthController', () => {
       await authController.logout(mockUser, response)
 
       expect(mockAuthService.logout).toHaveBeenCalledWith(mockUser.id, mockUser.tokenId)
-      expect(response.clearCookie).toHaveBeenCalledWith('refreshToken', { path: '/api/auth' })
+      // Same attributes as when it was set, otherwise the browser keeps the cookie.
+      expect(response.clearCookie).toHaveBeenCalledWith(
+        'refreshToken',
+        expect.objectContaining({ httpOnly: true, path: '/' }),
+      )
     })
   })
 

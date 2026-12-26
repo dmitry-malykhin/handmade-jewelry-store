@@ -24,6 +24,11 @@ import { VerifyEmailDto } from './dto/verify-email.dto'
 import { JwtAuthGuard } from './guards/jwt-auth.guard'
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard'
 import { LocalAuthGuard } from './guards/local-auth.guard'
+import {
+  getRefreshCookieName,
+  getRefreshCookieOptions,
+  REFRESH_COOKIE_MAX_AGE_MS,
+} from './refresh-cookie'
 import type { JwtRefreshPayload } from './strategies/jwt-refresh.strategy'
 import type { JwtPayload } from './strategies/jwt.strategy'
 
@@ -33,23 +38,15 @@ interface AccessTokenResponse {
   accessToken: string
 }
 
-const REFRESH_COOKIE_NAME = 'refreshToken'
-const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
-
-// HttpOnly + Secure + SameSite=Lax + narrow Path — XSS cannot read this cookie
-// from JS. Lax lets Stripe-return-URL navigation still carry it back.
 function setRefreshCookie(response: Response, refreshToken: string): void {
-  response.cookie(REFRESH_COOKIE_NAME, refreshToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/api/auth',
+  response.cookie(getRefreshCookieName(), refreshToken, {
+    ...getRefreshCookieOptions(),
     maxAge: REFRESH_COOKIE_MAX_AGE_MS,
   })
 }
 
 function clearRefreshCookie(response: Response): void {
-  response.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/auth' })
+  response.clearCookie(getRefreshCookieName(), getRefreshCookieOptions())
 }
 
 @Controller('auth')

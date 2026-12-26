@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport'
 import type { Request } from 'express'
 import { ExtractJwt, Strategy } from 'passport-jwt'
 import { UsersService } from '../../users/users.service'
+import { getRefreshCookieName } from '../refresh-cookie'
 import type { JwtPayload } from './jwt.strategy'
 
 export interface JwtRefreshPayload extends JwtPayload {
@@ -15,7 +16,7 @@ export interface JwtRefreshPayload extends JwtPayload {
 // and accepting it there would let an XSS-stolen token be replayed.
 function extractRefreshToken(request: Request): string | null {
   const cookies = (request as unknown as { cookies?: Record<string, string> }).cookies
-  return cookies?.refreshToken || null
+  return cookies?.[getRefreshCookieName()] || null
 }
 
 @Injectable()
