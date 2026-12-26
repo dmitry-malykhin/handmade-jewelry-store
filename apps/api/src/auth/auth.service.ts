@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
-import type { User } from '@prisma/client'
+import { Role, type User } from '@prisma/client'
 import * as Sentry from '@sentry/nestjs'
 import * as bcrypt from 'bcrypt'
 import * as crypto from 'crypto'
@@ -23,6 +23,12 @@ import {
 } from '../common/security/password-hash'
 import { UsersService } from '../users/users.service'
 import { computeLoginLockDurationMs, LOGIN_LOCKOUT_NOTIFY_AT_FAILURES } from './login-lockout'
+import {
+  MfaService,
+  type MfaChallengePurpose,
+  type MfaEnrollmentStart,
+  type SecondFactorInput,
+} from './mfa/mfa.service'
 import type { JwtPayload } from './strategies/jwt.strategy'
 
 const REFRESH_TOKEN_HASH_ROUNDS = 10
@@ -59,6 +65,10 @@ export interface AuthTokens {
   refreshToken: string
 }
 
+export type LoginOutcome =
+  | { kind: 'tokens'; tokens: AuthTokens }
+  | { kind: 'mfa'; mfaToken: string; isEnrollmentRequired: boolean }
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name)
@@ -69,6 +79,7 @@ export class AuthService {
     private readonly configService: ConfigService,
     private readonly emailService: EmailService,
     private readonly prismaService: PrismaService,
+    private readonly mfaService: MfaService,
   ) {}
 
   async validateUserCredentials(email: string, plainPassword: string): Promise<User | null> {
@@ -96,12 +107,7 @@ export class AuthService {
       return null
     }
 
-    if (user.failedLoginCount > 0 || user.loginLockedUntil !== null) {
-      await this.prismaService.user.update({
-        where: { id: user.id },
-        data: { failedLoginCount: 0, loginLockedUntil: null },
-      })
-    }
+    await this.clearFailedLogins(user)
 
     if (needsPasswordRehash(user.password)) {
       await this.upgradePasswordHash(user.id, plainPassword)
@@ -175,11 +181,76 @@ export class AuthService {
     return { email: newUser.email }
   }
 
-  async login(user: User): Promise<AuthTokens> {
+  // #709: an ADMIN gets a short-lived challenge instead of tokens and must pass TOTP
+  // (or enrol first, if they never have). Everyone else gets tokens straight away.
+  async login(user: User): Promise<LoginOutcome> {
     if (!user.emailVerifiedAt) {
       throw new UnauthorizedException('Email not verified — check your inbox for the link')
     }
+    if (user.role === Role.ADMIN) {
+      const isEnrollmentRequired = user.totpEnabledAt === null
+      const mfaToken = await this.mfaService.issueChallengeToken(
+        user.id,
+        isEnrollmentRequired ? 'enroll' : 'verify',
+      )
+      return { kind: 'mfa', mfaToken, isEnrollmentRequired }
+    }
+    return { kind: 'tokens', tokens: await this.generateTokens(user) }
+  }
+
+  async completeSecondFactorLogin(
+    mfaToken: string,
+    secondFactor: SecondFactorInput,
+  ): Promise<AuthTokens> {
+    const user = await this.findUserForMfaChallenge(mfaToken, 'verify')
+    const isSecondFactorValid = await this.mfaService.verifySecondFactor(user, secondFactor)
+    if (!isSecondFactorValid) {
+      // Wrong codes feed the same per-account lockout as wrong passwords (#708).
+      await this.recordFailedLogin(user)
+      throw new UnauthorizedException('Invalid verification code')
+    }
+    await this.clearFailedLogins(user)
     return this.generateTokens(user)
+  }
+
+  async startMfaEnrollment(mfaToken: string): Promise<MfaEnrollmentStart> {
+    const user = await this.findUserForMfaChallenge(mfaToken, 'enroll')
+    return this.mfaService.startEnrollment(user)
+  }
+
+  async confirmMfaEnrollment(
+    mfaToken: string,
+    code: string,
+  ): Promise<{ tokens: AuthTokens; recoveryCodes: string[] }> {
+    const user = await this.findUserForMfaChallenge(mfaToken, 'enroll')
+    const recoveryCodes = await this.mfaService.confirmEnrollment(user, code)
+    if (recoveryCodes === null) {
+      await this.recordFailedLogin(user)
+      throw new UnauthorizedException('Invalid verification code')
+    }
+    await this.clearFailedLogins(user)
+    return { tokens: await this.generateTokens(user), recoveryCodes }
+  }
+
+  private async findUserForMfaChallenge(
+    mfaToken: string,
+    purpose: MfaChallengePurpose,
+  ): Promise<User> {
+    const userId = await this.mfaService.verifyChallengeToken(mfaToken, purpose)
+    const user = await this.usersService.findById(userId)
+    const isLoginLocked = !!user?.loginLockedUntil && user.loginLockedUntil > new Date()
+    if (!user || user.role !== Role.ADMIN || isLoginLocked) {
+      throw new UnauthorizedException('Sign-in step expired, please sign in again')
+    }
+    return user
+  }
+
+  private async clearFailedLogins(user: User): Promise<void> {
+    if (user.failedLoginCount === 0 && user.loginLockedUntil === null) return
+    await this.prismaService.user.update({
+      where: { id: user.id },
+      data: { failedLoginCount: 0, loginLockedUntil: null },
+    })
   }
 
   async verifyEmail(plainToken: string): Promise<void> {

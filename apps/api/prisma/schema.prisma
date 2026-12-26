@@ -123,6 +123,15 @@ model User {
   // until which further attempts are refused. Cleared on success and on password reset.
   failedLoginCount             Int                  @default(0)
   loginLockedUntil             DateTime?
+  // Admin TOTP second factor (#709). Secrets are AES-256-GCM encrypted (they must be
+  // recoverable to check codes); the pending one lives only between enrolment start and
+  // confirm. totpLastUsedStep blocks replay of an accepted code. Recovery codes are
+  // bcrypt hashes, removed one by one as they are used.
+  totpSecretEncrypted          String?
+  totpPendingSecretEncrypted   String?
+  totpEnabledAt                DateTime?
+  totpLastUsedStep             Int?
+  totpRecoveryCodeHashes       String[]             @default([])
   refreshTokens                RefreshToken[]
   orders                       Order[]
   reviews                      Review[]

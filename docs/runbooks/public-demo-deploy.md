@@ -174,6 +174,8 @@ JWT_REFRESH_SECRET=$(node -e "console.log(require('crypto').randomBytes(64).toSt
 # Тот же секрет потом пойдёт в Vercel (Phase 6.2): прокси /api передаёт с ним IP посетителя.
 PROXY_SHARED_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
 echo "PROXY_SHARED_SECRET=$PROXY_SHARED_SECRET  # сохрани для Vercel"
+# Шифрует TOTP-секреты админов (#709). Без него вход в админку в production не работает.
+TOTP_ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")
 
 flyctl secrets set \
   --app handmade-jewelry-api \
@@ -184,6 +186,7 @@ flyctl secrets set \
   JWT_SECRET="$JWT_SECRET" \
   JWT_REFRESH_SECRET="$JWT_REFRESH_SECRET" \
   PROXY_SHARED_SECRET="$PROXY_SHARED_SECRET" \
+  TOTP_ENCRYPTION_KEY="$TOTP_ENCRYPTION_KEY" \
   JWT_EXPIRES_IN=15m \
   JWT_REFRESH_EXPIRES_IN=7d \
   STRIPE_SECRET_KEY=sk_test_xxx \

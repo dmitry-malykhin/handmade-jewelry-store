@@ -32,10 +32,62 @@ export async function resendVerificationEmail(email: string): Promise<void> {
   })
 }
 
-export async function loginUser(email: string, password: string): Promise<AuthTokens> {
-  return apiClient<AuthTokens>('/api/auth/login', {
+// #709: admins get a short-lived challenge instead of tokens and must pass TOTP first
+// (or enrol an authenticator, if they never have).
+export interface MfaChallenge {
+  mfaRequired: true
+  mfaEnrollmentRequired: boolean
+  mfaToken: string
+}
+
+export type LoginResult = AuthTokens | MfaChallenge
+
+export function isMfaChallenge(loginResult: LoginResult): loginResult is MfaChallenge {
+  return 'mfaRequired' in loginResult && loginResult.mfaRequired === true
+}
+
+export async function loginUser(email: string, password: string): Promise<LoginResult> {
+  return apiClient<LoginResult>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
+  })
+}
+
+export type SecondFactor = { code: string } | { recoveryCode: string }
+
+export async function verifyMfaSecondFactor(
+  mfaToken: string,
+  secondFactor: SecondFactor,
+): Promise<AuthTokens> {
+  return apiClient<AuthTokens>('/api/auth/mfa/verify', {
+    method: 'POST',
+    body: JSON.stringify({ mfaToken, ...secondFactor }),
+  })
+}
+
+export interface MfaEnrollmentStart {
+  otpauthUri: string
+  manualEntryKey: string
+}
+
+export async function startMfaEnrollment(mfaToken: string): Promise<MfaEnrollmentStart> {
+  return apiClient<MfaEnrollmentStart>('/api/auth/mfa/enroll/start', {
+    method: 'POST',
+    body: JSON.stringify({ mfaToken }),
+  })
+}
+
+export interface MfaEnrollmentConfirmation extends AuthTokens {
+  recoveryCodes: string[]
+}
+
+export async function confirmMfaEnrollment(
+  mfaToken: string,
+  code: string,
+): Promise<MfaEnrollmentConfirmation> {
+  return apiClient<MfaEnrollmentConfirmation>('/api/auth/mfa/enroll/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ mfaToken, code }),
   })
 }
 

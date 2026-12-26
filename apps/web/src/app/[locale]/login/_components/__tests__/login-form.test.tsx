@@ -227,3 +227,64 @@ describe('LoginForm — error handling', () => {
     })
   })
 })
+
+describe('LoginForm — admin second factor (#709)', () => {
+  async function submitAdminCredentials() {
+    await userEvent.type(screen.getByLabelText('Email'), 'admin@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'password123')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign In' }))
+  }
+
+  it('shows the verification step instead of signing in when the API asks for a code', async () => {
+    server.use(
+      http.post('http://localhost:4000/api/auth/login', () =>
+        HttpResponse.json({ mfaRequired: true, mfaEnrollmentRequired: false, mfaToken: 'mfa-1' }),
+      ),
+    )
+    const mockSetTokens = await getMockSetTokens()
+    mockSetTokens.mockClear()
+
+    render(<LoginForm />)
+    await submitAdminCredentials()
+
+    expect(await screen.findByLabelText('Verification code')).toBeInTheDocument()
+    expect(mockSetTokens).not.toHaveBeenCalled()
+    expect(mockRouterPush).not.toHaveBeenCalled()
+  })
+
+  it('shows the authenticator setup step for an admin who has not enrolled yet', async () => {
+    server.use(
+      http.post('http://localhost:4000/api/auth/login', () =>
+        HttpResponse.json({ mfaRequired: true, mfaEnrollmentRequired: true, mfaToken: 'mfa-1' }),
+      ),
+    )
+
+    render(<LoginForm />)
+    await submitAdminCredentials()
+
+    expect(
+      await screen.findByRole('button', { name: 'Set up authenticator app' }),
+    ).toBeInTheDocument()
+  })
+
+  it('signs in with the access token once the code is accepted', async () => {
+    server.use(
+      http.post('http://localhost:4000/api/auth/login', () =>
+        HttpResponse.json({ mfaRequired: true, mfaEnrollmentRequired: false, mfaToken: 'mfa-1' }),
+      ),
+      http.post('http://localhost:4000/api/auth/mfa/verify', () =>
+        HttpResponse.json({ accessToken: 'admin-access-token' }),
+      ),
+    )
+    const mockSetTokens = await getMockSetTokens()
+    mockSetTokens.mockClear()
+
+    render(<LoginForm />)
+    await submitAdminCredentials()
+    await userEvent.type(await screen.findByLabelText('Verification code'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Verify' }))
+
+    await waitFor(() => expect(mockSetTokens).toHaveBeenCalledWith('admin-access-token'))
+    expect(mockRouterPush).toHaveBeenCalledWith('/')
+  })
+})
