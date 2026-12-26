@@ -69,6 +69,7 @@ const mockUsersService = {
 
 const mockJwtService = {
   signAsync: jest.fn().mockResolvedValue('mock_jwt_token'),
+  verifyAsync: jest.fn(),
 }
 
 const mockConfigService = {
@@ -525,26 +526,65 @@ describe('AuthService', () => {
   })
 
   describe('logout', () => {
+    const rawRefreshToken = 'raw.refresh.jwt'
+
     it('deletes every token of the current session family, leaving other sessions intact', async () => {
+      mockJwtService.verifyAsync.mockResolvedValueOnce({
+        sub: mockUser.id,
+        tokenId: MOCK_TOKEN_ID,
+      })
       mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
         userId: mockUser.id,
         familyId: MOCK_FAMILY_ID,
       })
 
-      await authService.logout(mockUser.id, MOCK_TOKEN_ID)
+      await authService.logout(rawRefreshToken)
 
+      expect(mockPrismaService.refreshToken.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: MOCK_TOKEN_ID } }),
+      )
       expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
         where: { familyId: MOCK_FAMILY_ID, userId: mockUser.id },
       })
     })
 
+    it('verifies the refresh token with the refresh secret, HS256 only, accepting an expired one', async () => {
+      mockJwtService.verifyAsync.mockResolvedValueOnce({ sub: mockUser.id, tokenId: MOCK_TOKEN_ID })
+      mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce(null)
+
+      await authService.logout(rawRefreshToken)
+
+      expect(mockJwtService.verifyAsync).toHaveBeenCalledWith(rawRefreshToken, {
+        secret: 'test_secret',
+        algorithms: ['HS256'],
+        ignoreExpiration: true,
+      })
+    })
+
+    it('does nothing without a refresh cookie', async () => {
+      await authService.logout(undefined)
+
+      expect(mockJwtService.verifyAsync).not.toHaveBeenCalled()
+      expect(mockPrismaService.refreshToken.deleteMany).not.toHaveBeenCalled()
+    })
+
+    it('does nothing when the refresh token signature is invalid', async () => {
+      mockJwtService.verifyAsync.mockRejectedValueOnce(new Error('invalid signature'))
+
+      await expect(authService.logout(rawRefreshToken)).resolves.toBeUndefined()
+
+      expect(mockPrismaService.refreshToken.findUnique).not.toHaveBeenCalled()
+      expect(mockPrismaService.refreshToken.deleteMany).not.toHaveBeenCalled()
+    })
+
     it('does nothing when the session token is already gone or belongs to another user', async () => {
+      mockJwtService.verifyAsync.mockResolvedValueOnce({ sub: mockUser.id, tokenId: MOCK_TOKEN_ID })
       mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
         userId: 'different-user-id',
         familyId: MOCK_FAMILY_ID,
       })
 
-      await authService.logout(mockUser.id, MOCK_TOKEN_ID)
+      await authService.logout(rawRefreshToken)
 
       expect(mockPrismaService.refreshToken.deleteMany).not.toHaveBeenCalled()
     })

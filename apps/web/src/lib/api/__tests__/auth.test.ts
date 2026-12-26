@@ -85,18 +85,21 @@ describe('auth API', () => {
     expect(receivedBody).toEqual({ token: 'reset-tok', newPassword: 'newpass1234' })
   })
 
-  it('logoutUser sends the refresh token as bearer auth (not the access token)', async () => {
-    let receivedAuth: string | null = null
+  it('logoutUser POSTs /logout without an Authorization header, relying on the refresh cookie', async () => {
+    let receivedAuth: string | null = 'not-called'
+    let receivedMethod: string | null = null
     server.use(
       http.post(`${API_BASE}/api/auth/logout`, ({ request }) => {
         receivedAuth = request.headers.get('authorization')
+        receivedMethod = request.method
         return new HttpResponse(null, { status: 204 })
       }),
     )
 
-    await logoutUser('refresh-xyz')
+    await logoutUser()
 
-    expect(receivedAuth).toBe('Bearer refresh-xyz')
+    expect(receivedMethod).toBe('POST')
+    expect(receivedAuth).toBeNull()
   })
 
   it('changePassword PATCHes /change-password with both passwords', async () => {

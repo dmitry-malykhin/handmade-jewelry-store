@@ -20,15 +20,12 @@ export function AccountIconButton() {
   const locale = useLocale()
   const router = useRouter()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
-  const accessToken = useAuthStore((state) => state.accessToken)
   const clearTokens = useAuthStore((state) => state.clearTokens)
 
   async function handleSignOut() {
-    if (accessToken) {
-      // Best-effort — backend clears the HttpOnly refresh cookie + deletes the
-      // RefreshToken row. Local clear runs regardless so UX is never stuck.
-      logoutUser(accessToken).catch(() => undefined)
-    }
+    // Best-effort: the backend revokes the session and clears the HttpOnly refresh
+    // cookie. Local clear runs regardless so the UX is never stuck.
+    logoutUser().catch(() => undefined)
     clearTokens()
     router.push(`/${locale}`)
   }

@@ -6,12 +6,13 @@ import {
   HttpStatus,
   Patch,
   Post,
+  Req,
   Res,
   UseGuards,
 } from '@nestjs/common'
 import { Throttle } from '@nestjs/throttler'
 import type { User } from '@prisma/client'
-import type { Response } from 'express'
+import type { Request, Response } from 'express'
 import { CurrentUser } from '../common/decorators/current-user.decorator'
 import { AuthService } from './auth.service'
 import { ChangePasswordDto } from './dto/change-password.dto'
@@ -30,7 +31,6 @@ import {
   REFRESH_COOKIE_MAX_AGE_MS,
 } from './refresh-cookie'
 import type { JwtRefreshPayload } from './strategies/jwt-refresh.strategy'
-import type { JwtPayload } from './strategies/jwt.strategy'
 
 // The refresh token travels only in the HttpOnly cookie (#702): echoing it in
 // the JSON body would hand it to any XSS payload that reads the response.
@@ -111,13 +111,18 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(JwtAuthGuard)
+  // No JwtAuthGuard (#704): the access token may already be expired, and the refresh
+  // cookie identifies the session on its own.
   async logout(
-    @CurrentUser() user: User & Pick<JwtPayload, 'tokenId'>,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    await this.authService.logout(user.id, user.tokenId)
-    clearRefreshCookie(response)
+    const cookies = request.cookies as Record<string, string> | undefined
+    try {
+      await this.authService.logout(cookies?.[getRefreshCookieName()])
+    } finally {
+      clearRefreshCookie(response)
+    }
   }
 
   @Post('forgot-password')

@@ -53,11 +53,10 @@ export async function resetPassword(token: string, newPassword: string): Promise
   })
 }
 
-export async function logoutUser(accessToken: string): Promise<void> {
-  await apiClient<void>('/api/auth/logout', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}` },
-  })
+// #704: the API identifies the session by the HttpOnly refresh cookie alone, so logout
+// still works after the in-memory access token has expired or been lost on reload.
+export async function logoutUser(): Promise<void> {
+  await apiClient<void>('/api/auth/logout', { method: 'POST' })
 }
 
 // POST /auth/refresh: exchange the HttpOnly refresh cookie for a fresh access

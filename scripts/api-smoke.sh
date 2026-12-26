@@ -64,8 +64,8 @@ ACCESS_TOKEN="$(json_field accessToken)"
 echo "6. authenticated request"
 request 200 "$API_URL/api/auth/me" -H "Authorization: Bearer $ACCESS_TOKEN"
 
-echo "7. logout revokes the session"
-request 204 -X POST "$API_URL/api/auth/logout" -H "Authorization: Bearer $ACCESS_TOKEN"
+echo "7. logout revokes the session with the refresh cookie alone (#704)"
+request 204 -X POST "$API_URL/api/auth/logout"
 request 401 -X POST "$API_URL/api/auth/refresh"
 
 echo "8. CSP violation report is accepted"
