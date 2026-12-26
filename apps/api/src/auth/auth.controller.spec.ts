@@ -22,6 +22,8 @@ const mockUser = {
   emailVerificationTokenLookup: null,
   passwordResetTokenAt: null,
   loyaltyBalance: 0,
+  failedLoginCount: 0,
+  loginLockedUntil: null,
   name: null,
   phone: null,
   createdAt: new Date(),
@@ -241,6 +243,28 @@ describe('AuthController', () => {
       expect(result).not.toHaveProperty('passwordResetToken')
       expect(result).not.toHaveProperty('passwordResetTokenAt')
       expect(result).not.toHaveProperty('password')
+    })
+
+    it('returns only allow-listed fields, so token digests and lockout state never leak', () => {
+      const result = authController.me({
+        ...mockUser,
+        emailVerificationTokenLookup: 'sha256-digest',
+        failedLoginCount: 7,
+        loginLockedUntil: new Date(),
+      })
+
+      expect(Object.keys(result).sort()).toEqual(
+        [
+          'createdAt',
+          'email',
+          'emailVerifiedAt',
+          'id',
+          'loyaltyBalance',
+          'name',
+          'phone',
+          'role',
+        ].sort(),
+      )
     })
   })
 })

@@ -156,13 +156,18 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
+  // Allow-list, not a deny-list: every new User column (token hashes, lookup digests,
+  // lockout state from #708) would otherwise reach the browser by default.
   me(@CurrentUser() user: User) {
-    const {
-      password: _p,
-      passwordResetToken: _prt,
-      passwordResetTokenAt: _prtAt,
-      ...safeUser
-    } = user
-    return safeUser
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.name,
+      phone: user.phone,
+      emailVerifiedAt: user.emailVerifiedAt,
+      loyaltyBalance: user.loyaltyBalance,
+      createdAt: user.createdAt,
+    }
   }
 }

@@ -22,6 +22,10 @@ import {
   type PasswordResetEmailData,
 } from './templates/password-reset.template'
 import {
+  buildAccountLockedEmail,
+  type AccountLockedEmailData,
+} from './templates/account-locked.template'
+import {
   buildEmailVerificationEmail,
   type EmailVerificationData,
 } from './templates/email-verification.template'
@@ -92,6 +96,11 @@ export class EmailService {
 
   async sendPasswordReset(data: PasswordResetEmailData): Promise<void> {
     const { subject, html } = buildPasswordResetEmail(data)
+    await this.send({ to: data.recipientEmail, subject, html })
+  }
+
+  async sendAccountLockedNotice(data: AccountLockedEmailData): Promise<void> {
+    const { subject, html } = buildAccountLockedEmail(data)
     await this.send({ to: data.recipientEmail, subject, html })
   }
 

@@ -145,6 +145,25 @@ describe('EmailService', () => {
     })
   })
 
+  describe('sendAccountLockedNotice()', () => {
+    it('emails the account owner with a link to reset the password', async () => {
+      mockResendEmailsSend.mockResolvedValueOnce({ error: null })
+
+      await emailService.sendAccountLockedNotice({
+        recipientEmail: 'owner@example.com',
+        frontendUrl: 'https://shop.example.com',
+      })
+
+      expect(mockResendEmailsSend).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'owner@example.com',
+          subject: expect.stringContaining('Unusual sign-in activity'),
+          html: expect.stringContaining('https://shop.example.com/en/forgot-password'),
+        }),
+      )
+    })
+  })
+
   describe('sendContactMessage()', () => {
     it('routes the message to STORE_OWNER_EMAIL from ConfigService.getOrThrow', async () => {
       mockResendEmailsSend.mockResolvedValueOnce({ error: null })

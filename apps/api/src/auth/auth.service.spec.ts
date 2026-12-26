@@ -46,6 +46,8 @@ const mockUser = {
   emailVerificationTokenLookup: null,
   passwordResetTokenAt: null,
   loyaltyBalance: 0,
+  failedLoginCount: 0,
+  loginLockedUntil: null,
   name: null,
   phone: null,
   createdAt: new Date(),
@@ -87,6 +89,7 @@ const mockEmailService = {
   sendWelcome: jest.fn().mockResolvedValue(undefined),
   sendPasswordReset: jest.fn().mockResolvedValue(undefined),
   sendEmailVerification: jest.fn().mockResolvedValue(undefined),
+  sendAccountLockedNotice: jest.fn().mockResolvedValue(undefined),
 }
 
 const mockPrismaService = {
@@ -179,6 +182,104 @@ describe('AuthService', () => {
       await expect(
         authService.validateUserCredentials('test@example.com', 'password123'),
       ).resolves.toEqual(mockUser)
+    })
+
+    describe('per-account lockout (#708)', () => {
+      const flushFailedLoginRecording = () => new Promise((resolve) => setImmediate(resolve))
+
+      it('counts a wrong password without delaying the response on a DB write', async () => {
+        mockUsersService.findByEmail.mockResolvedValueOnce(mockUser)
+        mockUsersService.verifyPassword.mockResolvedValueOnce(false)
+        mockPrismaService.user.update.mockResolvedValueOnce({ failedLoginCount: 1 })
+
+        const result = await authService.validateUserCredentials('test@example.com', 'wrong')
+        await flushFailedLoginRecording()
+
+        expect(result).toBeNull()
+        expect(mockPrismaService.user.update).toHaveBeenCalledTimes(1)
+        expect(mockPrismaService.user.update).toHaveBeenCalledWith({
+          where: { id: mockUser.id },
+          data: { failedLoginCount: { increment: 1 } },
+          select: { failedLoginCount: true },
+        })
+      })
+
+      it('locks the account for one minute on the 5th consecutive failure', async () => {
+        mockUsersService.findByEmail.mockResolvedValueOnce({ ...mockUser, failedLoginCount: 4 })
+        mockUsersService.verifyPassword.mockResolvedValueOnce(false)
+        mockPrismaService.user.update.mockResolvedValueOnce({ failedLoginCount: 5 })
+        const beforeAttemptMs = Date.now()
+
+        await authService.validateUserCredentials('test@example.com', 'wrong')
+        await flushFailedLoginRecording()
+
+        const lockUpdate = mockPrismaService.user.update.mock.calls[1][0]
+        const lockedUntilMs = lockUpdate.data.loginLockedUntil.getTime()
+        expect(lockedUntilMs - beforeAttemptMs).toBeGreaterThanOrEqual(60_000)
+        expect(lockedUntilMs - beforeAttemptMs).toBeLessThan(61_000)
+        expect(mockEmailService.sendAccountLockedNotice).not.toHaveBeenCalled()
+      })
+
+      it('emails the owner once, on the 10th consecutive failure', async () => {
+        mockUsersService.findByEmail.mockResolvedValueOnce({ ...mockUser, failedLoginCount: 9 })
+        mockUsersService.verifyPassword.mockResolvedValueOnce(false)
+        mockPrismaService.user.update.mockResolvedValueOnce({ failedLoginCount: 10 })
+
+        await authService.validateUserCredentials('test@example.com', 'wrong')
+        await flushFailedLoginRecording()
+
+        expect(mockEmailService.sendAccountLockedNotice).toHaveBeenCalledWith(
+          expect.objectContaining({ recipientEmail: mockUser.email }),
+        )
+      })
+
+      it('refuses the correct password while locked, with the same null as a wrong one', async () => {
+        const lockedUser = {
+          ...mockUser,
+          failedLoginCount: 5,
+          loginLockedUntil: new Date(Date.now() + 60_000),
+        }
+        mockUsersService.findByEmail.mockResolvedValueOnce(lockedUser)
+        mockUsersService.verifyPassword.mockResolvedValueOnce(true)
+
+        const result = await authService.validateUserCredentials('test@example.com', 'password123')
+        await flushFailedLoginRecording()
+
+        expect(result).toBeNull()
+        // Password still compared, so a locked account is not faster to answer
+        expect(mockUsersService.verifyPassword).toHaveBeenCalled()
+        // Attempts during a lock do not extend it
+        expect(mockPrismaService.user.update).not.toHaveBeenCalled()
+      })
+
+      it('lets the user in after the lock expires and resets the counter', async () => {
+        const userWithExpiredLock = {
+          ...mockUser,
+          failedLoginCount: 5,
+          loginLockedUntil: new Date(Date.now() - 1000),
+        }
+        mockUsersService.findByEmail.mockResolvedValueOnce(userWithExpiredLock)
+        mockUsersService.verifyPassword.mockResolvedValueOnce(true)
+
+        const result = await authService.validateUserCredentials('test@example.com', 'password123')
+
+        expect(result).toEqual(userWithExpiredLock)
+        expect(mockPrismaService.user.update).toHaveBeenCalledWith({
+          where: { id: mockUser.id },
+          data: { failedLoginCount: 0, loginLockedUntil: null },
+        })
+      })
+
+      it('still answers null when recording the failure fails', async () => {
+        mockUsersService.findByEmail.mockResolvedValueOnce(mockUser)
+        mockUsersService.verifyPassword.mockResolvedValueOnce(false)
+        mockPrismaService.user.update.mockRejectedValueOnce(new Error('database unavailable'))
+
+        await expect(
+          authService.validateUserCredentials('test@example.com', 'wrong'),
+        ).resolves.toBeNull()
+        await flushFailedLoginRecording()
+      })
     })
 
     it('returns null when user is not found', async () => {
@@ -678,7 +779,11 @@ describe('AuthService', () => {
       expect(mockPrismaService.user.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: mockUser.id },
-          data: expect.objectContaining({ passwordResetToken: null }),
+          data: expect.objectContaining({
+            passwordResetToken: null,
+            failedLoginCount: 0,
+            loginLockedUntil: null,
+          }),
         }),
       )
       expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
