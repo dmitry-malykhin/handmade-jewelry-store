@@ -26,3 +26,28 @@ with it gets no CI, and its merge does not trigger CI on `main` or deploys.
 
 Order matters: required checks first, then `allow_auto_merge`. With auto-merge on and no required
 checks a PR merges the moment it is opened.
+
+Applied 2026-12-26 via API (ruleset `protect-main`, id 14128683):
+
+- Required status checks (GitHub Actions): `Lint & Format`, `Production Build (web)`,
+  `Unit & Component Tests (web)`, `Unit Tests (api)`, `E2E Tests (Playwright)`.
+  E2E is skipped on PRs without frontend changes; a skipped job counts as passing.
+- Not strict (branch need not be up to date with `main`): GitHub does not update branches for
+  auto-merge, so strict mode would stall every PR opened before the previous merge.
+- Merge method: squash only. Repo: `allow_auto_merge=true`, `delete_branch_on_merge=true`.
+
+Re-apply or change:
+
+```bash
+gh api repos/dmitry-malykhin/handmade-jewelry-store/rulesets/14128683 > ruleset.json   # edit
+gh api -X PUT repos/dmitry-malykhin/handmade-jewelry-store/rulesets/14128683 --input ruleset.json
+gh api -X PATCH repos/dmitry-malykhin/handmade-jewelry-store -F allow_auto_merge=true
+```
+
+Job names are the check names: renaming a job in `ci.yml` without updating the ruleset blocks
+every PR (the renamed check never reports).
+
+## Board
+
+Project #5 built-in workflows "Pull request merged" and "Item closed" move cards to Done.
+`Closes #N` in the PR body closes the issue on merge; if it did not, close it by hand.
