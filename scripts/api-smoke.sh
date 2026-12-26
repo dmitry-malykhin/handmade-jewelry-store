@@ -67,6 +67,8 @@ request 200 "$API_URL/api/auth/me" -H "Authorization: Bearer $ACCESS_TOKEN"
 echo "7. logout revokes the session with the refresh cookie alone (#704)"
 request 204 -X POST "$API_URL/api/auth/logout"
 request 401 -X POST "$API_URL/api/auth/refresh"
+# #705: the access token is still unexpired, but its session is gone
+request 401 "$API_URL/api/auth/me" -H "Authorization: Bearer $ACCESS_TOKEN"
 
 echo "8. CSP violation report is accepted"
 request 204 -X POST "$API_URL/api/csp-report" -H 'Content-Type: application/csp-report' \
