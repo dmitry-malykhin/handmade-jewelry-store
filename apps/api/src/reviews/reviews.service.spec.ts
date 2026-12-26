@@ -1,3 +1,5 @@
+import { CatalogCacheService } from '../cache/catalog-cache.service'
+import { createPassThroughCatalogCacheProvider } from '../cache/testing/pass-through-catalog-cache'
 import {
   BadRequestException,
   ConflictException,
@@ -44,15 +46,21 @@ beforeEach(async () => {
 
 describe('ReviewsService', () => {
   let reviewsService: ReviewsService
+  let catalogCacheService: { invalidateCatalog: jest.Mock }
 
   beforeEach(async () => {
     jest.clearAllMocks()
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [ReviewsService, { provide: PrismaService, useValue: mockPrismaService }],
+      providers: [
+        createPassThroughCatalogCacheProvider(),
+        ReviewsService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
     }).compile()
 
     reviewsService = module.get<ReviewsService>(ReviewsService)
+    catalogCacheService = module.get(CatalogCacheService)
   })
 
   describe('createReview', () => {
@@ -304,6 +312,7 @@ describe('ReviewsService', () => {
         where: { id: 'prod-1' },
         data: { avgRating: 4.5, reviewCount: 2 },
       })
+      expect(catalogCacheService.invalidateCatalog).toHaveBeenCalledTimes(1)
     })
 
     it('resets avgRating to 0 when no APPROVED reviews remain', async () => {

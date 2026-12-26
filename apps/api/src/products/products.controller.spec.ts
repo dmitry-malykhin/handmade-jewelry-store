@@ -1,3 +1,5 @@
+import { CatalogCacheService } from '../cache/catalog-cache.service'
+import { createPassThroughCatalogCacheProvider } from '../cache/testing/pass-through-catalog-cache'
 import { Test, TestingModule } from '@nestjs/testing'
 import { CreateProductDto } from './dto/create-product.dto'
 import { ProductQueryDto } from './dto/product-query.dto'
@@ -27,14 +29,19 @@ beforeEach(async () => {
 
 describe('ProductsController', () => {
   let productsController: ProductsController
+  let catalogCacheService: { getOrLoad: jest.Mock }
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ProductsController],
-      providers: [{ provide: ProductsService, useValue: mockProductsService }],
+      providers: [
+        createPassThroughCatalogCacheProvider(),
+        { provide: ProductsService, useValue: mockProductsService },
+      ],
     }).compile()
 
     productsController = module.get<ProductsController>(ProductsController)
+    catalogCacheService = module.get(CatalogCacheService)
   })
 
   afterEach(() => {
@@ -66,6 +73,18 @@ describe('ProductsController', () => {
 
       expect(mockProductsService.findOneBySlug).toHaveBeenCalledWith('silver-ring')
       expect(result).toEqual(mockProduct)
+    })
+
+    it('reads the product through the catalog cache keyed by slug (#83)', async () => {
+      mockProductsService.findOneBySlug.mockResolvedValue({ id: 'prod-1', slug: 'silver-ring' })
+
+      await productsController.findOne('silver-ring')
+
+      expect(catalogCacheService.getOrLoad).toHaveBeenCalledWith(
+        'product',
+        'silver-ring',
+        expect.any(Function),
+      )
     })
   })
 

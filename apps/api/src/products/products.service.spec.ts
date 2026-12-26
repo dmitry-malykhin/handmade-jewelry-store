@@ -1,3 +1,5 @@
+import { CatalogCacheService } from '../cache/catalog-cache.service'
+import { createPassThroughCatalogCacheProvider } from '../cache/testing/pass-through-catalog-cache'
 import { NotFoundException } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing'
 import { ProductStatus } from '@prisma/client'
@@ -71,12 +73,14 @@ beforeEach(async () => {
 
 describe('ProductsService', () => {
   let productsService: ProductsService
+  let catalogCacheService: { invalidateCatalog: jest.Mock }
 
   beforeEach(async () => {
     mockBackInStockService.notifyForProduct.mockReset()
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        createPassThroughCatalogCacheProvider(),
         ProductsService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: BackInStockService, useValue: mockBackInStockService },
@@ -84,6 +88,7 @@ describe('ProductsService', () => {
     }).compile()
 
     productsService = module.get<ProductsService>(ProductsService)
+    catalogCacheService = module.get(CatalogCacheService)
   })
 
   afterEach(() => {
@@ -244,6 +249,7 @@ describe('ProductsService', () => {
           include: { category: { select: { name: true, slug: true } } },
         }),
       )
+      expect(catalogCacheService.invalidateCatalog).toHaveBeenCalledTimes(1)
     })
   })
 

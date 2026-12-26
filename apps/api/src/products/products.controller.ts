@@ -18,15 +18,21 @@ import { Roles } from '../common/decorators/roles.decorator'
 import { CreateProductDto } from './dto/create-product.dto'
 import { ProductQueryDto } from './dto/product-query.dto'
 import { UpdateProductDto } from './dto/update-product.dto'
+import { CatalogCacheService } from '../cache/catalog-cache.service'
 import { ProductsService } from './products.service'
 
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly catalogCacheService: CatalogCacheService,
+  ) {}
 
   @Get()
   findAll(@Query() productQueryDto: ProductQueryDto) {
-    return this.productsService.findAll(productQueryDto)
+    return this.catalogCacheService.getOrLoad('products-list', productQueryDto, () =>
+      this.productsService.findAll(productQueryDto),
+    )
   }
 
   // Placed before :slug so the literal 'search' segment doesn't get captured
@@ -38,7 +44,9 @@ export class ProductsController {
 
   @Get(':slug')
   findOne(@Param('slug') productSlug: string) {
-    return this.productsService.findOneBySlug(productSlug)
+    return this.catalogCacheService.getOrLoad('product', productSlug, () =>
+      this.productsService.findOneBySlug(productSlug),
+    )
   }
 
   @Post()

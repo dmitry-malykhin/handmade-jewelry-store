@@ -1,3 +1,4 @@
+import { createPassThroughCatalogCacheProvider } from '../../cache/testing/pass-through-catalog-cache'
 /**
  * HTTP-level integration test for the Reviews module.
  *
@@ -90,6 +91,7 @@ describe('Reviews HTTP integration', () => {
       ],
       controllers: [ReviewsController],
       providers: [
+        createPassThroughCatalogCacheProvider(),
         ReviewsService,
         JwtStrategy,
         JwtAuthGuard,

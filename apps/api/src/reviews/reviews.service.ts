@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common'
 import { OrderStatus, Prisma, ReviewStatus } from '@prisma/client'
 import { paginate } from '../common/pagination/paginate'
+import { CatalogCacheService } from '../cache/catalog-cache.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { AdminReviewsQueryDto } from './dto/admin-reviews-query.dto'
 import { CreateReviewDto } from './dto/create-review.dto'
@@ -18,7 +19,10 @@ const REVIEWABLE_STATUSES: OrderStatus[] = [OrderStatus.DELIVERED]
 
 @Injectable()
 export class ReviewsService {
-  constructor(private readonly prismaService: PrismaService) {}
+  constructor(
+    private readonly prismaService: PrismaService,
+    private readonly catalogCacheService: CatalogCacheService,
+  ) {}
 
   async createReview(userId: string, dto: CreateReviewDto) {
     const product = await this.prismaService.product.findUnique({
@@ -68,6 +72,8 @@ export class ReviewsService {
 
         return created
       })
+      // After the commit: avgRating and reviewCount are part of cached product responses.
+      await this.catalogCacheService.invalidateCatalog()
 
       return review
     } catch (error) {
@@ -241,7 +247,7 @@ export class ReviewsService {
       throw new NotFoundException(`Review with id "${reviewId}" not found`)
     }
 
-    return this.prismaService.$transaction(async (tx) => {
+    const updatedReview = await this.prismaService.$transaction(async (tx) => {
       const updated = await tx.review.update({
         where: { id: reviewId },
         data: { status: dto.status },
@@ -263,6 +269,8 @@ export class ReviewsService {
 
       return updated
     })
+    await this.catalogCacheService.invalidateCatalog()
+    return updatedReview
   }
 
   async setSellerReply(reviewId: string, dto: SellerReplyDto) {

@@ -77,3 +77,9 @@ variable "log_retention_days" {
   type        = number
   default     = 30
 }
+
+variable "redis_url_secret_arn" {
+  description = "Secrets Manager ARN with REDIS_URL; empty when Redis is disabled"
+  type        = string
+  default     = ""
+}

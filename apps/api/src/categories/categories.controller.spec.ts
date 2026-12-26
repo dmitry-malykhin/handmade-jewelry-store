@@ -1,3 +1,4 @@
+import { createPassThroughCatalogCacheProvider } from '../cache/testing/pass-through-catalog-cache'
 import { Test, TestingModule } from '@nestjs/testing'
 import { CategoriesController } from './categories.controller'
 import { CategoriesService } from './categories.service'
@@ -29,7 +30,10 @@ describe('CategoriesController', () => {
   beforeEach(async () => {
     const testingModule: TestingModule = await Test.createTestingModule({
       controllers: [CategoriesController],
-      providers: [{ provide: CategoriesService, useValue: mockCategoriesService }],
+      providers: [
+        createPassThroughCatalogCacheProvider(),
+        { provide: CategoriesService, useValue: mockCategoriesService },
+      ],
     }).compile()
 
     categoriesController = testingModule.get<CategoriesController>(CategoriesController)

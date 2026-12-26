@@ -84,7 +84,14 @@ request 401 -X POST "$API_URL/api/auth/refresh"
 # #705: the access token is still unexpired, but its session is gone
 request 401 "$API_URL/api/auth/me" -H "Authorization: Bearer $ACCESS_TOKEN"
 
-echo "9. CSP violation report is accepted"
+echo "9. catalog list answers the same twice (served from cache when REDIS_URL is set, #83)"
+request 200 "$API_URL/api/products?limit=5"
+cp "$WORK_DIR/body" "$WORK_DIR/products-first"
+request 200 "$API_URL/api/products?limit=5"
+cmp -s "$WORK_DIR/body" "$WORK_DIR/products-first" || fail "second catalog response differs from the first"
+request 200 "$API_URL/api/categories"
+
+echo "10. CSP violation report is accepted"
 request 204 -X POST "$API_URL/api/csp-report" -H 'Content-Type: application/csp-report' \
   -d '{"csp-report":{"violated-directive":"script-src","effective-directive":"script-src","blocked-uri":"inline","document-uri":"https://example.com/"}}'
 

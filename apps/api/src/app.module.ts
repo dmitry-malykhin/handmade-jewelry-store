@@ -2,7 +2,12 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { APP_GUARD } from '@nestjs/core'
 import { ScheduleModule } from '@nestjs/schedule'
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis'
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
+import type { Redis } from 'ioredis'
+import { CacheModule } from './cache/cache.module'
+import { FailOpenThrottlerStorage } from './cache/fail-open-throttler-storage'
+import { REDIS_CLIENT } from './cache/redis-client'
 import { SentryModule } from '@sentry/nestjs/setup'
 import { AddressesModule } from './addresses/addresses.module'
 import { AdminModule } from './admin/admin.module'
@@ -36,14 +41,23 @@ import { WishlistModule } from './wishlist/wishlist.module'
     // Загружает apps/api/.env в process.env автоматически при старте
     // isGlobal: true — не нужно импортировать ConfigModule в каждом модуле
     ConfigModule.forRoot({ isGlobal: true }),
+    CacheModule,
     // Per-endpoint daily windows catch slow-drip that stays under the per-minute cap.
-    ThrottlerModule.forRoot({
-      throttlers: [
-        { name: 'default', ttl: 60_000, limit: 60 },
-        { name: 'contactDaily', ttl: 86_400_000, limit: 20 },
-        { name: 'newsletterDaily', ttl: 86_400_000, limit: 20 },
-        { name: 'discountsDaily', ttl: 86_400_000, limit: 20 },
-      ],
+    ThrottlerModule.forRootAsync({
+      inject: [REDIS_CLIENT],
+      useFactory: (redisClient: Redis | null) => ({
+        // #83: with several API instances an in-memory counter lets each one allow the
+        // full limit; Redis makes every instance count against the same window.
+        ...(redisClient
+          ? { storage: new FailOpenThrottlerStorage(new ThrottlerStorageRedisService(redisClient)) }
+          : {}),
+        throttlers: [
+          { name: 'default', ttl: 60_000, limit: 60 },
+          { name: 'contactDaily', ttl: 86_400_000, limit: 20 },
+          { name: 'newsletterDaily', ttl: 86_400_000, limit: 20 },
+          { name: 'discountsDaily', ttl: 86_400_000, limit: 20 },
+        ],
+      }),
     }),
     // LoggerModule is @Global() — provides WinstonModule logger to all modules
     LoggerModule,

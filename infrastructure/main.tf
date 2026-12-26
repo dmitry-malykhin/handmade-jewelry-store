@@ -64,6 +64,20 @@ module "compute" {
   domain_name                     = var.domain_name
   acm_certificate_arn             = try(module.dns[0].api_certificate_arn, "")
   db_credentials_secret_arn       = module.database.db_credentials_secret_arn
+  redis_url_secret_arn            = try(module.cache[0].redis_url_secret_arn, "")
+}
+
+# Off by default: ~$12/month that only pays off once the API runs on more than one
+# task. Without it the API rate-limits in memory and serves the catalog uncached.
+module "cache" {
+  count  = var.enable_redis ? 1 : 0
+  source = "./modules/cache"
+
+  project_name          = var.project_name
+  vpc_id                = module.networking.vpc_id
+  private_subnet_ids    = module.networking.private_subnet_ids
+  ecs_security_group_id = module.networking.ecs_security_group_id
+  node_type             = var.redis_node_type
 }
 
 module "cdn" {

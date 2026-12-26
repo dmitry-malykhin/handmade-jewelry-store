@@ -18,6 +18,19 @@ services:
       timeout: 5s
       retries: 5
 
+  # Optional (#83): set REDIS_URL=redis://localhost:6379 in apps/api/.env to use it.
+  redis:
+    image: redis:7-alpine
+    container_name: jewelry_redis
+    restart: unless-stopped
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   postgres_data:
     driver: local

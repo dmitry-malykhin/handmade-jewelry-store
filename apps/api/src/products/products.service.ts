@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { ProductStatus, StockType } from '@prisma/client'
 import { buildCsvDocument } from '../common/csv/csv-formatter'
 import { paginate } from '../common/pagination/paginate'
+import { CatalogCacheService } from '../cache/catalog-cache.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { BackInStockService } from '../wishlist/back-in-stock.service'
 import { BulkProductAction, BulkProductsActionDto } from './dto/bulk-products-action.dto'
@@ -28,6 +29,7 @@ export class ProductsService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly backInStockService: BackInStockService,
+    private readonly catalogCacheService: CatalogCacheService,
   ) {}
 
   async findAll(productQueryDto: ProductQueryDto) {
@@ -110,10 +112,12 @@ export class ProductsService {
   }
 
   async create(createProductDto: CreateProductDto) {
-    return this.prismaService.product.create({
+    const createdProduct = await this.prismaService.product.create({
       data: createProductDto,
       include: { category: { select: { name: true, slug: true } } },
     })
+    await this.catalogCacheService.invalidateCatalog()
+    return createdProduct
   }
 
   async update(productSlug: string, updateProductDto: UpdateProductDto) {
@@ -124,6 +128,7 @@ export class ProductsService {
       data: updateProductDto,
       include: { category: { select: { name: true, slug: true } } },
     })
+    await this.catalogCacheService.invalidateCatalog()
 
     // Fan-out only on 0 → >0; fire-and-forget so the admin response stays fast.
     if (previous.stock === 0 && updated.stock > 0) {
@@ -148,6 +153,7 @@ export class ProductsService {
     }
 
     await this.prismaService.product.delete({ where: { slug: productSlug } })
+    await this.catalogCacheService.invalidateCatalog()
   }
 
   async exportToCsv(): Promise<string> {
@@ -228,6 +234,7 @@ export class ProductsService {
         })
       }
       const result = await this.prismaService.product.deleteMany({ where: { id: { in: ids } } })
+      await this.catalogCacheService.invalidateCatalog()
       return { affectedCount: result.count }
     }
 
@@ -237,6 +244,7 @@ export class ProductsService {
       where: { id: { in: ids } },
       data: { status: nextStatus },
     })
+    await this.catalogCacheService.invalidateCatalog()
     return { affectedCount: result.count }
   }
 
@@ -249,11 +257,13 @@ export class ProductsService {
       throw new NotFoundException(`Product with id "${productId}" not found`)
     }
 
-    return this.prismaService.product.update({
+    const updatedProduct = await this.prismaService.product.update({
       where: { id: productId },
       data: { status: newStatus },
       select: { id: true, slug: true, title: true, status: true },
     })
+    await this.catalogCacheService.invalidateCatalog()
+    return updatedProduct
   }
 
   // `isLowStock` only flags IN_STOCK rows — MADE_TO_ORDER and ONE_OF_A_KIND
@@ -300,10 +310,12 @@ export class ProductsService {
       throw new NotFoundException(`Product with id "${productId}" not found`)
     }
 
-    return this.prismaService.product.update({
+    const updatedProduct = await this.prismaService.product.update({
       where: { id: productId },
       data: { stock: newStock },
       select: { id: true, slug: true, title: true, stock: true, stockType: true },
     })
+    await this.catalogCacheService.invalidateCatalog()
+    return updatedProduct
   }
 }
