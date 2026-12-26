@@ -117,16 +117,18 @@ describe('buildContentSecurityPolicy — with nonce', () => {
     'https://us.i.posthog.com',
     'https://us-assets.i.posthog.com',
     'https://www.clarity.ms',
+    'https://challenges.cloudflare.com',
   ])('script-src still whitelists %s (third-party SDK host)', (host) => {
     expect(getDirective('script-src')).toContain(host)
   })
 
-  it.each(['https://js.stripe.com', 'https://hooks.stripe.com'])(
-    'frame-src whitelists %s (Stripe Elements + 3DS challenge)',
-    (host) => {
-      expect(getDirective('frame-src')).toContain(host)
-    },
-  )
+  it.each([
+    'https://js.stripe.com',
+    'https://hooks.stripe.com',
+    'https://challenges.cloudflare.com',
+  ])('frame-src whitelists %s (Stripe Elements, 3DS challenge, Turnstile)', (host) => {
+    expect(getDirective('frame-src')).toContain(host)
+  })
 
   describe('connect-src — explicit allowlist (no wildcard schemes)', () => {
     it.each([' http:', ' https:', ' wss:', ' ws:'])(

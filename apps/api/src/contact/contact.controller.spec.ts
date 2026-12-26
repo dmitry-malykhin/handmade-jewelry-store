@@ -1,3 +1,5 @@
+import { ConfigService } from '@nestjs/config'
+import { TurnstileVerifier } from '../common/security/turnstile/turnstile-verifier'
 import { INestApplication, ValidationPipe } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
 import { Test, TestingModule } from '@nestjs/testing'
@@ -56,6 +58,9 @@ describe('ContactController', () => {
         { provide: EmailService, useValue: mockEmailService },
         { provide: ContactMessageDedupStore, useValue: nullDedupStore },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
+        // No TURNSTILE_SECRET_KEY here: the CAPTCHA path has its own integration spec.
+        TurnstileVerifier,
+        { provide: ConfigService, useValue: { get: () => undefined } },
       ],
     }).compile()
 

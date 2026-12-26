@@ -18,6 +18,7 @@ interface SecurityHeader {
 //   - us.i.posthog.com,
 //     us-assets.i.posthog.com — PostHog autocapture (ingest + asset bundle)
 //   - www.clarity.ms          — Microsoft Clarity session replay
+//   - challenges.cloudflare.com — Turnstile CAPTCHA on the contact form (#577)
 const SCRIPT_SRC_HOSTS = [
   'https://js.stripe.com',
   'https://www.googletagmanager.com',
@@ -26,10 +27,15 @@ const SCRIPT_SRC_HOSTS = [
   'https://us.i.posthog.com',
   'https://us-assets.i.posthog.com',
   'https://www.clarity.ms',
+  'https://challenges.cloudflare.com',
 ]
 
-// frame-src: payment Elements + 3D-Secure challenge iframes
-const FRAME_SRC_HOSTS = ['https://js.stripe.com', 'https://hooks.stripe.com']
+// frame-src: payment Elements + 3D-Secure challenge iframes, Turnstile challenge iframe
+const FRAME_SRC_HOSTS = [
+  'https://js.stripe.com',
+  'https://hooks.stripe.com',
+  'https://challenges.cloudflare.com',
+]
 
 // connect-src allowlist: explicit hosts confine XSS exfiltration to trusted destinations.
 // Grouped by SDK — drop the group when a vendor is retired.

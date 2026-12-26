@@ -24,4 +24,10 @@ export class SendContactMessageDto {
   @IsOptional()
   @IsEmpty()
   website?: string
+
+  // Checked by TurnstileGuard before validation runs; declared so the whitelist keeps it.
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  turnstileToken?: string
 }

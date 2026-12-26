@@ -50,7 +50,9 @@
     "infoBlockEmailLabel": "Email",
     "infoBlockAddressLabel": "Postal address",
     "infoBlockHoursLabel": "Support hours",
-    "infoBlockHoursValue": "Mon–Fri, 10:00–18:00 CET"
+    "infoBlockHoursValue": "Mon–Fri, 10:00–18:00 CET",
+    "captchaPending": "Please wait for the security check below to finish, then send again.",
+    "captchaFailed": "The security check did not pass. Please try again."
   },
   "aboutPage": {
     "metaTitle": "About Us — Handmade Jewelry with Heart",
@@ -1713,6 +1715,7 @@
       "consentStorage": "Remembers your cookie preferences so we do not ask you again.",
       "cartStorage": "Keeps items in your shopping cart between visits.",
       "stripeFraud": "Detects fraudulent transactions at checkout (Stripe requires this).",
+      "turnstile": "Protects the contact form from spam bots with a privacy-friendly security check. Runs only on the contact page.",
       "ga4": "Measures which pages are visited and how long visitors stay.",
       "posthog": "Records anonymous product-usage events to help us improve the shop.",
       "clarity": "Records anonymous session replays and heatmaps to spot usability issues.",

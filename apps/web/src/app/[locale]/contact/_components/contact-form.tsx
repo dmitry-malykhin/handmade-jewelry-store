@@ -1,12 +1,14 @@
 'use client'
 
-import { useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { ApiError } from '@/lib/api/client'
 import { sendContactMessage } from '@/lib/api/contact'
 
 interface ContactFormState {
@@ -26,8 +28,17 @@ interface ContactFormErrors {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+// Must match RequireTurnstile('contact') on the API, which rejects tokens from other widgets.
+const CONTACT_TURNSTILE_ACTION = 'contact'
+
 export function ContactForm() {
   const t = useTranslations('contactPage')
+  const locale = useLocale()
+  // #577: the widget only appears once a site key is configured; until then the form
+  // relies on the honeypot and the API rate limit, as before.
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+  const turnstileWidgetRef = useRef<TurnstileInstance | null>(null)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
 
   const [formValues, setFormValues] = useState<ContactFormState>({
     name: '',
@@ -68,16 +79,34 @@ export function ContactForm() {
       return
     }
 
+    if (turnstileSiteKey && !turnstileToken) {
+      setSubmitError(t('captchaPending'))
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
-      await sendContactMessage(formValues)
+      await sendContactMessage({ ...formValues, turnstileToken: turnstileToken ?? undefined })
       setIsSuccess(true)
-    } catch {
-      setSubmitError(t('errorGeneric'))
+    } catch (error) {
+      const isCaptchaRejected = error instanceof ApiError && error.status === 403
+      setSubmitError(isCaptchaRejected ? t('captchaFailed') : t('errorGeneric'))
+      // A Turnstile token is single-use, so every failed attempt needs a fresh one.
+      setTurnstileToken(null)
+      turnstileWidgetRef.current?.reset()
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  function handleTurnstileSuccess(solvedToken: string) {
+    setTurnstileToken(solvedToken)
+    setSubmitError(null)
+  }
+
+  function handleTurnstileTokenLost() {
+    setTurnstileToken(null)
   }
 
   if (isSuccess) {
@@ -181,6 +210,17 @@ export function ContactForm() {
             </p>
           )}
         </div>
+
+        {turnstileSiteKey && (
+          <Turnstile
+            ref={turnstileWidgetRef}
+            siteKey={turnstileSiteKey}
+            options={{ action: CONTACT_TURNSTILE_ACTION, language: locale, theme: 'auto' }}
+            onSuccess={handleTurnstileSuccess}
+            onExpire={handleTurnstileTokenLost}
+            onError={handleTurnstileTokenLost}
+          />
+        )}
 
         {submitError !== null && (
           <p role="alert" className="text-sm text-destructive">
