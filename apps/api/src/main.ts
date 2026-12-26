@@ -6,9 +6,9 @@ import { ValidationPipe } from '@nestjs/common'
 import { HttpAdapterHost, NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import * as cookieParser from 'cookie-parser'
-import { json as expressJson } from 'express'
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston'
 import { ProxyAgent, setGlobalDispatcher } from 'undici'
+import { configureBodyParsers } from './common/config/body-parsers'
 import { isAllowedCorsOrigin } from './common/config/cors'
 import { AppModule } from './app.module'
 import { assertProductionEnv } from './common/config/required-env'
@@ -41,10 +41,7 @@ async function bootstrap() {
   // the HttpOnly refresh cookie (XSS-inaccessible, unlike localStorage).
   app.use(cookieParser())
 
-  // Browsers POST CSP violations with either `application/csp-report` (legacy
-  // report-uri) or `application/reports+json` (Reporting API). Register both
-  // MIME types with the JSON parser so @Body() in CspReportController sees them.
-  app.use(expressJson({ type: ['application/csp-report', 'application/reports+json'] }))
+  configureBodyParsers(app)
 
   app.enableCors({
     origin: (origin, callback) => callback(null, isAllowedCorsOrigin(origin)),
