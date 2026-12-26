@@ -1,9 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Req,
@@ -33,6 +36,8 @@ import {
   getRefreshCookieOptions,
   REFRESH_COOKIE_MAX_AGE_MS,
 } from './refresh-cookie'
+import { readSessionClientInfo } from './sessions/session-client-info'
+import { type ActiveSession, SessionsService } from './sessions/sessions.service'
 import type { JwtRefreshPayload } from './strategies/jwt-refresh.strategy'
 
 // The refresh token travels only in the HttpOnly cookie (#702): echoing it in
@@ -60,7 +65,10 @@ function clearRefreshCookie(response: Response): void {
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly sessionsService: SessionsService,
+  ) {}
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
@@ -97,9 +105,10 @@ export class AuthController {
     @CurrentUser() user: User,
     // LoginDto is declared here for Swagger documentation — actual validation is done by LocalAuthGuard
     @Body() _loginDto: LoginDto,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AccessTokenResponse | MfaChallengeResponse> {
-    const loginOutcome = await this.authService.login(user)
+    const loginOutcome = await this.authService.login(user, readSessionClientInfo(request))
     if (loginOutcome.kind === 'mfa') {
       // #709: no cookie and no access token until the second factor is passed
       return {
@@ -118,12 +127,14 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async verifyMfa(
     @Body() verifyMfaDto: VerifyMfaDto,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AccessTokenResponse> {
-    const tokens = await this.authService.completeSecondFactorLogin(verifyMfaDto.mfaToken, {
-      code: verifyMfaDto.code,
-      recoveryCode: verifyMfaDto.recoveryCode,
-    })
+    const tokens = await this.authService.completeSecondFactorLogin(
+      verifyMfaDto.mfaToken,
+      { code: verifyMfaDto.code, recoveryCode: verifyMfaDto.recoveryCode },
+      readSessionClientInfo(request),
+    )
     setRefreshCookie(response, tokens.refreshToken)
     return { accessToken: tokens.accessToken }
   }
@@ -141,11 +152,13 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async confirmMfaEnrollment(
     @Body() confirmMfaEnrollmentDto: ConfirmMfaEnrollmentDto,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AccessTokenResponse & { recoveryCodes: string[] }> {
     const { tokens, recoveryCodes } = await this.authService.confirmMfaEnrollment(
       confirmMfaEnrollmentDto.mfaToken,
       confirmMfaEnrollmentDto.code,
+      readSessionClientInfo(request),
     )
     setRefreshCookie(response, tokens.refreshToken)
     return { accessToken: tokens.accessToken, recoveryCodes }
@@ -156,12 +169,14 @@ export class AuthController {
   @UseGuards(TrustedOriginGuard, JwtRefreshGuard)
   async refresh(
     @CurrentUser() payload: JwtRefreshPayload,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AccessTokenResponse> {
     const tokens = await this.authService.refreshTokens(
       payload.sub,
       payload.tokenId,
       payload.refreshToken,
+      readSessionClientInfo(request),
     )
     setRefreshCookie(response, tokens.refreshToken)
     return { accessToken: tokens.accessToken }
@@ -211,6 +226,31 @@ export class AuthController {
       changePasswordDto.currentPassword,
       changePasswordDto.newPassword,
     )
+  }
+
+  @Get('sessions')
+  @UseGuards(JwtAuthGuard)
+  listSessions(@CurrentUser() user: User & { tokenId: string }): Promise<ActiveSession[]> {
+    return this.sessionsService.listActiveSessions(user.id, user.tokenId)
+  }
+
+  // Declared before 'sessions/:sessionId' only for readability: DELETE /auth/sessions
+  // has no path parameter, so the two routes never collide.
+  @Delete('sessions')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  revokeOtherSessions(@CurrentUser() user: User & { tokenId: string }): Promise<void> {
+    return this.sessionsService.revokeOtherSessions(user.id, user.tokenId)
+  }
+
+  @Delete('sessions/:sessionId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  revokeSession(
+    @CurrentUser() user: User & { tokenId: string },
+    @Param('sessionId', new ParseUUIDPipe()) sessionId: string,
+  ): Promise<void> {
+    return this.sessionsService.revokeSession(user.id, sessionId)
   }
 
   @Get('me')

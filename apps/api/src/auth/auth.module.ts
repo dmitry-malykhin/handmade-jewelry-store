@@ -9,6 +9,7 @@ import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
 import { buildJwtKeyRing } from './jwt-key-ring'
 import { MfaService } from './mfa/mfa.service'
+import { SessionsService } from './sessions/sessions.service'
 import { JwtAuthGuard } from './guards/jwt-auth.guard'
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard'
 import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard'
@@ -60,6 +61,7 @@ import { LocalStrategy } from './strategies/local.strategy'
   providers: [
     AuthService,
     MfaService,
+    SessionsService,
     LocalStrategy,
     JwtStrategy,
     JwtAuthGuard,

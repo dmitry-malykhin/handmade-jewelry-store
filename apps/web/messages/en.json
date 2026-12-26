@@ -1413,6 +1413,27 @@
         "errorUnauthorized": "You must be signed in to change your password.",
         "errorGeneric": "Could not update password. Please try again."
       },
+      "sessions": {
+        "title": "Where you're signed in",
+        "description": "Browsers and devices signed in to your account. If you don't recognise one, sign it out and change your password.",
+        "listLabel": "Signed-in devices",
+        "deviceDescription": "{browser} on {operatingSystem}",
+        "unknownDevice": "Unknown device",
+        "currentSessionBadge": "This device",
+        "lastActive": "Last active <date></date>",
+        "signedIn": "signed in <date></date>",
+        "networkPrefix": "Network {ipPrefix}",
+        "signOutSessionButton": "Sign out",
+        "signOutSessionLabel": "Sign out {device}",
+        "signOutOthersButton": "Sign out of all other devices",
+        "signingOut": "Signing out...",
+        "noOtherSessions": "You are not signed in anywhere else.",
+        "loading": "Loading your sessions...",
+        "loadError": "Could not load your sessions. Please try again.",
+        "revokeSuccess": "That device has been signed out.",
+        "revokeOthersSuccess": "All other devices have been signed out.",
+        "revokeError": "Could not sign out. Please try again."
+      },
       "dataExport": {
         "title": "Download your data",
         "description": "Export every record we hold about your account (profile, orders, reviews, addresses, loyalty, wishlist and newsletter history) as a JSON file. Covers GDPR Art. 15 and Art. 20.",
