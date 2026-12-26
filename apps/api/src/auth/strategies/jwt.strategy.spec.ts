@@ -9,6 +9,7 @@ import {
   subSuite as $allureSubSuite,
   severity as $allureSeverity,
 } from 'allure-js-commons'
+import { PrismaService } from '../../prisma/prisma.service'
 import { UsersService } from '../../users/users.service'
 import { JwtPayload, JwtStrategy } from './jwt.strategy'
 
@@ -19,6 +20,11 @@ const mockConfigService = {
 const mockUsersService = {
   findById: jest.fn(),
 } as unknown as UsersService
+
+const mockFindSessionById = jest.fn()
+const mockPrismaService = {
+  refreshToken: { findUnique: mockFindSessionById },
+} as unknown as PrismaService
 
 beforeEach(async () => {
   if (!process.env.CI) return
@@ -32,7 +38,48 @@ describe('JwtStrategy.validate()', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    strategy = new JwtStrategy(mockConfigService, mockUsersService)
+    strategy = new JwtStrategy(mockConfigService, mockUsersService, mockPrismaService)
+    mockFindSessionById.mockResolvedValue({ userId: 'u1' })
+  })
+
+  const activeSessionPayload: JwtPayload = {
+    sub: 'u1',
+    email: 'a@b.com',
+    role: Role.USER,
+    tokenId: 'tok-1',
+  }
+
+  it('rejects the access token once its session row is gone (logout, password change)', async () => {
+    ;(mockUsersService.findById as jest.Mock).mockResolvedValue({ id: 'u1', role: Role.USER })
+    mockFindSessionById.mockResolvedValue(null)
+
+    await expect(strategy.validate(activeSessionPayload)).rejects.toThrow('Session revoked')
+    expect(mockFindSessionById).toHaveBeenCalledWith({
+      where: { id: 'tok-1' },
+      select: { userId: true },
+    })
+  })
+
+  it('rejects the access token when its session belongs to another user', async () => {
+    ;(mockUsersService.findById as jest.Mock).mockResolvedValue({ id: 'u1', role: Role.USER })
+    mockFindSessionById.mockResolvedValue({ userId: 'someone-else' })
+
+    await expect(strategy.validate(activeSessionPayload)).rejects.toThrow('Session revoked')
+  })
+
+  it('rejects a token without tokenId without querying the database', async () => {
+    const payloadWithoutSession = { ...activeSessionPayload, tokenId: '' }
+
+    await expect(strategy.validate(payloadWithoutSession)).rejects.toThrow('Session revoked')
+    expect(mockUsersService.findById).not.toHaveBeenCalled()
+  })
+
+  it('takes the role from the database, so a demoted admin loses access at once', async () => {
+    ;(mockUsersService.findById as jest.Mock).mockResolvedValue({ id: 'u1', role: Role.USER })
+
+    const result = await strategy.validate({ ...activeSessionPayload, role: Role.ADMIN })
+
+    expect(result.role).toBe(Role.USER)
   })
 
   it('returns the user enriched with tokenId when findById resolves a user', async () => {

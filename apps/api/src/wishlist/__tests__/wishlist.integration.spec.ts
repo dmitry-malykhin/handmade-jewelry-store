@@ -38,7 +38,11 @@ const TEST_USER = {
   updatedAt: new Date(),
 }
 
+const TEST_SESSION_ID = 'session-1'
+
 const mockPrismaService = {
+  // JwtStrategy accepts an access token only while its session row exists (#705)
+  refreshToken: { findUnique: jest.fn(async () => ({ userId: TEST_USER.id })) },
   product: { findUnique: jest.fn(), findMany: jest.fn() },
   wishlist: {
     findUnique: jest.fn(),
@@ -90,6 +94,7 @@ describe('Wishlist HTTP integration', () => {
       sub: TEST_USER.id,
       email: TEST_USER.email,
       role: TEST_USER.role,
+      tokenId: TEST_SESSION_ID,
     })
 
     mockUsersService.findById.mockResolvedValue(TEST_USER)

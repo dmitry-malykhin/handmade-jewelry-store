@@ -50,7 +50,11 @@ const TEST_USER = {
 
 const SAMPLE_PRODUCT = { id: 'prod-1', slug: 'beaded-bracelet', avgRating: 0, reviewCount: 0 }
 
+const TEST_SESSION_ID = 'session-1'
+
 const mockPrismaService = {
+  // JwtStrategy accepts an access token only while its session row exists (#705)
+  refreshToken: { findUnique: jest.fn(async () => ({ userId: TEST_USER.id })) },
   product: { findUnique: jest.fn(), update: jest.fn() },
   orderItem: { findFirst: jest.fn() },
   review: {
@@ -107,6 +111,7 @@ describe('Reviews HTTP integration', () => {
       sub: TEST_USER.id,
       email: TEST_USER.email,
       role: TEST_USER.role,
+      tokenId: TEST_SESSION_ID,
     })
 
     mockUsersService.findById.mockResolvedValue(TEST_USER)
