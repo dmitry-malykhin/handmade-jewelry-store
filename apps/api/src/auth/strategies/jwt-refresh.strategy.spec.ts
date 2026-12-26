@@ -77,6 +77,16 @@ describe('JwtRefreshStrategy.validate()', () => {
     expect(result.refreshToken).toBe('cookie-wins')
   })
 
+  // #544: the extractor now delegates to passport-jwt's own ExtractJwt.fromAuthHeaderAsBearerToken(),
+  // which is case-insensitive on the auth scheme — the old hand-rolled `.startsWith('Bearer ')` was not.
+  it('extracts the token when the Authorization scheme is lowercase ("bearer")', async () => {
+    const request = buildRequest({ headers: { authorization: 'bearer raw-refresh-xyz' } })
+
+    const result = await strategy.validate(request, payload)
+
+    expect(result.refreshToken).toBe('raw-refresh-xyz')
+  })
+
   it('returns empty refreshToken when neither cookie nor Authorization header present', async () => {
     const request = buildRequest({})
 

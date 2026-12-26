@@ -12,12 +12,14 @@ export interface JwtRefreshPayload extends JwtPayload {
 
 // Cookie preferred (HttpOnly — XSS cannot read); Authorization header is legacy
 // fallback for old clients still on localStorage during rollout.
+// #544: delegate the header parse to passport-jwt's own extractor instead of
+// hand-rolling it — it's case-insensitive ("bearer" vs "Bearer") and handles
+// the scheme/value split the same way Passport does everywhere else.
 function extractRefreshToken(request: Request): string | null {
   const cookieToken = (request as unknown as { cookies?: Record<string, string> }).cookies
     ?.refreshToken
   if (cookieToken) return cookieToken
-  const authHeader = request.headers.authorization
-  return authHeader?.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : null
+  return ExtractJwt.fromAuthHeaderAsBearerToken()(request)
 }
 
 @Injectable()
