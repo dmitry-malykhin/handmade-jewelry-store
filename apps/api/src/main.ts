@@ -13,6 +13,7 @@ import { isAllowedCorsOrigin } from './common/config/cors'
 import { AppModule } from './app.module'
 import { assertProductionEnv } from './common/config/required-env'
 import { HttpExceptionFilter } from './common/filters/http-exception.filter'
+import { createTrustedProxyClientIpMiddleware } from './common/middleware/trusted-proxy-client-ip.middleware'
 import { SentryGlobalFilter } from '@sentry/nestjs/setup'
 
 assertProductionEnv()
@@ -32,6 +33,7 @@ async function bootstrap() {
   // real client from X-Forwarded-For — otherwise ThrottlerGuard sees the LB IP
   // and every request looks like the same client.
   app.set('trust proxy', 1)
+  app.use(createTrustedProxyClientIpMiddleware(process.env.PROXY_SHARED_SECRET))
 
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER))
 
