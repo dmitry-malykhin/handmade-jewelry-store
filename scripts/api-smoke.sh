@@ -8,7 +8,8 @@
 set -euo pipefail
 
 API_URL="${API_URL:-http://localhost:4000}"
-PSQL="${PSQL:-psql $DATABASE_URL}"
+# psql rejects Prisma's ?schema=public query parameter, so it is cut off
+PSQL="${PSQL:-psql ${DATABASE_URL%%\?*}}"
 SMOKE_EMAIL="smoke-$(date +%s)-$RANDOM@example.com"
 SMOKE_PASSWORD='SmokeTest1Password'
 WORK_DIR="$(mktemp -d)"
