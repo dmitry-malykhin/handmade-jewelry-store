@@ -746,12 +746,21 @@ describe('AuthService', () => {
   })
 
   describe('changePassword', () => {
-    it('updates password and revokes all sessions when current password is correct', async () => {
+    it('updates the password and revokes every session except the current one', async () => {
       mockUsersService.findById.mockResolvedValueOnce(mockUser)
       mockUsersService.verifyPassword.mockResolvedValueOnce(true)
+      mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
+        userId: mockUser.id,
+        familyId: MOCK_FAMILY_ID,
+      })
       mockPrismaService.$transaction.mockResolvedValueOnce(undefined)
 
-      await authService.changePassword(mockUser.id, 'current_password', 'NewStrong123')
+      await authService.changePassword(
+        mockUser.id,
+        MOCK_TOKEN_ID,
+        'current_password',
+        'NewStrong123',
+      )
 
       expect(mockUsersService.verifyPassword).toHaveBeenCalledWith(
         'current_password',
@@ -763,9 +772,48 @@ describe('AuthService', () => {
         data: { password: 'hashed_value' },
       })
       expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
-        where: { userId: mockUser.id },
+        where: { userId: mockUser.id, NOT: { familyId: MOCK_FAMILY_ID } },
       })
       expect(mockBcryptHash).toHaveBeenCalledWith('NewStrong123', 12)
+    })
+
+    it('revokes all sessions when the current session cannot be found', async () => {
+      mockUsersService.findById.mockResolvedValueOnce(mockUser)
+      mockUsersService.verifyPassword.mockResolvedValueOnce(true)
+      mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce(null)
+      mockPrismaService.$transaction.mockResolvedValueOnce(undefined)
+
+      await authService.changePassword(
+        mockUser.id,
+        MOCK_TOKEN_ID,
+        'current_password',
+        'NewStrong123',
+      )
+
+      expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
+        where: { userId: mockUser.id },
+      })
+    })
+
+    it('does not spare a session family that belongs to another user', async () => {
+      mockUsersService.findById.mockResolvedValueOnce(mockUser)
+      mockUsersService.verifyPassword.mockResolvedValueOnce(true)
+      mockPrismaService.refreshToken.findUnique.mockResolvedValueOnce({
+        userId: 'different-user-id',
+        familyId: MOCK_FAMILY_ID,
+      })
+      mockPrismaService.$transaction.mockResolvedValueOnce(undefined)
+
+      await authService.changePassword(
+        mockUser.id,
+        MOCK_TOKEN_ID,
+        'current_password',
+        'NewStrong123',
+      )
+
+      expect(mockPrismaService.refreshToken.deleteMany).toHaveBeenCalledWith({
+        where: { userId: mockUser.id },
+      })
     })
 
     it('throws UnauthorizedException when current password is incorrect', async () => {
@@ -773,7 +821,7 @@ describe('AuthService', () => {
       mockUsersService.verifyPassword.mockResolvedValueOnce(false)
 
       await expect(
-        authService.changePassword(mockUser.id, 'wrong_password', 'NewStrong123'),
+        authService.changePassword(mockUser.id, MOCK_TOKEN_ID, 'wrong_password', 'NewStrong123'),
       ).rejects.toThrow(UnauthorizedException)
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled()
     })
@@ -782,7 +830,7 @@ describe('AuthService', () => {
       mockUsersService.findById.mockResolvedValueOnce(null)
 
       await expect(
-        authService.changePassword('non-existent-id', 'pwd', 'NewStrong123'),
+        authService.changePassword('non-existent-id', MOCK_TOKEN_ID, 'pwd', 'NewStrong123'),
       ).rejects.toThrow(UnauthorizedException)
     })
   })

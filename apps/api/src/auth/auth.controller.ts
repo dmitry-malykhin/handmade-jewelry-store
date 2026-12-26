@@ -142,9 +142,13 @@ export class AuthController {
   @Patch('change-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
-  changePassword(@CurrentUser() user: User, @Body() changePasswordDto: ChangePasswordDto) {
+  changePassword(
+    @CurrentUser() user: User & { tokenId: string },
+    @Body() changePasswordDto: ChangePasswordDto,
+  ) {
     return this.authService.changePassword(
       user.id,
+      user.tokenId,
       changePasswordDto.currentPassword,
       changePasswordDto.newPassword,
     )

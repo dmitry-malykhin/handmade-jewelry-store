@@ -332,6 +332,7 @@ export class AuthService {
 
   async changePassword(
     userId: string,
+    currentTokenId: string,
     currentPassword: string,
     newPassword: string,
   ): Promise<void> {
@@ -344,15 +345,22 @@ export class AuthService {
     }
 
     const hashedPassword = await hashPassword(newPassword)
+    const currentSession = await this.prismaService.refreshToken.findUnique({
+      where: { id: currentTokenId },
+      select: { userId: true, familyId: true },
+    })
+    const currentFamilyId = currentSession?.userId === userId ? currentSession.familyId : undefined
 
-    // Other devices are logged out; this device keeps its ~15-min access token
-    // and gets a fresh refresh token on the next request.
+    // #743: every other session is revoked; the one that changed the password stays
+    // signed in. Since #705 deleting its rows would also kill its access token at once.
     await this.prismaService.$transaction([
       this.prismaService.user.update({
         where: { id: userId },
         data: { password: hashedPassword },
       }),
-      this.prismaService.refreshToken.deleteMany({ where: { userId } }),
+      this.prismaService.refreshToken.deleteMany({
+        where: currentFamilyId ? { userId, NOT: { familyId: currentFamilyId } } : { userId },
+      }),
     ])
   }
 
