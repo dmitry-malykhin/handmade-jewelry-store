@@ -37,6 +37,7 @@ const mockAuthService = {
   logout: jest.fn(),
   verifyEmail: jest.fn(),
   resendVerificationEmail: jest.fn(),
+  changePassword: jest.fn(),
 }
 
 beforeEach(async () => {
@@ -193,6 +194,24 @@ describe('AuthController', () => {
       const logoutGuards = Reflect.getMetadata('__guards__', AuthController.prototype.logout)
 
       expect(logoutGuards).toBeUndefined()
+    })
+  })
+
+  describe('changePassword', () => {
+    it('passes the current session id so the service can keep this session signed in', async () => {
+      mockAuthService.changePassword.mockResolvedValueOnce(undefined)
+
+      await authController.changePassword(
+        { ...mockUser, tokenId: 'current-session-id' },
+        { currentPassword: 'OldPassw0rd', newPassword: 'NewPassw0rd' },
+      )
+
+      expect(mockAuthService.changePassword).toHaveBeenCalledWith(
+        mockUser.id,
+        'current-session-id',
+        'OldPassw0rd',
+        'NewPassw0rd',
+      )
     })
   })
 

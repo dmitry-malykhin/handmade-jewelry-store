@@ -64,13 +64,20 @@ ACCESS_TOKEN="$(json_field accessToken)"
 echo "6. authenticated request"
 request 200 "$API_URL/api/auth/me" -H "Authorization: Bearer $ACCESS_TOKEN"
 
-echo "7. logout revokes the session with the refresh cookie alone (#704)"
+echo "7. change password keeps the current session signed in (#743)"
+request 204 -X PATCH "$API_URL/api/auth/change-password" -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -d "{\"currentPassword\":\"$SMOKE_PASSWORD\",\"newPassword\":\"${SMOKE_PASSWORD}Changed1\"}"
+request 200 "$API_URL/api/auth/me" -H "Authorization: Bearer $ACCESS_TOKEN"
+request 200 -X POST "$API_URL/api/auth/refresh"
+
+echo "8. logout revokes the session with the refresh cookie alone (#704)"
 request 204 -X POST "$API_URL/api/auth/logout"
 request 401 -X POST "$API_URL/api/auth/refresh"
 # #705: the access token is still unexpired, but its session is gone
 request 401 "$API_URL/api/auth/me" -H "Authorization: Bearer $ACCESS_TOKEN"
 
-echo "8. CSP violation report is accepted"
+echo "9. CSP violation report is accepted"
 request 204 -X POST "$API_URL/api/csp-report" -H 'Content-Type: application/csp-report' \
   -d '{"csp-report":{"violated-directive":"script-src","effective-directive":"script-src","blocked-uri":"inline","document-uri":"https://example.com/"}}'
 
