@@ -41,7 +41,7 @@ describe('ExpressCheckoutCleanup', () => {
   it('does nothing when there is no express item (regular cart purchase)', () => {
     useCartStore.getState().addItem(sampleProduct)
     useWishlistStore.getState().setAll(['prod-1'])
-    useAuthStore.getState().setTokens('access', 'refresh')
+    useAuthStore.getState().setTokens('access')
 
     render(<ExpressCheckoutCleanup />)
 
@@ -62,7 +62,7 @@ describe('ExpressCheckoutCleanup', () => {
   })
 
   it('syncs the wishlist removal to the server when authenticated', () => {
-    useAuthStore.getState().setTokens('access-token', 'refresh-token')
+    useAuthStore.getState().setTokens('access-token')
     useCartStore.getState().setExpressItem(sampleProduct)
 
     render(<ExpressCheckoutCleanup />)

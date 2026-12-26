@@ -29,9 +29,8 @@ interface AuthStore {
    * Store the access token after login/register/refresh. The refresh token
    * lives in an HttpOnly cookie set by the API; the access token is kept in
    * memory only so XSS cannot exfiltrate it from localStorage (#590).
-   * 2nd arg ignored — kept for call-site backward compat during rollout.
    */
-  setTokens: (accessToken: string, _legacyRefreshTokenIgnored?: string) => void
+  setTokens: (accessToken: string) => void
 
   /** Clear the access token on logout. Cookie is cleared by the API. */
   clearTokens: () => void

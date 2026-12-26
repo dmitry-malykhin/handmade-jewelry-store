@@ -115,7 +115,9 @@ describe('AuthController', () => {
       )
 
       expect(mockAuthService.login).toHaveBeenCalledWith(mockUser)
-      expect(result).toEqual(mockTokens)
+      // #702: the refresh token lives only in the HttpOnly cookie, never in the body
+      expect(result).toEqual({ accessToken: mockTokens.accessToken })
+      expect(result).not.toHaveProperty('refreshToken')
       expect(response.cookie).toHaveBeenCalledWith(
         'refreshToken',
         mockTokens.refreshToken,
@@ -143,7 +145,9 @@ describe('AuthController', () => {
         'mock-token-id',
         'old_raw_refresh_token',
       )
-      expect(result).toEqual(mockTokens)
+      // #702: the refresh token lives only in the HttpOnly cookie, never in the body
+      expect(result).toEqual({ accessToken: mockTokens.accessToken })
+      expect(result).not.toHaveProperty('refreshToken')
       expect(response.cookie).toHaveBeenCalledWith(
         'refreshToken',
         mockTokens.refreshToken,

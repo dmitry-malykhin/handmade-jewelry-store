@@ -10,16 +10,12 @@ export interface JwtRefreshPayload extends JwtPayload {
   refreshToken: string // raw token for bcrypt.compare against stored hash
 }
 
-// Cookie preferred (HttpOnly — XSS cannot read); Authorization header is legacy
-// fallback for old clients still on localStorage during rollout.
-// #544: delegate the header parse to passport-jwt's own extractor instead of
-// hand-rolling it — it's case-insensitive ("bearer" vs "Bearer") and handles
-// the scheme/value split the same way Passport does everywhere else.
+// HttpOnly cookie only. The Authorization-header fallback for pre-#590
+// localStorage clients is gone: no client sends the refresh token in a header,
+// and accepting it there would let an XSS-stolen token be replayed.
 function extractRefreshToken(request: Request): string | null {
-  const cookieToken = (request as unknown as { cookies?: Record<string, string> }).cookies
-    ?.refreshToken
-  if (cookieToken) return cookieToken
-  return ExtractJwt.fromAuthHeaderAsBearerToken()(request)
+  const cookies = (request as unknown as { cookies?: Record<string, string> }).cookies
+  return cookies?.refreshToken || null
 }
 
 @Injectable()
