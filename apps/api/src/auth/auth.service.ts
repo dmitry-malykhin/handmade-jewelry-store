@@ -333,12 +333,32 @@ export class AuthService {
     ])
   }
 
-  async logout(userId: string, tokenId: string): Promise<void> {
+  // #704: keyed on the refresh cookie, not the access token, so logout still works after
+  // the 15-minute access token has expired. Idempotent: a missing, forged or already
+  // revoked token is simply nothing to delete.
+  async logout(rawRefreshToken: string | undefined): Promise<void> {
+    if (!rawRefreshToken) return
+
+    let refreshPayload: JwtPayload
+    try {
+      // ignoreExpiration: the signature already proves we issued the token, and deleting
+      // the rows of an expired session is harmless.
+      refreshPayload = await this.jwtService.verifyAsync<JwtPayload>(rawRefreshToken, {
+        secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+        algorithms: ['HS256'],
+        ignoreExpiration: true,
+      })
+    } catch {
+      return
+    }
+    if (!refreshPayload.tokenId) return
+
     const currentToken = await this.prismaService.refreshToken.findUnique({
-      where: { id: tokenId },
+      where: { id: refreshPayload.tokenId },
       select: { userId: true, familyId: true },
     })
-    if (!currentToken || currentToken.userId !== userId) return
+    if (!currentToken || currentToken.userId !== refreshPayload.sub) return
+    const userId = currentToken.userId
 
     // Whole family, not just the current row: rotated rows of this session must not
     // outlive the logout.

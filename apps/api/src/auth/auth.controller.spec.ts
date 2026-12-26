@@ -157,18 +157,42 @@ describe('AuthController', () => {
   })
 
   describe('logout', () => {
-    it('calls authService.logout and clears refresh cookie', async () => {
+    function buildRequestWithCookies(cookies: Record<string, string>) {
+      return { cookies } as unknown as Parameters<typeof authController.logout>[0]
+    }
+
+    it('passes the refresh cookie to authService.logout and clears the cookie', async () => {
       mockAuthService.logout.mockResolvedValueOnce(undefined)
       const response = buildMockResponse()
 
-      await authController.logout(mockUser, response)
+      await authController.logout(
+        buildRequestWithCookies({ refreshToken: 'raw.refresh' }),
+        response,
+      )
 
-      expect(mockAuthService.logout).toHaveBeenCalledWith(mockUser.id, mockUser.tokenId)
+      expect(mockAuthService.logout).toHaveBeenCalledWith('raw.refresh')
       // Same attributes as when it was set, otherwise the browser keeps the cookie.
       expect(response.clearCookie).toHaveBeenCalledWith(
         'refreshToken',
         expect.objectContaining({ httpOnly: true, path: '/' }),
       )
+    })
+
+    it('clears the cookie even when revoking the session fails', async () => {
+      mockAuthService.logout.mockRejectedValueOnce(new Error('database unavailable'))
+      const response = buildMockResponse()
+
+      await expect(
+        authController.logout(buildRequestWithCookies({ refreshToken: 'raw.refresh' }), response),
+      ).rejects.toThrow('database unavailable')
+
+      expect(response.clearCookie).toHaveBeenCalledWith('refreshToken', expect.anything())
+    })
+
+    it('is not behind JwtAuthGuard, so an expired access token cannot block logout', () => {
+      const logoutGuards = Reflect.getMetadata('__guards__', AuthController.prototype.logout)
+
+      expect(logoutGuards).toBeUndefined()
     })
   })
 

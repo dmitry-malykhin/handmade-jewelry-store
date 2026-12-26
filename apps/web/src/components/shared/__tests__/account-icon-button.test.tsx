@@ -106,8 +106,19 @@ describe('AccountIconButton — authenticated', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: /sign out/i }))
 
     await waitFor(() => expect(clearTokens).toHaveBeenCalledTimes(1))
-    expect(mockLogoutUser).toHaveBeenCalledWith('access-xyz')
+    expect(mockLogoutUser).toHaveBeenCalledTimes(1)
     expect(mockPush).toHaveBeenCalled()
+  })
+
+  it('still calls logoutUser when the in-memory access token is gone, so the server clears the cookie', async () => {
+    setAuthState({ isAuthenticated: true, accessToken: null })
+    mockLogoutUser.mockResolvedValue(undefined)
+    render(<AccountIconButton />)
+
+    await userEvent.click(screen.getByRole('button', { name: /account menu/i }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /sign out/i }))
+
+    await waitFor(() => expect(mockLogoutUser).toHaveBeenCalledTimes(1))
   })
 
   it('swallows logoutUser API failure — local state is still cleared and user is navigated', async () => {
