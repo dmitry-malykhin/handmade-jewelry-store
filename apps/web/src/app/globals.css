@@ -2,7 +2,7 @@
 @import '../styles/senichka-tokens.css';
 
 /* 2. Tailwind */
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /*
  * Class-based dark mode for Tailwind v4.
@@ -15,8 +15,11 @@
  */
 @theme inline {
   /* Fonts */
-  --font-display: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
-  --font-sans: var(--font-jost);
+  /* Cyrillic family first: see src/app/fonts.ts. Names differ from --font-display/--font-sans
+     to avoid self-reference in @theme. */
+  --font-display:
+    var(--font-cormorant-cyrillic), var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
+  --font-sans: var(--font-jost-cyrillic), var(--font-jost);
 
   /* Shadcn ↔ Senichka mapping */
   --color-background: var(--color-bg-primary);
