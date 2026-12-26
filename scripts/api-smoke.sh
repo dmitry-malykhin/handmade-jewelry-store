@@ -56,8 +56,9 @@ ACCESS_TOKEN="$(json_field accessToken)"
 [ -z "$(json_field refreshToken)" ] || fail "refresh token leaked into the JSON body (#702)"
 grep -q 'refreshToken' "$COOKIE_JAR" || fail "login did not set the refresh cookie"
 
-echo "5. refresh with the cookie rotates the session"
-request 200 -X POST "$API_URL/api/auth/refresh"
+echo "5. refresh with the cookie rotates the session; a foreign Origin is refused (#711)"
+request 403 -X POST "$API_URL/api/auth/refresh" -H 'Origin: https://evil.example.com'
+request 200 -X POST "$API_URL/api/auth/refresh" -H "Origin: ${FRONTEND_URL:-http://localhost:3000}"
 ACCESS_TOKEN="$(json_field accessToken)"
 [ -n "$ACCESS_TOKEN" ] || fail "refresh response has no accessToken"
 

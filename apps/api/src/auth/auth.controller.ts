@@ -27,6 +27,7 @@ import { VerifyEmailDto } from './dto/verify-email.dto'
 import { JwtAuthGuard } from './guards/jwt-auth.guard'
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard'
 import { LocalAuthGuard } from './guards/local-auth.guard'
+import { TrustedOriginGuard } from './guards/trusted-origin.guard'
 import {
   getRefreshCookieName,
   getRefreshCookieOptions,
@@ -89,7 +90,9 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @UseGuards(LocalAuthGuard)
+  // TrustedOriginGuard on every route that sets or reads the refresh cookie (#711);
+  // listed first so a foreign-origin request is rejected before credentials are checked.
+  @UseGuards(TrustedOriginGuard, LocalAuthGuard)
   async login(
     @CurrentUser() user: User,
     // LoginDto is declared here for Swagger documentation — actual validation is done by LocalAuthGuard
@@ -111,6 +114,7 @@ export class AuthController {
 
   @Post('mfa/verify')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(TrustedOriginGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async verifyMfa(
     @Body() verifyMfaDto: VerifyMfaDto,
@@ -133,6 +137,7 @@ export class AuthController {
 
   @Post('mfa/enroll/confirm')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(TrustedOriginGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async confirmMfaEnrollment(
     @Body() confirmMfaEnrollmentDto: ConfirmMfaEnrollmentDto,
@@ -148,7 +153,7 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtRefreshGuard)
+  @UseGuards(TrustedOriginGuard, JwtRefreshGuard)
   async refresh(
     @CurrentUser() payload: JwtRefreshPayload,
     @Res({ passthrough: true }) response: Response,
@@ -164,6 +169,7 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(TrustedOriginGuard)
   // No JwtAuthGuard (#704): the access token may already be expired, and the refresh
   // cookie identifies the session on its own.
   async logout(
