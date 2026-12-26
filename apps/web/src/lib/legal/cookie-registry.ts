@@ -63,6 +63,16 @@ export const COOKIE_REGISTRY: readonly CookieEntry[] = [
     category: 'necessary',
     dataTransferCountry: 'USA (SCCs + EU-US DPF)',
   },
+  {
+    // #577: loaded only on the contact form, and only once a site key is configured.
+    // Cloudflare does not set a tracking cookie; the challenge reads browser signals.
+    name: 'Cloudflare Turnstile (challenge data)',
+    provider: 'Cloudflare, Inc.',
+    purposeKey: 'turnstile',
+    duration: 'Session (challenge only)',
+    category: 'necessary',
+    dataTransferCountry: 'USA (SCCs + EU-US DPF)',
+  },
   // ── Analytics ────────────────────────────────────────────────────────────
   {
     name: '_ga, _ga_*',

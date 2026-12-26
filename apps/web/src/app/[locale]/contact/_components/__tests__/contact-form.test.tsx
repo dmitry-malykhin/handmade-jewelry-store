@@ -1,9 +1,34 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, waitFor } from '@/test-utils'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/test-utils/msw/server'
 import { ContactForm } from '../contact-form'
+
+const mockTurnstileReset = vi.fn()
+
+// The real widget loads Cloudflare's script into an iframe; the fake one hands out a
+// token on click so the form logic can be tested on its own.
+vi.mock('@marsidev/react-turnstile', async () => {
+  const { forwardRef, useImperativeHandle } = await import('react')
+  return {
+    Turnstile: forwardRef(function FakeTurnstile(
+      props: { onSuccess?: (token: string) => void; options?: { action?: string } },
+      ref,
+    ) {
+      useImperativeHandle(ref, () => ({ reset: mockTurnstileReset }))
+      return (
+        <button
+          type="button"
+          data-action={props.options?.action}
+          onClick={() => props.onSuccess?.('solved-turnstile-token')}
+        >
+          Solve security check
+        </button>
+      )
+    }),
+  }
+})
 import {
   suite as $allureSuite,
   subSuite as $allureSubSuite,
@@ -177,5 +202,89 @@ describe('ContactForm — error handling', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument()
     })
+  })
+})
+
+describe('ContactForm — Turnstile CAPTCHA (#577)', () => {
+  const CONTACT_URL = 'http://localhost:4000/api/contact'
+
+  async function fillValidForm() {
+    await userEvent.type(screen.getByLabelText('Your name'), VALID_FORM.name)
+    await userEvent.type(screen.getByLabelText('Email address'), VALID_FORM.email)
+    await userEvent.type(screen.getByLabelText('Subject'), VALID_FORM.subject)
+    await userEvent.type(screen.getByLabelText('Message'), VALID_FORM.message)
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    mockTurnstileReset.mockClear()
+  })
+
+  it('does not render the widget when no site key is configured', () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '')
+    render(<ContactForm />)
+
+    expect(screen.queryByRole('button', { name: 'Solve security check' })).not.toBeInTheDocument()
+  })
+
+  it('renders the widget bound to the contact action when a site key is configured', () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'test-site-key')
+    render(<ContactForm />)
+
+    expect(screen.getByRole('button', { name: 'Solve security check' })).toHaveAttribute(
+      'data-action',
+      'contact',
+    )
+  })
+
+  it('asks the visitor to wait when they submit before the check has finished', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'test-site-key')
+    render(<ContactForm />)
+    await fillValidForm()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send message' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Please wait for the security check below to finish, then send again.',
+    )
+  })
+
+  it('sends the solved token with the message', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'test-site-key')
+    let sentBody: Record<string, unknown> | null = null
+    server.use(
+      http.post(CONTACT_URL, async ({ request }) => {
+        sentBody = (await request.json()) as Record<string, unknown>
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    render(<ContactForm />)
+    await fillValidForm()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Solve security check' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Send message' }))
+
+    await waitFor(() =>
+      expect(sentBody).toMatchObject({ turnstileToken: 'solved-turnstile-token' }),
+    )
+  })
+
+  it('explains a rejected check and resets the widget for a fresh token', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'test-site-key')
+    server.use(
+      http.post(CONTACT_URL, () =>
+        HttpResponse.json({ message: 'CAPTCHA verification failed' }, { status: 403 }),
+      ),
+    )
+    render(<ContactForm />)
+    await fillValidForm()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Solve security check' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Send message' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The security check did not pass. Please try again.',
+    )
+    expect(mockTurnstileReset).toHaveBeenCalledTimes(1)
   })
 })

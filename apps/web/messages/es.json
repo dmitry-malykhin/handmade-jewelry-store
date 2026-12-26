@@ -50,7 +50,9 @@
     "infoBlockEmailLabel": "Correo",
     "infoBlockAddressLabel": "Dirección postal",
     "infoBlockHoursLabel": "Horario de atención",
-    "infoBlockHoursValue": "Lun–Vie, 10:00–18:00 CET"
+    "infoBlockHoursValue": "Lun–Vie, 10:00–18:00 CET",
+    "captchaPending": "Espera a que termine la verificación de seguridad de abajo y vuelve a enviar.",
+    "captchaFailed": "La verificación de seguridad no se superó. Inténtalo de nuevo."
   },
   "aboutPage": {
     "metaTitle": "Nosotros — Joyería artesanal con corazón",
@@ -1713,6 +1715,7 @@
       "consentStorage": "Recuerda tus preferencias de cookies para no volver a preguntar.",
       "cartStorage": "Guarda los productos en el carrito entre visitas.",
       "stripeFraud": "Detecta transacciones fraudulentas en el pago (requisito de Stripe).",
+      "turnstile": "Protege el formulario de contacto frente a bots de spam con una verificación de seguridad respetuosa con la privacidad. Solo se ejecuta en la página de contacto.",
       "ga4": "Mide qué páginas se visitan y cuánto tiempo permanecen los visitantes.",
       "posthog": "Registra eventos anónimos de uso para mejorar la tienda.",
       "clarity": "Graba sesiones anónimas y mapas de calor para detectar problemas de UX.",

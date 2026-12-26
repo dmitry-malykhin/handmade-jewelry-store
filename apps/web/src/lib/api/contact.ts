@@ -6,6 +6,7 @@ export interface ContactFormValues {
   subject: string
   message: string
   website?: string // honeypot
+  turnstileToken?: string
 }
 
 export async function sendContactMessage(values: ContactFormValues): Promise<void> {
