@@ -151,6 +151,7 @@ jobs:
     if: github.event_name == 'pull_request'
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -161,6 +162,89 @@ jobs:
               - 'apps/web/**'
               - 'packages/shared/**'
               - 'pnpm-lock.yaml'
+            backend:
+              - 'apps/api/**'
+              - 'packages/shared/**'
+              - 'pnpm-lock.yaml'
+              - 'scripts/api-smoke.sh'
+              - '.github/workflows/ci.yml'
+
+  api-smoke:
+    name: API smoke (Postgres)
+    runs-on: ubuntu-24.04
+    needs: detect-changes
+    # Boots the built API against a real Postgres and drives auth over HTTP (#732):
+    # unit tests never start the app, which is how #728 and #730 reached main.
+    if: |
+      always() && (
+        (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        || (github.event_name == 'pull_request' && needs.detect-changes.outputs.backend == 'true')
+      )
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: smoke
+          POSTGRES_PASSWORD: smoke
+          POSTGRES_DB: smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://smoke:smoke@localhost:5432/smoke?schema=public
+      # Throwaway values: the job's database and tokens exist only for this run.
+      JWT_SECRET: ci-smoke-jwt-secret
+      JWT_REFRESH_SECRET: ci-smoke-jwt-refresh-secret
+      STRIPE_SECRET_KEY: sk_test_ci_smoke
+      STRIPE_WEBHOOK_SECRET: whsec_ci_smoke
+      API_PORT: 4000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: HUSKY=0 pnpm install --frozen-lockfile
+
+      - name: Build @jewelry/shared
+        run: pnpm --filter @jewelry/shared build
+
+      - name: Generate Prisma client and apply migrations
+        run: |
+          pnpm --filter api db:generate
+          pnpm --filter api exec prisma migrate deploy
+
+      - name: Build API
+        run: pnpm --filter api build
+
+      - name: Start API
+        working-directory: apps/api
+        run: |
+          nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            curl -sf http://localhost:4000/api/health > /dev/null && exit 0
+            sleep 2
+          done
+          echo "API did not become healthy:"; cat "$RUNNER_TEMP/api.log"; exit 1
+
+      - name: Run API smoke
+        run: API_URL=http://localhost:4000 scripts/api-smoke.sh
+
+      - name: API log on failure
+        if: failure()
+        run: cat "$RUNNER_TEMP/api.log"
 
   e2e-tests:
     name: E2E Tests (Playwright)
