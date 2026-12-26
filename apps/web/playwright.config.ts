@@ -39,6 +39,7 @@ export default defineConfig({
         command: isCI ? 'pnpm build && pnpm start' : 'pnpm dev',
         url: baseURL,
         reuseExistingServer: !isCI,
-        timeout: 120_000,
+        // CI covers `next build` too (~2-2.5 min on the runner), so 120 s was a coin flip.
+        timeout: isCI ? 300_000 : 120_000,
       },
 })
