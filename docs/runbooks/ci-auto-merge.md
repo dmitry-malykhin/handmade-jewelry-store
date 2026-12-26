@@ -30,8 +30,11 @@ checks a PR merges the moment it is opened.
 Applied 2026-12-26 via API (ruleset `protect-main`, id 14128683):
 
 - Required status checks (GitHub Actions): `Lint & Format`, `Production Build (web)`,
-  `Unit & Component Tests (web)`, `Unit Tests (api)`, `E2E Tests (Playwright)`.
-  E2E is skipped on PRs without frontend changes; a skipped job counts as passing.
+  `Unit & Component Tests (web)`, `Unit Tests (api)`, `E2E Tests (Playwright)`,
+  `API smoke (Postgres)` (#732: boots the built API against Postgres and runs
+  [scripts/api-smoke.sh](../../scripts/api-smoke.sh)).
+  E2E is skipped on PRs without frontend changes, API smoke on PRs without backend changes;
+  a skipped job counts as passing.
 - Not strict (branch need not be up to date with `main`): GitHub does not update branches for
   auto-merge, so strict mode would stall every PR opened before the previous merge.
 - Merge method: squash only. Repo: `allow_auto_merge=true`, `delete_branch_on_merge=true`.
