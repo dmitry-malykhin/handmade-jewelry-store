@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { headers } from 'next/headers'
-import { Cormorant_Garamond, Jost } from 'next/font/google'
 import { Suspense } from 'react'
 import { Toaster } from '@/components/ui/sonner'
 import { ThemeProvider } from '@/components/shared/theme-provider'
@@ -13,6 +12,7 @@ import { MicrosoftClarity } from '@/components/analytics/microsoft-clarity'
 import { PostHogAnalytics } from '@/components/analytics/posthog'
 import { getImageCdnOrigin } from '@/lib/config/image-cdn'
 import { getSiteUrl } from '@/lib/config/site-url'
+import { fontVariableClassNames } from './fonts'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -59,22 +59,6 @@ export const viewport: Viewport = {
   ],
 }
 
-// --font-cormorant (not --font-display) avoids self-reference in @theme.
-const cormorantGaramond = Cormorant_Garamond({
-  subsets: ['latin', 'cyrillic'],
-  weight: ['300', '400'],
-  style: ['normal', 'italic'],
-  display: 'swap',
-  variable: '--font-cormorant',
-})
-
-const jost = Jost({
-  subsets: ['latin', 'cyrillic'],
-  weight: ['200', '300', '400', '500'],
-  display: 'swap',
-  variable: '--font-jost',
-})
-
 // Page content lives under app/[locale]/ — this layout only handles <html>,
 // fonts, theme, and analytics scripts. Locale comes from the x-next-intl-locale
 // header so <html lang> is right without duplicating the layout.
@@ -86,11 +70,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const imageCdnOrigin = getImageCdnOrigin()
 
   return (
-    <html
-      lang={locale}
-      suppressHydrationWarning
-      className={`${cormorantGaramond.variable} ${jost.variable}`}
-    >
+    <html lang={locale} suppressHydrationWarning className={fontVariableClassNames}>
       <body className="flex min-h-screen flex-col font-sans antialiased">
         {/* Do NOT wrap in an explicit <head> — it breaks Next's metadata
             hoisting from child segments (description ends up in <body>). */}
