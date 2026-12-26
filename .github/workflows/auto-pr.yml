@@ -1,4 +1,10 @@
-name: Auto Create PR
+name: Auto PR and auto-merge
+
+# Push to a work branch -> ready PR -> GitHub merges it once required checks pass.
+# Uses AUTOMERGE_TOKEN (fine-grained PAT: this repo, Contents + Pull requests RW), not
+# GITHUB_TOKEN: GitHub does not start workflows from GITHUB_TOKEN events, so a PR opened
+# with it would get no CI, and its merge would not trigger `push: main` (CI, deploys).
+# Merge gating lives in the protect-main ruleset (required status checks), see #716.
 
 on:
   push:
@@ -8,61 +14,60 @@ on:
       - 'chore/**'
       - 'docs/**'
 
-jobs:
-  create-pr:
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+concurrency:
+  group: auto-pr-${{ github.ref }}
+  cancel-in-progress: false
 
-      - name: Create PR if not exists
+jobs:
+  open-pr-with-auto-merge:
+    name: Open PR and enable auto-merge
+    if: github.event.deleted == false
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Create PR if missing and enable auto-merge
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          # Passed via env, never interpolated into the script: commit text is untrusted input.
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
-          BRANCH="${GITHUB_REF#refs/heads/}"
 
-          EXISTING=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
-          if [ -n "$EXISTING" ]; then
-            echo "PR #$EXISTING already exists for branch $BRANCH — skipping."
-            exit 0
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret AUTOMERGE_TOKEN is not set. See docs/runbooks/ci-auto-merge.md"
+            exit 1
           fi
 
-          ISSUE=$(echo "$BRANCH" | grep -oE 'issue-[0-9]+' | grep -oE '[0-9]+' || true)
-          CLOSES=""
-          [ -n "$ISSUE" ] && CLOSES="Closes #$ISSUE"
+          PR_NUMBER=$(gh pr list --head "$BRANCH_NAME" --state open --json number --jq '.[0].number // empty')
 
-          TYPE=$(echo "$BRANCH" | cut -d'/' -f1)
-          SLUG=$(echo "$BRANCH" | sed 's|.*/||' | sed 's/issue-[0-9]*-//' | tr '-' ' ')
-          PR_TITLE="$TYPE: $SLUG"
+          if [ -z "$PR_NUMBER" ]; then
+            ISSUE_NUMBER=$(printf '%s' "$BRANCH_NAME" | grep -oE 'issue-[0-9]+' | grep -oE '[0-9]+' || true)
+            PR_TITLE=$(printf '%s\n' "$HEAD_COMMIT_MESSAGE" | head -n 1)
 
-          PR_BODY="## Why
+            {
+              echo "## Why"
+              echo
+              if [ -n "$ISSUE_NUMBER" ]; then echo "Closes #$ISSUE_NUMBER"; fi
+              echo
+              echo "## What changed"
+              echo
+              printf '%s\n' "$HEAD_COMMIT_MESSAGE"
+              echo
+              echo "_Opened automatically on push. Merges itself when all required checks pass._"
+            } > "$RUNNER_TEMP/pr-body.md"
 
-$CLOSES
+            PR_URL=$(gh pr create --base main --head "$BRANCH_NAME" --title "$PR_TITLE" --body-file "$RUNNER_TEMP/pr-body.md")
+            PR_NUMBER="${PR_URL##*/}"
+            echo "Opened PR #$PR_NUMBER"
+          else
+            # PRs opened by the old workflow were drafts; auto-merge never fires on a draft.
+            if [ "$(gh pr view "$PR_NUMBER" --json isDraft --jq .isDraft)" = "true" ]; then
+              gh pr ready "$PR_NUMBER"
+            fi
+            echo "PR #$PR_NUMBER already open"
+          fi
 
-## What changed
-
--
-
-## How to test
-
-1.
-
-## Checklist
-
-- [ ] No \`any\` types in TypeScript
-- [ ] \`pnpm lint\` passes
-- [ ] \`pnpm build\` passes locally
-- [ ] Self-reviewed the diff before opening PR"
-
-          gh pr create \
-            --base main \
-            --head "$BRANCH" \
-            --title "$PR_TITLE" \
-            --body "$PR_BODY" \
-            --draft
-
-          echo "Draft PR created for branch $BRANCH"
+          gh pr merge "$PR_NUMBER" --auto --squash
+          echo "Auto-merge enabled for PR #$PR_NUMBER"
