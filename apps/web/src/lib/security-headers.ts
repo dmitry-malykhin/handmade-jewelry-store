@@ -15,8 +15,8 @@ interface SecurityHeader {
 //   - www.googletagmanager.com — GTM container loader (GA4 + ads)
 //   - connect.facebook.net    — Facebook Pixel
 //   - static.klaviyo.com      — Klaviyo onsite tracking + forms
-//   - us.i.posthog.com,
-//     us-assets.i.posthog.com — PostHog autocapture (ingest + asset bundle)
+//   - us.i.posthog.com        — PostHog ingest. Its asset CDN is not listed: the SDK
+//     runs with disable_external_dependency_loading and a bundled recorder (#574)
 //   - www.clarity.ms          — Microsoft Clarity session replay
 //   - challenges.cloudflare.com — Turnstile CAPTCHA on the contact form (#577)
 const SCRIPT_SRC_HOSTS = [
@@ -25,7 +25,6 @@ const SCRIPT_SRC_HOSTS = [
   'https://connect.facebook.net',
   'https://static.klaviyo.com',
   'https://us.i.posthog.com',
-  'https://us-assets.i.posthog.com',
   'https://www.clarity.ms',
   'https://challenges.cloudflare.com',
 ]
