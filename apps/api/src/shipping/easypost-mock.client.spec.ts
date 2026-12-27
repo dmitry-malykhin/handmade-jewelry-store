@@ -163,4 +163,23 @@ describe('EasypostMockClient', () => {
       })
     })
   })
+
+  describe('verifyWebhookSignature (#767)', () => {
+    const ORIGINAL_NODE_ENV = process.env.NODE_ENV
+
+    afterEach(() => {
+      if (ORIGINAL_NODE_ENV === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = ORIGINAL_NODE_ENV
+    })
+
+    it('accepts unsigned events outside production', () => {
+      process.env.NODE_ENV = 'development'
+      expect(new EasypostMockClient().verifyWebhookSignature()).toBe(true)
+    })
+
+    it('rejects every event in production, where it has no secret to verify against', () => {
+      process.env.NODE_ENV = 'production'
+      expect(new EasypostMockClient().verifyWebhookSignature()).toBe(false)
+    })
+  })
 })

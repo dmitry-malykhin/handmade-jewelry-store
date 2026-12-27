@@ -20,8 +20,9 @@ const TRACKER_STATUSES: ReadonlySet<TrackerStatus> = new Set([
  *
  * - `purchaseLabel` fabricates deterministic ids + a placeholder label URL so
  *   the admin UI can be exercised end-to-end without a real account.
- * - `verifyWebhookSignature` accepts anything — webhook endpoint guards on
- *   `isLiveMode` to decide whether to enforce signature checks.
+ * - `verifyWebhookSignature` has no secret to check against, so it accepts
+ *   everything outside production (local tracker testing) and nothing in
+ *   production, where a forged `delivered` event would move orders (#767).
  * - `parseTrackerEvent` understands the canonical EasyPost payload shape so
  *   the real client's parser can be dropped in unchanged.
  */
@@ -60,9 +61,7 @@ export class EasypostMockClient implements EasyPostClient {
   }
 
   verifyWebhookSignature(): boolean {
-    // No secret in dry-run — accept everything. Live mode replaces this with
-    // an HMAC check against process.env.EASYPOST_WEBHOOK_SECRET.
-    return true
+    return process.env.NODE_ENV !== 'production'
   }
 
   parseTrackerEvent(rawPayload: unknown): TrackerEvent | null {

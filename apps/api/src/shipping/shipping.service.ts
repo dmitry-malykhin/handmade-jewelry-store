@@ -160,6 +160,14 @@ export class ShippingService {
     rawBody: string,
     signature: string | undefined,
   ): Promise<{ processed: boolean; deliveredOrderId?: string }> {
+    // #767: without a live client there is no secret to verify against, so any
+    // caller could forge `delivered` (order e-mails, loyalty points). 2xx so a
+    // misconfigured EasyPost subscription does not retry forever.
+    if (process.env.NODE_ENV === 'production' && !this.easyPostClient.isLiveMode) {
+      this.logger.warn({ msg: 'easypost.webhook_rejected_mock_mode' })
+      return { processed: false }
+    }
+
     if (!this.easyPostClient.verifyWebhookSignature(rawBody, signature)) {
       throw new BadRequestException('Invalid webhook signature')
     }
