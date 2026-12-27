@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service'
 import { UsersService } from '../users/users.service'
 import { AuthService } from './auth.service'
 import { MfaService } from './mfa/mfa.service'
+import { PwnedPasswordsChecker } from '../common/security/pwned-passwords/pwned-passwords-checker'
 import {
   suite as $allureSuite,
   subSuite as $allureSubSuite,
@@ -99,6 +100,10 @@ const mockEmailService = {
   sendAccountLockedNotice: jest.fn().mockResolvedValue(undefined),
 }
 
+const mockPwnedPasswordsChecker = {
+  isPasswordBreached: jest.fn().mockResolvedValue(false),
+}
+
 const mockMfaService = {
   issueChallengeToken: jest.fn().mockResolvedValue('mfa-challenge-token'),
   verifyChallengeToken: jest.fn(),
@@ -149,6 +154,7 @@ describe('AuthService', () => {
         { provide: EmailService, useValue: mockEmailService },
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: MfaService, useValue: mockMfaService },
+        { provide: PwnedPasswordsChecker, useValue: mockPwnedPasswordsChecker },
       ],
     }).compile()
 
@@ -926,6 +932,7 @@ describe('AuthService', () => {
       mockPrismaService.user.update.mockResolvedValueOnce(mockUser)
 
       await authService.forgotPassword('test@example.com')
+      await new Promise((resolve) => setImmediate(resolve))
 
       expect(mockPrismaService.user.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -950,6 +957,65 @@ describe('AuthService', () => {
 
       await expect(authService.forgotPassword('unknown@example.com')).resolves.toBeUndefined()
       expect(mockPrismaService.user.update).not.toHaveBeenCalled()
+    })
+
+    it('answers before the token is hashed, so a known e-mail is not slower than an unknown one (#765)', async () => {
+      mockUsersService.findByEmail.mockResolvedValueOnce(mockUser)
+      // A hash that never finishes: if forgotPassword awaited it, this test would time out.
+      mockBcryptHash.mockReturnValueOnce(new Promise(() => undefined))
+
+      await expect(authService.forgotPassword('test@example.com')).resolves.toBeUndefined()
+      expect(mockBcryptHash).toHaveBeenCalledTimes(1)
+      expect(mockPrismaService.user.update).not.toHaveBeenCalled()
+    })
+
+    it('logs, without throwing, when issuing the token fails after the response', async () => {
+      mockUsersService.findByEmail.mockResolvedValueOnce(mockUser)
+      mockPrismaService.user.update.mockRejectedValueOnce(new Error('database unavailable'))
+
+      await expect(authService.forgotPassword('test@example.com')).resolves.toBeUndefined()
+      await new Promise((resolve) => setImmediate(resolve))
+      expect(mockEmailService.sendPasswordReset).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('breached-password check (#765)', () => {
+    async function expectPasswordBreachedRejection(passwordChangeAttempt: Promise<unknown>) {
+      await expect(passwordChangeAttempt).rejects.toMatchObject({
+        response: { errorCode: 'PASSWORD_BREACHED' },
+      })
+    }
+
+    beforeEach(() => {
+      mockPwnedPasswordsChecker.isPasswordBreached.mockResolvedValueOnce(true)
+    })
+
+    it('register refuses a breached password before creating the user', async () => {
+      mockUsersService.findByEmail.mockResolvedValueOnce(null)
+      await expectPasswordBreachedRejection(authService.register('new@example.com', 'Password123'))
+      expect(mockUsersService.createUser).not.toHaveBeenCalled()
+    })
+
+    it('resetPassword refuses a breached password and keeps the old one', async () => {
+      mockPrismaService.user.findUnique.mockResolvedValueOnce({
+        ...mockUser,
+        passwordResetToken: 'hashed_reset_token',
+        passwordResetTokenAt: new Date(),
+      })
+      mockBcryptCompare.mockResolvedValueOnce(true)
+      await expectPasswordBreachedRejection(
+        authService.resetPassword('plain-uuid-token', 'Password123'),
+      )
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled()
+    })
+
+    it('changePassword refuses a breached password and keeps the old one', async () => {
+      mockUsersService.findById.mockResolvedValueOnce(mockUser)
+      mockUsersService.verifyPassword.mockResolvedValueOnce(true)
+      await expectPasswordBreachedRejection(
+        authService.changePassword(mockUser.id, MOCK_TOKEN_ID, 'current_password', 'Password123'),
+      )
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled()
     })
   })
 

@@ -81,4 +81,24 @@ describe('HttpExceptionFilter.catch()', () => {
 
     expect(json.mock.calls[0][0].message).toBe('Bad input')
   })
+  it('passes a string errorCode from the exception body through to the client', () => {
+    const { host, json } = buildHost('/api/auth/register')
+
+    filter.catch(
+      new BadRequestException({ message: 'Breached', errorCode: 'PASSWORD_BREACHED' }),
+      host,
+    )
+
+    expect(json.mock.calls[0][0].errorCode).toBe('PASSWORD_BREACHED')
+  })
+
+  it('omits errorCode when the exception body has none or it is not a string', () => {
+    const { host, json } = buildHost('/api/x')
+
+    filter.catch(new BadRequestException({ message: 'Bad', errorCode: 42 }), host)
+    filter.catch(new BadRequestException('Bad input'), host)
+
+    expect(json.mock.calls[0][0]).not.toHaveProperty('errorCode')
+    expect(json.mock.calls[1][0]).not.toHaveProperty('errorCode')
+  })
 })

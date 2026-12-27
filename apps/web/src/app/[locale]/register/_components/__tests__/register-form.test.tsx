@@ -225,6 +225,51 @@ describe('RegisterForm — error handling', () => {
     })
   })
 
+  it('asks for a different password when the API reports it as breached', async () => {
+    server.use(
+      http.post('http://localhost:4000/api/auth/register', () => {
+        return HttpResponse.json(
+          { message: 'Breached', errorCode: 'PASSWORD_BREACHED' },
+          { status: 400 },
+        )
+      }),
+    )
+
+    render(<RegisterForm />)
+
+    await userEvent.type(screen.getByLabelText('Email'), 'user@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'Password123')
+    await userEvent.click(screen.getByLabelText(/terms of service/i))
+    await userEvent.click(screen.getByRole('button', { name: 'Create Account' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/known data breach/)
+    })
+  })
+
+  it('rejects a password over 72 bytes without calling the API', async () => {
+    let registerRequestCount = 0
+    server.use(
+      http.post('http://localhost:4000/api/auth/register', () => {
+        registerRequestCount += 1
+        return HttpResponse.json({}, { status: 201 })
+      }),
+    )
+
+    render(<RegisterForm />)
+
+    await userEvent.type(screen.getByLabelText('Email'), 'user@example.com')
+    // 26 Cyrillic letters are 52 bytes, so this 47-character password is 73 bytes.
+    await userEvent.type(screen.getByLabelText('Password'), 'Aa1' + 'ж'.repeat(26) + 'b'.repeat(18))
+    await userEvent.click(screen.getByLabelText(/terms of service/i))
+    await userEvent.click(screen.getByRole('button', { name: 'Create Account' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/at most 72 bytes/)
+    })
+    expect(registerRequestCount).toBe(0)
+  })
+
   it('shows generic error message when API returns an unexpected error', async () => {
     server.use(
       http.post('http://localhost:4000/api/auth/register', () => {

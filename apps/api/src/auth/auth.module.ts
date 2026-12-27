@@ -17,6 +17,7 @@ import { RolesGuard } from './guards/roles.guard'
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy'
 import { JwtStrategy } from './strategies/jwt.strategy'
 import { LocalStrategy } from './strategies/local.strategy'
+import { PwnedPasswordsChecker } from '../common/security/pwned-passwords/pwned-passwords-checker'
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { LocalStrategy } from './strategies/local.strategy'
   providers: [
     AuthService,
     MfaService,
+    PwnedPasswordsChecker,
     SessionsService,
     LocalStrategy,
     JwtStrategy,

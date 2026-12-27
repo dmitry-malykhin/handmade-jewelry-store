@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { changePassword } from '@/lib/api/auth'
 import { ApiError } from '@/lib/api/client'
+import { findPasswordRuleViolation, isBreachedPasswordError } from '@/lib/auth/password-rules'
 import { useAuthStore } from '@/store/auth.store'
 
 export function ChangePasswordForm() {
@@ -21,8 +22,9 @@ export function ChangePasswordForm() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   function validatePasswordStrength(value: string): string | null {
-    if (value.length < 8) return t('errorWeak')
-    if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(value)) return t('errorWeak')
+    const passwordRuleViolation = findPasswordRuleViolation(value)
+    if (passwordRuleViolation === 'weak') return t('errorWeak')
+    if (passwordRuleViolation === 'tooLong') return t('errorTooLong')
     return null
   }
 
@@ -56,6 +58,10 @@ export function ChangePasswordForm() {
       setNewPassword('')
       setConfirmPassword('')
     } catch (error) {
+      if (isBreachedPasswordError(error)) {
+        setValidationError(t('errorBreached'))
+        return
+      }
       const message = error instanceof ApiError ? error.message : t('errorGeneric')
       setValidationError(message)
     } finally {

@@ -676,7 +676,9 @@
     "mfaRecoveryCodesTitle": "Guarda tus códigos de recuperación",
     "mfaRecoveryCodesDescription": "Si pierdes el acceso a tu aplicación de autenticación, cada uno de estos códigos te permite iniciar sesión una vez. Guárdalos en un lugar seguro, como un gestor de contraseñas. No se volverán a mostrar.",
     "mfaRecoveryCodesListLabel": "Códigos de recuperación",
-    "mfaRecoveryCodesSaved": "He guardado estos códigos"
+    "mfaRecoveryCodesSaved": "He guardado estos códigos",
+    "errorPasswordTooLong": "La contraseña es demasiado larga. Usa como máximo 72 bytes (las letras acentuadas y los emojis ocupan más de uno).",
+    "errorPasswordBreached": "Esta contraseña ha aparecido en una filtración de datos conocida. Elige otra, por favor."
   },
   "productDetail": {
     "metaDescriptionFallback": "Pieza {title} hecha a mano — única en su tipo.",
@@ -1413,7 +1415,9 @@
         "errorWeak": "La contraseña debe tener al menos 8 caracteres con mayúscula, minúscula y un número.",
         "errorMismatch": "Las nuevas contraseñas no coinciden.",
         "errorUnauthorized": "Debes iniciar sesión para cambiar tu contraseña.",
-        "errorGeneric": "No se pudo actualizar la contraseña. Inténtalo de nuevo."
+        "errorGeneric": "No se pudo actualizar la contraseña. Inténtalo de nuevo.",
+        "errorTooLong": "La contraseña es demasiado larga. Usa como máximo 72 bytes (las letras acentuadas y los emojis ocupan más de uno).",
+        "errorBreached": "Esta contraseña ha aparecido en una filtración de datos conocida. Elige otra, por favor."
       },
       "sessions": {
         "title": "Dónde has iniciado sesión",

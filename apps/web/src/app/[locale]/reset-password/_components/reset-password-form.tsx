@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { resetPassword } from '@/lib/api/auth'
 import { ApiError } from '@/lib/api/client'
+import { findPasswordRuleViolation, isBreachedPasswordError } from '@/lib/auth/password-rules'
 
 export function ResetPasswordForm() {
   const t = useTranslations('auth')
@@ -39,8 +40,9 @@ export function ResetPasswordForm() {
   }
 
   function validatePasswordStrength(value: string): string | null {
-    if (value.length < 8) return t('errorPasswordWeak')
-    if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(value)) return t('errorPasswordWeak')
+    const passwordRuleViolation = findPasswordRuleViolation(value)
+    if (passwordRuleViolation === 'weak') return t('errorPasswordWeak')
+    if (passwordRuleViolation === 'tooLong') return t('errorPasswordTooLong')
     return null
   }
 
@@ -68,6 +70,10 @@ export function ResetPasswordForm() {
       toast.success(t('resetPasswordSuccessMessage'))
       router.push('/login')
     } catch (error) {
+      if (isBreachedPasswordError(error)) {
+        setValidationError(t('errorPasswordBreached'))
+        return
+      }
       const message = error instanceof ApiError ? error.message : t('resetPasswordInvalidToken')
       setValidationError(message)
     } finally {

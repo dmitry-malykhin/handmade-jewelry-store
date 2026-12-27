@@ -676,7 +676,9 @@
     "mfaRecoveryCodesTitle": "Save your recovery codes",
     "mfaRecoveryCodesDescription": "If you lose access to your authenticator app, each of these codes lets you sign in once. Keep them somewhere safe, such as a password manager. They will not be shown again.",
     "mfaRecoveryCodesListLabel": "Recovery codes",
-    "mfaRecoveryCodesSaved": "I have saved these codes"
+    "mfaRecoveryCodesSaved": "I have saved these codes",
+    "errorPasswordTooLong": "Password is too long. Use at most 72 bytes (accented letters and emoji count as more than one).",
+    "errorPasswordBreached": "This password has appeared in a known data breach. Please choose a different one."
   },
   "productDetail": {
     "metaDescriptionFallback": "Handmade {title} — one of a kind, crafted by hand.",
@@ -1413,7 +1415,9 @@
         "errorWeak": "Password must be at least 8 characters with uppercase, lowercase, and a number.",
         "errorMismatch": "New passwords do not match.",
         "errorUnauthorized": "You must be signed in to change your password.",
-        "errorGeneric": "Could not update password. Please try again."
+        "errorGeneric": "Could not update password. Please try again.",
+        "errorTooLong": "Password is too long. Use at most 72 bytes (accented letters and emoji count as more than one).",
+        "errorBreached": "This password has appeared in a known data breach. Please choose a different one."
       },
       "sessions": {
         "title": "Where you're signed in",
