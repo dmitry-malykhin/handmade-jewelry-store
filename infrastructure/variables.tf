@@ -141,3 +141,15 @@ variable "redis_node_type" {
   type        = string
   default     = "cache.t4g.micro"
 }
+
+variable "github_repository" {
+  description = "owner/name of the repository whose production environment may deploy (OIDC)."
+  type        = string
+  default     = "dmitry-malykhin/handmade-jewelry-store"
+}
+
+variable "create_github_oidc_provider" {
+  description = "Set false if the AWS account already has the GitHub Actions OIDC provider."
+  type        = bool
+  default     = true
+}

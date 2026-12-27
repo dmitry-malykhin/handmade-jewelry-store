@@ -34,7 +34,7 @@ infrastructure/
     ├── cdn/                  # S3 + CloudFront + OAC + bucket policy
     ├── dns/                  # Route53 zone + ACM cert (optional)
     ├── observability/        # CloudWatch alarms + SNS (optional, #89)
-    └── deploy-iam/           # GitHub Actions IAM user + access keys
+    └── deploy-iam/           # GitHub Actions OIDC deploy role (no access keys)
 ```
 
 ## Tooling
@@ -103,8 +103,7 @@ tofu apply tf.plan
 
 # 6. Save outputs for the deploy pipeline / GitHub Secrets
 tofu output                                      # human-readable
-tofu output -raw github_actions_access_key_id    # single value
-tofu output -raw github_actions_secret_access_key   # sensitive
+tofu output -raw github_actions_deploy_role_arn  # AWS_DEPLOY_ROLE_ARN, production environment
 ```
 
 ## Topology

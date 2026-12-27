@@ -75,12 +75,7 @@ output "route53_name_servers" {
 
 # ── CI deploy IAM ───────────────────────────────────────────────────────────
 
-output "github_actions_access_key_id" {
-  value = module.deploy_iam.access_key_id
-}
-
-output "github_actions_secret_access_key" {
-  description = "Sensitive — saved into GitHub Secrets, never logged."
-  value       = module.deploy_iam.secret_access_key
-  sensitive   = true
+output "github_actions_deploy_role_arn" {
+  description = "GitHub production environment secret AWS_DEPLOY_ROLE_ARN (OIDC, no access keys)."
+  value       = module.deploy_iam.deploy_role_arn
 }

@@ -35,6 +35,11 @@ resource "aws_db_instance" "this" {
   multi_az               = false
   storage_encrypted      = true
 
+  # A routine apply that replaces the instance, or a stray `destroy`, must not take the
+  # production database with it (#771). Turning protection off is a deliberate two-step
+  # change: set the variable, apply, then remove the instance.
+  deletion_protection = var.deletion_protection
+
   backup_retention_period   = 7
   skip_final_snapshot       = false
   final_snapshot_identifier = "${var.project_name}-db-final-${formatdate("YYYYMMDDhhmmss", timestamp())}"
