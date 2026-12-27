@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service'
 import { issueOrderAccessToken } from '../orders/order-access-token'
 import { isValidOrderStatusTransition } from '../orders/order-status.transitions'
 import { buildItemsToMakeNote, claimReadyStockForPaidOrder } from '../orders/ready-stock-claim'
+import { releaseDiscountUsageForUnpaidCancel } from '../discounts/discount-usage-release'
 import { SlackNotifierService } from './slack-notifier.service'
 import { StripeService } from './stripe.service'
 
@@ -171,6 +172,10 @@ export class StripeWebhooksService {
               },
             },
           },
+        })
+        await releaseDiscountUsageForUnpaidCancel(transaction, {
+          previousStatus: payment.order.status,
+          discountCode: payment.order.discountCode,
         })
       }
     })

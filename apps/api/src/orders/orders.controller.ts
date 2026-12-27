@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common'
 import { Throttle } from '@nestjs/throttler'
+import { ORDERS_DAILY_THROTTLER } from '../common/rate-limit/api-throttlers'
 import { Role, type User } from '@prisma/client'
 import type { Request } from 'express'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
@@ -33,7 +34,12 @@ export class OrdersController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  // The daily cap bounds discount-code guessing through checkout (#825). 50 leaves room
+  // for shoppers behind one NAT who reopen the payment step, which creates an order.
+  @Throttle({
+    default: { limit: 10, ttl: 60_000 },
+    [ORDERS_DAILY_THROTTLER]: { limit: 50, ttl: 86_400_000 },
+  })
   @UseGuards(OptionalJwtAuthGuard)
   create(
     @Body() createOrderDto: CreateOrderDto,

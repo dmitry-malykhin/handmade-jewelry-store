@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common'
 import { OrderStatus, StockType } from '@prisma/client'
 import * as Sentry from '@sentry/nestjs'
 import { getFrontendUrl } from '../common/config/urls'
+import { releaseDiscountUsageForUnpaidCancel } from '../discounts/discount-usage-release'
 import { JwtService } from '@nestjs/jwt'
 import { EmailService } from '../email/email.service'
 import type { ReviewRequestItem } from '../email/templates/review-request.template'
@@ -94,6 +95,10 @@ export class OrdersStatusService {
       }
       if (updateOrderStatusDto.status === OrderStatus.CANCELLED) {
         await this.loyaltyService.reverseForCancellationOrRefund(tx, next)
+        await releaseDiscountUsageForUnpaidCancel(tx, {
+          previousStatus: order.status,
+          discountCode: next.discountCode,
+        })
       }
 
       return next

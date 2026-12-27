@@ -18,7 +18,7 @@ import { EmailService } from '../email/email.service'
 import { LoyaltyService } from '../loyalty/loyalty.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { CreateOrderDto } from './dto/create-order.dto'
-import { OrdersCreateService } from './orders-create.service'
+import { INVALID_DISCOUNT_CODE_MESSAGE, OrdersCreateService } from './orders-create.service'
 import { OrdersExportService } from './orders-export.service'
 import { OrdersQueryService } from './orders-query.service'
 import { OrdersStatusService } from './orders-status.service'
@@ -80,6 +80,9 @@ const mockPrismaService = {
   },
   product: {
     findMany: jest.fn(),
+  },
+  discount: {
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
   },
   orderTerms: {
     create: jest.fn(),
@@ -256,6 +259,26 @@ describe('OrdersService', () => {
       expect(callData.data.discountCode).toBe('WELCOME10')
       expect(callData.data.discountAmountCents).toBe(1000)
       expect(callData.data.discountType).toBe(DiscountType.PERCENTAGE)
+    })
+
+    it('hides why a code failed so checkout is not a code-guessing oracle (#825)', async () => {
+      mockDiscountsService.applyOnOrderCreate.mockRejectedValueOnce(
+        new BadRequestException('Discount code "GUESS1" not found'),
+      )
+
+      await expect(
+        ordersService.create(
+          {
+            items: [mockOrderItem],
+            shippingAddress: mockShippingAddress,
+            subtotal: 100,
+            shippingCost: 0,
+            total: 100,
+            discountCode: 'GUESS1',
+          },
+          null,
+        ),
+      ).rejects.toThrow(INVALID_DISCOUNT_CODE_MESSAGE)
     })
 
     it('propagates BadRequestException from applyOnOrderCreate — no order is created', async () => {
@@ -917,6 +940,26 @@ describe('OrdersService', () => {
       }
 
       expect(mockPrismaService.order.update).not.toHaveBeenCalled()
+    })
+
+    it('gives the discount use back when the admin cancels an unpaid order (#825)', async () => {
+      const pendingOrderWithCode = {
+        ...mockCreatedOrder,
+        status: OrderStatus.PENDING,
+        discountCode: 'SPRING10',
+      }
+      mockPrismaService.order.findUnique.mockResolvedValue(pendingOrderWithCode)
+      mockPrismaService.order.update.mockResolvedValue({
+        ...pendingOrderWithCode,
+        status: OrderStatus.CANCELLED,
+      })
+
+      await ordersService.updateStatus('order-1', { status: OrderStatus.CANCELLED })
+
+      expect(mockPrismaService.discount.updateMany).toHaveBeenCalledWith({
+        where: { code: 'SPRING10', usageCount: { gt: 0 } },
+        data: { usageCount: { decrement: 1 } },
+      })
     })
 
     it('sends shipping notification email when transitioning to SHIPPED with guest email', async () => {

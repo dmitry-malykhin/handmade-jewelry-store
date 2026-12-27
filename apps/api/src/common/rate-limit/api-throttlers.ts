@@ -7,6 +7,7 @@ const ONE_DAY_MS = 86_400_000
 export const CONTACT_DAILY_THROTTLER = 'contactDaily'
 export const NEWSLETTER_DAILY_THROTTLER = 'newsletterDaily'
 export const DISCOUNTS_DAILY_THROTTLER = 'discountsDaily'
+export const ORDERS_DAILY_THROTTLER = 'ordersDaily'
 
 // Key @Throttle() writes per throttler name. @nestjs/throttler v6 keeps its constants
 // private; rate-limit.spec.ts fails if the library ever renames it.
@@ -37,5 +38,6 @@ export function buildApiThrottlers(): ThrottlerOptions[] {
     buildOptInDailyThrottler(CONTACT_DAILY_THROTTLER),
     buildOptInDailyThrottler(NEWSLETTER_DAILY_THROTTLER),
     buildOptInDailyThrottler(DISCOUNTS_DAILY_THROTTLER),
+    buildOptInDailyThrottler(ORDERS_DAILY_THROTTLER),
   ]
 }
