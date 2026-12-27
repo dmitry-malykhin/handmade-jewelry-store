@@ -126,6 +126,9 @@ importers:
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
+      helmet:
+        specifier: ^9.0.0
+        version: 9.0.0
       ioredis:
         specifier: ^6.2.0
         version: 6.2.0
@@ -4987,6 +4990,10 @@ packages:
 
   headers-polyfill@4.0.3:
     resolution: {integrity: sha512-IScLbePpkvO846sIwOtOTDjutRMWdXdJmXdMvk6gCBHxFO8d+QKOQedyZSxFTTFYRSmlgSTDtXqqq4pcenBXLQ==}
+
+  helmet@9.0.0:
+    resolution: {integrity: sha512-qUB7OsI+3U0xCSYLJZE10TwIwG+I87WtJYUhSc/A/uEiWMYW8y425Ey8OODnZXm+P8WCr8qdtWEMHnH2D/bgfg==}
+    engines: {node: '>=22.0.0'}
 
   html-encoding-sniffer@6.0.0:
     resolution: {integrity: sha512-CV9TW3Y3f8/wT0BRFc1/KAVQ3TUHiXmaAb6VW9vtiMFf7SLoMd1PdAc4W3KFOFETBJUb90KatHqlsZMWV+R9Gg==}
@@ -12778,6 +12785,8 @@ snapshots:
       '@types/hast': 3.0.4
 
   headers-polyfill@4.0.3: {}
+
+  helmet@9.0.0: {}
 
   html-encoding-sniffer@6.0.0(@noble/hashes@1.8.0):
     dependencies:

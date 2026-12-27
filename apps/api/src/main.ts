@@ -10,6 +10,7 @@ import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston'
 import { ProxyAgent, setGlobalDispatcher } from 'undici'
 import { configureBodyParsers } from './common/config/body-parsers'
 import { isAllowedCorsOrigin } from './common/config/cors'
+import { configureSecurityHeaders } from './common/config/security-headers'
 import { AppModule } from './app.module'
 import { assertProductionEnv } from './common/config/required-env'
 import { HttpExceptionFilter } from './common/filters/http-exception.filter'
@@ -36,6 +37,8 @@ async function bootstrap() {
   app.use(createTrustedProxyClientIpMiddleware(process.env.PROXY_SHARED_SECRET))
 
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER))
+
+  configureSecurityHeaders(app)
 
   app.setGlobalPrefix('api')
 
