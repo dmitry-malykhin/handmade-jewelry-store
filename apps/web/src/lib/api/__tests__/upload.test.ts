@@ -32,7 +32,7 @@ describe('upload — isAllowedImageType', () => {
 })
 
 describe('upload — requestPresignedUrl', () => {
-  it('POSTs filename + contentType with bearer auth and returns the URLs', async () => {
+  it('POSTs contentType + file size with bearer auth and returns the URLs', async () => {
     let receivedBody: unknown = null
     let receivedAuth: string | null = null
     server.use(
@@ -46,9 +46,9 @@ describe('upload — requestPresignedUrl', () => {
       }),
     )
 
-    const result = await requestPresignedUrl('photo.jpg', 'image/jpeg', 'token-x')
+    const result = await requestPresignedUrl('image/jpeg', 2048, 'token-x')
 
-    expect(receivedBody).toEqual({ fileName: 'photo.jpg', contentType: 'image/jpeg' })
+    expect(receivedBody).toEqual({ contentType: 'image/jpeg', fileSizeBytes: 2048 })
     expect(receivedAuth).toBe('Bearer token-x')
     expect(result.publicUrl).toMatch(/\/products\/abc\.jpg$/)
   })
