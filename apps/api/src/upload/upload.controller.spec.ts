@@ -44,26 +44,23 @@ describe('UploadController', () => {
       mockUploadService.generatePresignedUrl.mockResolvedValue(mockPresignedUrlResponse)
 
       const result = await uploadController.generatePresignedUrl({
-        fileName: 'ring.jpg',
         contentType: 'image/jpeg',
+        fileSizeBytes: 2048,
       })
 
       expect(result).toEqual(mockPresignedUrlResponse)
-      expect(mockUploadService.generatePresignedUrl).toHaveBeenCalledWith('ring.jpg', 'image/jpeg')
+      expect(mockUploadService.generatePresignedUrl).toHaveBeenCalledWith('image/jpeg', 2048)
     })
 
     it('returns uploadUrl and publicUrl for valid webp request', async () => {
       mockUploadService.generatePresignedUrl.mockResolvedValue(mockPresignedUrlResponse)
 
       await uploadController.generatePresignedUrl({
-        fileName: 'necklace.webp',
         contentType: 'image/webp',
+        fileSizeBytes: 4096,
       })
 
-      expect(mockUploadService.generatePresignedUrl).toHaveBeenCalledWith(
-        'necklace.webp',
-        'image/webp',
-      )
+      expect(mockUploadService.generatePresignedUrl).toHaveBeenCalledWith('image/webp', 4096)
     })
 
     it('propagates InternalServerErrorException when service throws', async () => {
@@ -72,7 +69,7 @@ describe('UploadController', () => {
       )
 
       await expect(
-        uploadController.generatePresignedUrl({ fileName: 'ring.jpg', contentType: 'image/jpeg' }),
+        uploadController.generatePresignedUrl({ contentType: 'image/jpeg', fileSizeBytes: 2048 }),
       ).rejects.toThrow('Failed to generate upload URL')
     })
   })

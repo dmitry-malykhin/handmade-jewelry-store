@@ -3,12 +3,21 @@ import { ConfigService } from '@nestjs/config'
 import { PutObjectCommand, S3Client, type S3ClientConfig } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { randomUUID } from 'crypto'
-import { extname } from 'path'
 import type { AllowedImageContentType } from './dto/presigned-url-request.dto'
 import type { PresignedUrlResponseDto } from './dto/presigned-url-response.dto'
 
 const PRESIGNED_URL_TTL_SECONDS = 300 // 5 minutes
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024 // 5 MB
+
+// Extension follows the validated content type, never the client file name (#770).
+const FILE_EXTENSION_BY_CONTENT_TYPE: Record<AllowedImageContentType, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+}
+
+// The presigner leaves standard headers unsigned unless listed here. Signing them makes
+// S3 and R2 reject an upload whose size or type differs from what the admin requested.
+const SIGNED_UPLOAD_HEADERS = new Set(['content-length', 'content-type'])
 
 @Injectable()
 export class UploadService {
@@ -37,28 +46,26 @@ export class UploadService {
   }
 
   async generatePresignedUrl(
-    fileName: string,
     contentType: AllowedImageContentType,
+    fileSizeBytes: number,
   ): Promise<PresignedUrlResponseDto> {
     const bucketName = this.configService.getOrThrow<string>('AWS_S3_BUCKET')
     const publicUrlPrefix = this.configService.getOrThrow<string>('AWS_S3_PUBLIC_URL_PREFIX')
 
-    const extension = extname(fileName).toLowerCase() || '.jpg'
-    // UUID key — never expose the original filename (path traversal / PII leak).
-    const s3Key = `products/${randomUUID()}${extension}`
+    const s3Key = `products/${randomUUID()}${FILE_EXTENSION_BY_CONTENT_TYPE[contentType]}`
 
     const command = new PutObjectCommand({
       Bucket: bucketName,
       Key: s3Key,
       ContentType: contentType,
-      // Server-side size cap — protects against bypassed client validation.
-      Metadata: { 'max-size': String(MAX_FILE_SIZE_BYTES) },
+      ContentLength: fileSizeBytes,
     })
 
     try {
       const s3Client = this.buildS3Client()
       const uploadUrl = await getSignedUrl(s3Client, command, {
         expiresIn: PRESIGNED_URL_TTL_SECONDS,
+        signableHeaders: SIGNED_UPLOAD_HEADERS,
       })
       const publicUrl = `${publicUrlPrefix}/${s3Key}`
 

@@ -95,8 +95,8 @@ export function ProductImageUpload({
 
       try {
         const { uploadUrl, publicUrl } = await requestPresignedUrl(
-          item.file.name,
           item.file.type as AllowedImageMimeType,
+          item.file.size,
           accessToken,
         )
 

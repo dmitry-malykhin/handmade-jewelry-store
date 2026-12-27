@@ -77,7 +77,7 @@ describe('UploadService', () => {
         'https://test-bucket.s3.amazonaws.com/products/uuid.jpg?X-Amz-Signature=abc'
       mockGetSignedUrl.mockResolvedValue(mockSignedUrl)
 
-      const result = await uploadService.generatePresignedUrl('photo.jpg', 'image/jpeg')
+      const result = await uploadService.generatePresignedUrl('image/jpeg', 2048)
 
       expect(result.uploadUrl).toBe(mockSignedUrl)
       // publicUrl must follow products/{uuid}.{ext} pattern
@@ -86,18 +86,37 @@ describe('UploadService', () => {
       )
     })
 
-    it('uses original file extension in the s3 key', async () => {
+    it.each([
+      ['image/jpeg', '.jpg'],
+      ['image/png', '.png'],
+      ['image/webp', '.webp'],
+    ] as const)(
+      'derives the key extension from %s, never from a file name',
+      async (contentType, extension) => {
+        mockGetSignedUrl.mockResolvedValue('https://signed-url')
+
+        const result = await uploadService.generatePresignedUrl(contentType, 2048)
+
+        expect(result.publicUrl.endsWith(extension)).toBe(true)
+      },
+    )
+
+    it('signs the exact size and content type so storage rejects any other body (#770)', async () => {
       mockGetSignedUrl.mockResolvedValue('https://signed-url')
 
-      const result = await uploadService.generatePresignedUrl('banner.png', 'image/png')
+      await uploadService.generatePresignedUrl('image/png', 2048)
 
-      expect(result.publicUrl).toMatch(/\.png$/)
+      const [, signedCommand, presignOptions] = mockGetSignedUrl.mock.calls[0] ?? []
+      expect((signedCommand as unknown as { input: Record<string, unknown> }).input).toEqual(
+        expect.objectContaining({ ContentType: 'image/png', ContentLength: 2048 }),
+      )
+      expect(presignOptions?.signableHeaders).toEqual(new Set(['content-length', 'content-type']))
     })
 
     it('throws InternalServerErrorException when getSignedUrl fails', async () => {
       mockGetSignedUrl.mockRejectedValue(new Error('AWS credentials invalid'))
 
-      await expect(uploadService.generatePresignedUrl('photo.jpg', 'image/jpeg')).rejects.toThrow(
+      await expect(uploadService.generatePresignedUrl('image/jpeg', 2048)).rejects.toThrow(
         InternalServerErrorException,
       )
     })
@@ -107,7 +126,7 @@ describe('UploadService', () => {
     it('omits endpoint when AWS_S3_ENDPOINT is unset (default AWS S3)', async () => {
       mockGetSignedUrl.mockResolvedValue('https://signed-url')
 
-      await uploadService.generatePresignedUrl('photo.jpg', 'image/jpeg')
+      await uploadService.generatePresignedUrl('image/jpeg', 2048)
 
       const passedConfig = mockS3Client.mock.calls[0]?.[0]
       expect(passedConfig?.endpoint).toBeUndefined()
@@ -120,7 +139,7 @@ describe('UploadService', () => {
       })
       mockGetSignedUrl.mockResolvedValue('https://signed-url')
 
-      await r2Service.generatePresignedUrl('photo.jpg', 'image/jpeg')
+      await r2Service.generatePresignedUrl('image/jpeg', 2048)
 
       const passedConfig = mockS3Client.mock.calls.at(-1)?.[0]
       expect(passedConfig?.endpoint).toBe('https://abcdef.r2.cloudflarestorage.com')

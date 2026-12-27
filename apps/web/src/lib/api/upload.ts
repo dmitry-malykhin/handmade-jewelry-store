@@ -15,14 +15,16 @@ export function isAllowedImageType(mimeType: string): mimeType is AllowedImageMi
   return (ALLOWED_IMAGE_TYPES as readonly string[]).includes(mimeType)
 }
 
+// The API signs the exact size and type into the URL (#770), so the PUT must send the
+// same file that was described here.
 export async function requestPresignedUrl(
-  fileName: string,
   contentType: AllowedImageMimeType,
+  fileSizeBytes: number,
   accessToken: string,
 ): Promise<PresignedUrlResponse> {
   return apiClient<PresignedUrlResponse>('/api/upload/presigned-url', {
     method: 'POST',
-    body: JSON.stringify({ fileName, contentType }),
+    body: JSON.stringify({ contentType, fileSizeBytes }),
     headers: { Authorization: `Bearer ${accessToken}` },
   })
 }

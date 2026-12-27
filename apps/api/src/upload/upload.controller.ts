@@ -16,8 +16,8 @@ export class UploadController {
   @HttpCode(HttpStatus.OK)
   generatePresignedUrl(@Body() presignedUrlRequestDto: PresignedUrlRequestDto) {
     return this.uploadService.generatePresignedUrl(
-      presignedUrlRequestDto.fileName,
       presignedUrlRequestDto.contentType,
+      presignedUrlRequestDto.fileSizeBytes,
     )
   }
 }

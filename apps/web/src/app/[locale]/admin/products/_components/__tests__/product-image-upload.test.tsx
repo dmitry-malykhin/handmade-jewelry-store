@@ -127,7 +127,11 @@ describe('ProductImageUpload — upload flow', () => {
     await user.upload(input, validFile)
 
     await waitFor(() => {
-      expect(mockRequestPresignedUrl).toHaveBeenCalledWith('ring.jpg', 'image/jpeg', 'mock-token')
+      expect(mockRequestPresignedUrl).toHaveBeenCalledWith(
+        'image/jpeg',
+        validFile.size,
+        'mock-token',
+      )
       expect(mockUploadFileToS3).toHaveBeenCalledWith(
         validFile,
         'https://s3.amazonaws.com/bucket/products/uuid.jpg?signed',
