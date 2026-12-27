@@ -1,0 +1,75 @@
+# Weekly encrypted pg_dump outside Neon and AWS (#805, docs/runbooks/backup-restore.md).
+# Covers what point-in-time restore cannot: a lost provider account and incidents older
+# than the plan's history window. Skips with a notice until the owner sets both secrets
+# in the `production` environment: DATABASE_URL_DIRECT (non-pooled URL) and
+# DB_DUMP_PASSPHRASE (kept outside GitHub as well, or the dump is unreadable).
+name: Weekly database dump
+
+on:
+  schedule:
+    - cron: '30 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-weekly-dump
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+          DB_DUMP_PASSPHRASE: ${{ secrets.DB_DUMP_PASSPHRASE }}
+        run: |
+          if [ -n "$DATABASE_URL_DIRECT" ] && [ -n "$DB_DUMP_PASSPHRASE" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::DATABASE_URL_DIRECT or DB_DUMP_PASSPHRASE is not set in the production environment; skipping the dump"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # pg_dump must not be older than the server; Neon runs current Postgres majors.
+      - name: Install PostgreSQL 17 client
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump, verify and encrypt
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+          DB_DUMP_PASSPHRASE: ${{ secrets.DB_DUMP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          pg_bin=/usr/lib/postgresql/17/bin
+          dump_name="jewelry-$(date -u +%Y%m%d)"
+          mkdir -p dump-output
+          "$pg_bin/pg_dump" --format=custom --no-owner --no-privileges \
+            --dbname="$DATABASE_URL_DIRECT" --file="$RUNNER_TEMP/$dump_name.dump"
+          restorable_tables=$("$pg_bin/pg_restore" --list "$RUNNER_TEMP/$dump_name.dump" | grep -c 'TABLE DATA' || true)
+          [ "$restorable_tables" -gt 0 ] || { echo "::error::dump lists no table data"; exit 1; }
+          echo "Dump lists $restorable_tables tables with data"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 \
+            --output "dump-output/$dump_name.dump.gpg" "$RUNNER_TEMP/$dump_name.dump" <<< "$DB_DUMP_PASSPHRASE"
+          shred -u "$RUNNER_TEMP/$dump_name.dump"
+
+      - name: Store encrypted dump
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: db-dump-${{ github.run_id }}
+          path: dump-output/*.dump.gpg
+          retention-days: 90
+          if-no-files-found: error

@@ -19,7 +19,8 @@
 | RTO (сколько чиним) | 15-30 минут | 30-60 минут (новый инстанс поднимается 10-20 минут) |
 | Глубина отката | окно истории тарифа, смотреть в Project settings → Storage → History retention | 7 дней |
 
-Окно истории Neon на бесплатном тарифе короткое (часы, не дни). Если инцидент
+Окно истории Neon на бесплатном тарифе короткое (часы, не дни); точное значение
+печатает скрипт репетиции (`history_retention_seconds`). Если инцидент
 замечен позже окна, восстановить нельзя. Поэтому раз в неделю нужен внешний дамп
 (раздел «Внешний дамп»).
 
@@ -89,19 +90,42 @@
 
 ## Внешний дамп (страховка от потери аккаунта и короткого окна Neon)
 
-Раз в неделю, в зашифрованное хранилище вне Neon и AWS:
+Делает workflow [db-weekly-dump.yml](../../.github/workflows/db-weekly-dump.yml): каждый
+понедельник в 03:30 UTC и вручную (Actions → Weekly database dump → Run workflow).
+
+- `pg_dump --format=custom` клиентом PostgreSQL 17, проверка `pg_restore --list`,
+  шифрование `gpg` AES256, артефакт хранится 90 дней в GitHub (вне Neon и AWS).
+- Включается двумя секретами в environment `production` (Settings → Environments):
+  - `DATABASE_URL_DIRECT`: прямой (не pooled) URL production-базы;
+  - `DB_DUMP_PASSPHRASE`: длинная случайная фраза. Хранить её ещё и в менеджере паролей:
+    без неё дамп не расшифровать.
+- Пока секретов нет, workflow завершается зелёным с notice «skipping the dump».
+
+Восстановление из дампа (в пустую базу или новую ветку Neon):
 
 ```bash
-pg_dump --format=custom --no-owner "$DATABASE_URL_DIRECT" \
-  | gpg --symmetric --cipher-algo AES256 -o jewelry-$(date +%Y%m%d).dump.gpg
+gh run download <run-id> -n db-dump-<run-id>
+gpg --decrypt jewelry-YYYYMMDD.dump.gpg > jewelry.dump
+pg_restore --no-owner --no-privileges --dbname "<direct-url-пустой-базы>" jewelry.dump
 ```
-
-Проверка дампа: `pg_restore --list <файл>` должен вывести таблицы без ошибок.
 
 ## Журнал репетиций
 
 Восстановление считается рабочим только после репетиции. Повторять раз в квартал и
 после смены провайдера базы.
+
+Репетиция Neon одной командой, ничего ставить не нужно (psql не требуется):
+
+```bash
+export NEON_API_KEY=...        # Neon Console → Account settings → API keys (или npx neonctl auth)
+NEON_PROJECT_ID=<id> scripts/ops/neon-restore-rehearsal.sh
+```
+
+Скрипт [neon-restore-rehearsal.sh](../../scripts/ops/neon-restore-rehearsal.sh) создаёт ветку
+на момент T-10 минут (сама удалится через 2 часа, если скрипт прервётся), показывает
+окно истории тарифа и число товаров/заказов в ветке, поднимает API на порту 4111 против
+ветки (без Sentry и без писем), прогоняет `scripts/api-smoke.sh`, удаляет ветку и печатает
+готовую строку для таблицы ниже. Основная ветка не затрагивается.
 
 | Дата | Кто | Сценарий | Время до зелёного smoke | Результат |
 | --- | --- | --- | --- | --- |
