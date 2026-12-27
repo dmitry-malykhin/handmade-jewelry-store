@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { isAllowedRemoteImageUrl } from '@/lib/config/image-cdn'
 import { useTranslations } from 'next-intl'
 import type { OrderItem } from '@/lib/api/orders'
 
@@ -14,7 +15,7 @@ export function ConfirmationOrderItems({ items }: ConfirmationOrderItemsProps) {
       {items.map((orderItem) => (
         <li key={orderItem.id} className="flex gap-4 py-4 first:pt-0 last:pb-0">
           <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-            {orderItem.productSnapshot.image ? (
+            {isAllowedRemoteImageUrl(orderItem.productSnapshot.image) ? (
               <Image
                 src={orderItem.productSnapshot.image}
                 alt={orderItem.productSnapshot.title}

@@ -2,7 +2,7 @@
 // Split out for unit-testing: next.config.ts isn't importable from vitest
 // (withSentryConfig has side effects at module load).
 
-import { getImageCdnOrigin } from './config/image-cdn'
+import { getAllowedRemoteImageOrigins } from './config/image-cdn'
 
 interface SecurityHeader {
   key: string
@@ -71,9 +71,7 @@ const CONNECT_SRC_HOSTS = [
 // CDN origin (R2/S3) once NEXT_PUBLIC_IMAGE_CDN_ORIGIN is set. Replaces a bare
 // `https:` scheme wildcard, which let any injected <img src> exfiltrate data.
 function buildImgSrcDirective(): string {
-  const cdnOrigin = getImageCdnOrigin()
-  const hosts = ['https://placehold.co', ...(cdnOrigin ? [cdnOrigin] : [])]
-  return `img-src 'self' data: ${hosts.join(' ')}`
+  return `img-src 'self' data: ${getAllowedRemoteImageOrigins().join(' ')}`
 }
 
 function extractOrigin(url: string | undefined): string | null {

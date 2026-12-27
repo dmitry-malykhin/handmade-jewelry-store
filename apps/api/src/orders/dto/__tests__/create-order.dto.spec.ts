@@ -160,3 +160,14 @@ describe('ShippingAddressDto length limits (#760)', () => {
     },
   )
 })
+
+describe('OrderItemDto productSnapshot (#762)', () => {
+  it('accepts an item without productSnapshot because the server builds it', async () => {
+    const baseOrder = buildBaseOrder([{}])
+    const itemsWithoutSnapshot = (baseOrder.items as Array<Record<string, unknown>>).map(
+      ({ productSnapshot: _ignoredSnapshot, ...orderItem }) => orderItem,
+    )
+    const dto = plainToInstance(CreateOrderDto, { ...baseOrder, items: itemsWithoutSnapshot })
+    expect(await validate(dto)).toHaveLength(0)
+  })
+})

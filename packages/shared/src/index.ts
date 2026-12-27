@@ -72,6 +72,15 @@ export interface CartItem {
   productionDays?: number
 }
 
+// Product data frozen on an order line at purchase time. Built by the API from the product
+// row, never accepted from the client (#762): it is rendered in e-mails and the admin UI.
+export interface ProductSnapshot {
+  title: string
+  slug: string
+  sku?: string
+  image?: string
+}
+
 export type UserRole = 'customer' | 'admin'
 
 export interface UserProfile {

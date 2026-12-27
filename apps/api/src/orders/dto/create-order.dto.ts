@@ -59,17 +59,11 @@ export class OrderItemDto {
   @IsPositive()
   price: number
 
-  /**
-   * Snapshot of product data captured at purchase time.
-   * Stored so the order remains accurate even if the product is later edited or deleted.
-   */
+  // Ignored: the server builds the snapshot from the product row (#762). Still accepted so
+  // a browser tab running a pre-#762 web build does not get a 400 from forbidNonWhitelisted.
+  @IsOptional()
   @IsObject()
-  productSnapshot: {
-    title: string
-    slug: string
-    sku?: string
-    image?: string
-  }
+  productSnapshot?: unknown
 }
 
 // Same limits as UpsertAddressDto and the web checkout schema: these strings reach the

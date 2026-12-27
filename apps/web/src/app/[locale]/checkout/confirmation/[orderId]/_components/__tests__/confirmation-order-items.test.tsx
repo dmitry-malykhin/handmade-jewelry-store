@@ -29,7 +29,7 @@ const mockOrderItems: OrderItem[] = [
     productSnapshot: {
       title: 'Sterling Silver Ring',
       slug: 'sterling-silver-ring',
-      image: 'https://example.com/ring.jpg',
+      image: 'https://placehold.co/600x600',
     },
   },
 ]
@@ -80,6 +80,19 @@ describe('ConfirmationOrderItems', () => {
     renderWithIntl(<ConfirmationOrderItems items={[mockOrderItems[0]!]} />)
     expect(screen.queryByAltText('Beaded Amazonite Bracelet')).not.toBeInTheDocument()
     // placeholder monogram is rendered
+    expect(screen.getByAltText('Senichka')).toBeInTheDocument()
+  })
+
+  it('renders the placeholder for a legacy snapshot image from a foreign host (#762)', () => {
+    const legacyOrderItem = {
+      ...mockOrderItems[1]!,
+      productSnapshot: {
+        ...mockOrderItems[1]!.productSnapshot,
+        image: 'https://evil.example/p.png',
+      },
+    }
+    renderWithIntl(<ConfirmationOrderItems items={[legacyOrderItem]} />)
+    expect(screen.queryByAltText('Sterling Silver Ring')).not.toBeInTheDocument()
     expect(screen.getByAltText('Senichka')).toBeInTheDocument()
   })
 })
