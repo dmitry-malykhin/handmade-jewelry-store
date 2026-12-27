@@ -6,8 +6,7 @@ export async function register() {
   // Release is injected at build time by withSentryConfig (git SHA), not set here (#758).
   const sentryRuntimeConfig = resolveSentryRuntimeConfig({
     dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-    explicitEnvironment:
-      process.env.SENTRY_ENVIRONMENT ?? process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
+    explicitEnvironment: process.env.APP_ENVIRONMENT ?? process.env.NEXT_PUBLIC_APP_ENVIRONMENT,
     vercelEnvironment: process.env.VERCEL_ENV,
     nodeEnvironment: process.env.NODE_ENV,
     isSendingInDevelopmentForced:

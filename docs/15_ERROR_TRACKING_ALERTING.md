@@ -581,13 +581,13 @@ beforeSend(event, hint) {
 ```bash
 # apps/api/.env.example
 SENTRY_DSN=https://abc123@o123456.ingest.sentry.io/789012
-SENTRY_ENVIRONMENT=production      # staging на Fly staging; пусто локально
+APP_ENVIRONMENT=production      # staging на Fly staging; пусто локально
 SENTRY_SEND_IN_DEVELOPMENT=        # "true" чтобы слать события с локальной машины
 SENTRY_RELEASE=                    # деплой передаёт SHA через --build-arg
 
 # apps/web/.env.example (публичные переменные с префиксом NEXT_PUBLIC_)
 NEXT_PUBLIC_SENTRY_DSN=https://xyz789@o123456.ingest.sentry.io/345678
-NEXT_PUBLIC_SENTRY_ENVIRONMENT=    # пусто: берётся из VERCEL_ENV
+NEXT_PUBLIC_APP_ENVIRONMENT=    # пусто: берётся из VERCEL_ENV
 NEXT_PUBLIC_SENTRY_SEND_IN_DEVELOPMENT=
 ```
 
@@ -604,7 +604,7 @@ NEXT_PUBLIC_SENTRY_SEND_IN_DEVELOPMENT=
 | Fly production / AWS ECS   | `production`  | да       |
 | Локально (`next dev`, API) | `development` | нет, пока не задан `*_SEND_IN_DEVELOPMENT=true` |
 
-Приоритет: явный `SENTRY_ENVIRONMENT` / `NEXT_PUBLIC_SENTRY_ENVIRONMENT`, затем `VERCEL_ENV`,
+Приоритет: явный `APP_ENVIRONMENT` / `NEXT_PUBLIC_APP_ENVIRONMENT`, затем `VERCEL_ENV`,
 затем `production` при `NODE_ENV=production`, иначе `development`.
 
 Правила алертов в Sentry должны фильтровать `environment:production`, иначе ошибки preview

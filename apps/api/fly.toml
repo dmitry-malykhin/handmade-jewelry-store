@@ -10,8 +10,9 @@ primary_region = "iad"
 
 [env]
   NODE_ENV = "staging"
-  # Without it staging events would be tagged "development" and dropped.
-  SENTRY_ENVIRONMENT = "staging"
+  # Tags Sentry events and marks/filters e-mail as staging. Set EMAIL_RECIPIENT_ALLOWLIST
+  # via `flyctl secrets set`; empty means staging sends no e-mail at all (#761).
+  APP_ENVIRONMENT = "staging"
   PORT = "4000"
 
 [http_service]

@@ -49,7 +49,7 @@ describe('resolveSentryRuntimeConfig', () => {
       { enabled: false, environment: 'development', tracesSampleRate: 1 },
     ],
     [
-      'Fly staging (NODE_ENV=production, SENTRY_ENVIRONMENT=staging)',
+      'Fly staging (NODE_ENV=production, APP_ENVIRONMENT=staging)',
       { nodeEnvironment: 'production', explicitEnvironment: 'staging' },
       { enabled: true, environment: 'staging', tracesSampleRate: 0.1 },
     ],

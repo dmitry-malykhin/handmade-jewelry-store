@@ -7,7 +7,7 @@ import { resolveSentryRuntimeConfig } from '@jewelry/shared'
 // Release: the SDK reads SENTRY_RELEASE, which deploys set to the git SHA (#758).
 const sentryRuntimeConfig = resolveSentryRuntimeConfig({
   dsn: process.env.SENTRY_DSN,
-  explicitEnvironment: process.env.SENTRY_ENVIRONMENT,
+  explicitEnvironment: process.env.APP_ENVIRONMENT,
   vercelEnvironment: undefined,
   nodeEnvironment: process.env.NODE_ENV,
   isSendingInDevelopmentForced: process.env.SENTRY_SEND_IN_DEVELOPMENT === 'true',
