@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { readCspNonce } from '@/lib/csp-nonce'
 import { buildLocaleAlternates } from '@/lib/seo/alternates'
 import { generateFaqJsonLd } from '@/lib/seo/json-ld'
+import { JsonLdScript } from '@/components/seo/json-ld-script'
 
 // 9 question keys exposed as a const tuple so JSON-LD and the rendered
 // accordion stay in sync — adding a question = one entry here + 2 i18n keys.
@@ -58,11 +59,7 @@ export default async function FaqPage({ params }: FaqPageProps) {
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-      <script
-        type="application/ld+json"
-        nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
+      <JsonLdScript jsonLd={faqJsonLd} nonce={nonce} />
 
       <header className="mb-10 text-center">
         <h1 className="text-3xl font-bold text-foreground sm:text-4xl">{t('title')}</h1>

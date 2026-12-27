@@ -11,6 +11,7 @@ import { ReviewsSection } from '@/components/features/reviews/reviews-section'
 import { ProductDetail } from './_components/product-detail'
 import { RelatedProducts } from './_components/related-products'
 import { ProductViewTracker } from './_components/product-view-tracker'
+import { JsonLdScript } from '@/components/seo/json-ld-script'
 
 // 1 h ISR — matches the catalog window.
 export const revalidate = 3600
@@ -121,16 +122,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
-      />
+      <JsonLdScript jsonLd={productJsonLd} nonce={nonce} />
+      <JsonLdScript jsonLd={breadcrumbJsonLd} nonce={nonce} />
 
       <ProductViewTracker
         productId={product.id}

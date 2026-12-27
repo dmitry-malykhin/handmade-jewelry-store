@@ -16,6 +16,7 @@ import { generateOrganizationJsonLd } from '@/lib/seo/json-ld'
 import { buildLocaleAlternates } from '@/lib/seo/alternates'
 import { CookieBanner } from '@/components/shared/cookie-banner'
 import { GpcHonorer } from '@/components/shared/gpc-honorer'
+import { JsonLdScript } from '@/components/seo/json-ld-script'
 
 interface LocaleLayoutProps {
   children: ReactNode
@@ -51,11 +52,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
     <NextIntlClientProvider messages={messages}>
       <QueryProvider>
         {/* Organization structured data — rendered once per locale layout for Google */}
-        <script
-          type="application/ld+json"
-          nonce={nonce}
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
-        />
+        <JsonLdScript jsonLd={organizationJsonLd} nonce={nonce} />
         <StoreHydration />
         <AuthBootstrap />
         <SkipToContentLink targetId="main-content" />

@@ -5,6 +5,7 @@ import { buildLocaleAlternates } from '@/lib/seo/alternates'
 import { generateHowToJsonLd } from '@/lib/seo/json-ld'
 import { RingSizeTable } from './_components/ring-size-table'
 import { HowToMeasure } from './_components/how-to-measure'
+import { JsonLdScript } from '@/components/seo/json-ld-script'
 
 interface RingSizeGuidePageProps {
   params: Promise<{ locale: string }>
@@ -51,11 +52,7 @@ export default async function RingSizeGuidePage({ params }: RingSizeGuidePagePro
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
       {/* JSON-LD HowTo for SEO rich results */}
-      <script
-        type="application/ld+json"
-        nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd) }}
-      />
+      <JsonLdScript jsonLd={howToJsonLd} nonce={nonce} />
 
       {/* Hero */}
       <header className="mb-12 text-center">
