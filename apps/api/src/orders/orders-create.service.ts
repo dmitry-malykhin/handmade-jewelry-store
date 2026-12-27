@@ -23,6 +23,8 @@ import {
 import { issueOrderAccessToken } from './order-access-token'
 import { buildProductSnapshot } from './product-snapshot'
 
+export const INVALID_DISCOUNT_CODE_MESSAGE = 'Discount code is not valid for this order'
+
 export interface AcceptTermsCallerContext {
   ipAddress: string | null
   userAgent: string | null
@@ -38,6 +40,27 @@ export class OrdersCreateService {
     private readonly discountsService: DiscountsService,
     private readonly jwtService: JwtService,
   ) {}
+
+  // /discounts/validate is the rate-limited place to learn why a code fails. Here every
+  // failure reads the same, so checkout cannot be used to tell unknown codes from
+  // expired or exhausted ones (#825).
+  private async applyDiscountWithoutRevealingWhy(
+    transaction: Prisma.TransactionClient,
+    discountCode: string,
+    { subtotalCents }: { subtotalCents: number },
+  ): Promise<AppliedDiscount> {
+    try {
+      return await this.discountsService.applyOnOrderCreate(transaction, {
+        code: discountCode,
+        subtotalCents,
+      })
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw new BadRequestException(INVALID_DISCOUNT_CODE_MESSAGE)
+      }
+      throw error
+    }
+  }
 
   private issueOrderAccessToken(orderId: string): string {
     return issueOrderAccessToken(this.jwtService, orderId)
@@ -174,8 +197,7 @@ export class OrdersCreateService {
         // succeed or fail together.
         let appliedDiscount: AppliedDiscount | null = null
         if (discountCode) {
-          appliedDiscount = await this.discountsService.applyOnOrderCreate(tx, {
-            code: discountCode,
+          appliedDiscount = await this.applyDiscountWithoutRevealingWhy(tx, discountCode, {
             subtotalCents: authoritativeSubtotalCents,
           })
           adjustedTotalCents = Math.max(0, adjustedTotalCents - appliedDiscount.discountAmountCents)

@@ -91,6 +91,7 @@ describe('StripeWebhooksService', () => {
     payment: { findUnique: jest.Mock; update: jest.Mock; updateMany: jest.Mock }
     order: { findUnique: jest.Mock; update: jest.Mock }
     orderItem: { findMany: jest.Mock }
+    discount: { updateMany: jest.Mock }
     product: { updateMany: jest.Mock }
     $transaction: jest.Mock
   }
@@ -118,6 +119,7 @@ describe('StripeWebhooksService', () => {
       },
       order: { findUnique: jest.fn(), update: jest.fn() },
       orderItem: { findMany: jest.fn().mockResolvedValue([]) },
+      discount: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       product: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       // Execute the callback directly so we can assert individual prisma calls
       $transaction: jest.fn((callback) => callback(mockPrismaService)),
@@ -366,6 +368,21 @@ describe('StripeWebhooksService', () => {
           }),
         }),
       )
+    })
+
+    it('gives the discount use back when the unpaid order is cancelled (#825)', async () => {
+      mockPrismaService.payment.findUnique.mockResolvedValueOnce(
+        buildMockPayment({
+          order: { id: ORDER_ID, status: OrderStatus.PENDING, discountCode: 'SPRING10' },
+        }),
+      )
+
+      await stripeWebhooksService.handlePaymentIntentFailed(buildMockPaymentIntent())
+
+      expect(mockPrismaService.discount.updateMany).toHaveBeenCalledWith({
+        where: { code: 'SPRING10', usageCount: { gt: 0 } },
+        data: { usageCount: { decrement: 1 } },
+      })
     })
 
     // #541
