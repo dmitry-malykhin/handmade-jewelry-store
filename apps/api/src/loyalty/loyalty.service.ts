@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common'
+import { ConflictException, Injectable, Logger } from '@nestjs/common'
 import { LoyaltyTransactionType, OrderStatus, type Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 
@@ -113,18 +113,22 @@ export class LoyaltyService {
     return pointsToReverse
   }
 
-  // Trusts caller-validated `points` (OrdersService already clamped against
-  // balance + per-order cap).
+  // OrdersService clamps against a balance read outside the transaction, so parallel
+  // checkouts can all pass that check. The conditional decrement is the real guard:
+  // only one of them finds enough points, the others roll their order back (#817).
   async spendForCheckout(
     tx: Prisma.TransactionClient,
     params: { userId: string; orderId: string; points: number },
   ): Promise<void> {
     if (params.points <= 0) return
 
-    await tx.user.update({
-      where: { id: params.userId },
+    const { count: debitedUserCount } = await tx.user.updateMany({
+      where: { id: params.userId, loyaltyBalance: { gte: params.points } },
       data: { loyaltyBalance: { decrement: params.points } },
     })
+    if (debitedUserCount === 0) {
+      throw new ConflictException('Not enough loyalty points: refresh the checkout')
+    }
     await tx.loyaltyTransaction.create({
       data: {
         userId: params.userId,
