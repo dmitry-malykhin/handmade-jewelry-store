@@ -193,6 +193,7 @@ resource "aws_ecs_task_definition" "api" {
 
       environment = [
         { name = "NODE_ENV", value = "production" },
+        { name = "SENTRY_ENVIRONMENT", value = "production" },
         { name = "API_PORT", value = tostring(var.container_port) },
       ]
 
