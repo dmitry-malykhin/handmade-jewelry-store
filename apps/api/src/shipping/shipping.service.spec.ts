@@ -1,10 +1,16 @@
 import { Test, type TestingModule } from '@nestjs/testing'
-import { BadRequestException, NotFoundException, ServiceUnavailableException } from '@nestjs/common'
+import {
+  BadRequestException,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common'
 import { OrderStatus } from '@prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { EASYPOST_CLIENT } from './easypost-client.token'
 import type { EasyPostClient } from './easypost-client.interface'
 import { ShippingService } from './shipping.service'
+import { EasypostMockClient } from './easypost-mock.client'
 import {
   suite as $allureSuite,
   subSuite as $allureSubSuite,
@@ -243,6 +249,58 @@ describe('ShippingService', () => {
         expect.objectContaining({ insuranceCents: 0 }),
       )
       expect(outcome.insuranceCents).toBe(0)
+    })
+  })
+
+  describe('handleWebhook in production without a live EasyPost client (#767)', () => {
+    const ORIGINAL_NODE_ENV = process.env.NODE_ENV
+    const forgedDeliveredPayload = JSON.stringify({
+      description: 'tracker.updated',
+      result: { id: 'trk_real', status: 'delivered', carrier: 'USPS', tracking_code: 'TRK1' },
+    })
+
+    afterEach(() => {
+      if (ORIGINAL_NODE_ENV === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = ORIGINAL_NODE_ENV
+    })
+
+    async function createServiceWithRealMockClient(): Promise<ShippingService> {
+      const module: TestingModule = await Test.createTestingModule({
+        providers: [
+          ShippingService,
+          { provide: PrismaService, useValue: prismaService },
+          { provide: EASYPOST_CLIENT, useClass: EasypostMockClient },
+        ],
+      }).compile()
+      return module.get(ShippingService)
+    }
+
+    it('ignores a forged delivered event without touching any order', async () => {
+      process.env.NODE_ENV = 'production'
+      const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+      prismaService.order.findFirst.mockResolvedValue({ id: 'order-1', status: 'SHIPPED' })
+      const serviceInMockMode = await createServiceWithRealMockClient()
+
+      await expect(
+        serviceInMockMode.handleWebhook(forgedDeliveredPayload, undefined),
+      ).resolves.toEqual({ processed: false })
+
+      expect(prismaService.order.findFirst).not.toHaveBeenCalled()
+      expect(prismaService.order.update).not.toHaveBeenCalled()
+      expect(warnSpy).toHaveBeenCalledWith({ msg: 'easypost.webhook_rejected_mock_mode' })
+      warnSpy.mockRestore()
+    })
+
+    it('still processes mock tracker events outside production for local testing', async () => {
+      process.env.NODE_ENV = 'development'
+      prismaService.order.findFirst.mockResolvedValue(null)
+      const serviceInMockMode = await createServiceWithRealMockClient()
+
+      await serviceInMockMode.handleWebhook(forgedDeliveredPayload, undefined)
+
+      expect(prismaService.order.findFirst).toHaveBeenCalledWith({
+        where: { easypostTrackerId: 'trk_real' },
+      })
     })
   })
 
