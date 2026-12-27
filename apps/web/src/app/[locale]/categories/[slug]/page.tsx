@@ -7,6 +7,7 @@ import { generateBreadcrumbJsonLd } from '@/lib/seo/json-ld'
 import { buildLocaleAlternates } from '@/lib/seo/alternates'
 import { ProductGrid } from '@/components/features/catalog/product-grid'
 import { PaginationArrowButton } from '../../_components/pagination-arrow-button'
+import { JsonLdScript } from '@/components/seo/json-ld-script'
 
 // #454: category pages previously existed only as `/?categorySlug=xxx`, which
 // self-canonicalizes back to the catalog root — Google drops the parameter
@@ -83,11 +84,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
-      />
+      <JsonLdScript jsonLd={breadcrumbJsonLd} nonce={nonce} />
 
       <section aria-labelledby="category-page-heading" className="container mx-auto px-4 py-8">
         <header className="mb-8">
