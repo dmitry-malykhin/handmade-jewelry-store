@@ -1,0 +1,16 @@
+# Secret scanning config for the CI step in .github/workflows/ci.yml (#763).
+# Extends the gitleaks default rules; only test code is exempt, because its "secrets" are
+# fixtures (fake Stripe keys, JWT test secrets) that the rules cannot tell from real ones.
+title = 'handmade-jewelry-store gitleaks config'
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = 'Unit, integration and E2E test fixtures'
+paths = [
+  '''(^|/)__tests__/''',
+  '''\.(spec|test)\.tsx?$''',
+  '''^apps/web/e2e/''',
+  '''^apps/api/test/''',
+]
