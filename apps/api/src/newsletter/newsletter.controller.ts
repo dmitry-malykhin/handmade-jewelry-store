@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Req } from '@nestjs/common'
 import { Throttle } from '@nestjs/throttler'
+import { NEWSLETTER_DAILY_THROTTLER } from '../common/rate-limit/api-throttlers'
 import type { Request } from 'express'
 import { ConfirmNewsletterDto } from './dto/confirm.dto'
 import { SubscribeNewsletterDto } from './dto/subscribe.dto'
@@ -14,7 +15,7 @@ export class NewsletterController {
   @HttpCode(HttpStatus.ACCEPTED)
   @Throttle({
     default: { limit: 3, ttl: 60_000 },
-    newsletterDaily: { limit: 20, ttl: 86_400_000 },
+    [NEWSLETTER_DAILY_THROTTLER]: { limit: 20, ttl: 86_400_000 },
   })
   async subscribe(
     @Body() dto: SubscribeNewsletterDto,

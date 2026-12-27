@@ -16,6 +16,7 @@ import { AnalyticsModule } from './analytics/analytics.module'
 import { AuthModule } from './auth/auth.module'
 import { CategoriesModule } from './categories/categories.module'
 import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware'
+import { buildApiThrottlers } from './common/rate-limit/api-throttlers'
 import { ContactModule } from './contact/contact.module'
 import { CurrencyModule } from './currency/currency.module'
 import { DiscountsModule } from './discounts/discounts.module'
@@ -52,12 +53,7 @@ import { WishlistModule } from './wishlist/wishlist.module'
         ...(redisClient
           ? { storage: new FailOpenThrottlerStorage(new ThrottlerStorageRedisService(redisClient)) }
           : {}),
-        throttlers: [
-          { name: 'default', ttl: 60_000, limit: 60 },
-          { name: 'contactDaily', ttl: 86_400_000, limit: 20 },
-          { name: 'newsletterDaily', ttl: 86_400_000, limit: 20 },
-          { name: 'discountsDaily', ttl: 86_400_000, limit: 20 },
-        ],
+        throttlers: buildApiThrottlers(),
       }),
     }),
     // LoggerModule is @Global() — provides WinstonModule logger to all modules
