@@ -1,3 +1,4 @@
+import { emailHtml, safeUrl } from './html'
 import { renderEmailFooter } from './email-footer.partial'
 
 export interface NewsletterConfirmationData {
@@ -11,11 +12,11 @@ export function buildNewsletterConfirmationEmail(data: NewsletterConfirmationDat
   html: string
 } {
   const encodedEmail = encodeURIComponent(data.recipientEmail)
-  const confirmUrl = `${data.frontendUrl}/en/newsletter/confirm?token=${data.confirmationToken}&email=${encodedEmail}`
+  const confirmUrl = `${data.frontendUrl}/en/newsletter/confirm?token=${encodeURIComponent(data.confirmationToken)}&email=${encodedEmail}`
 
   return {
     subject: '✦ Jewelry: Confirm your newsletter subscription',
-    html: `
+    html: emailHtml`
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -35,7 +36,7 @@ export function buildNewsletterConfirmationEmail(data: NewsletterConfirmationDat
             you handmade jewelry news, restocks and exclusive offers. This link expires in
             <strong>7 days</strong>.
           </p>
-          <a href="${confirmUrl}"
+          <a href="${safeUrl(confirmUrl)}"
              style="display: inline-block; background: #1a1a1a; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 6px; font-weight: 600; font-size: 15px;">
             Confirm subscription →
           </a>
@@ -51,6 +52,6 @@ export function buildNewsletterConfirmationEmail(data: NewsletterConfirmationDat
     </td></tr>
   </table>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }

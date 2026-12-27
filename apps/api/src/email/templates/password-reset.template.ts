@@ -1,3 +1,4 @@
+import { emailHtml, safeUrl } from './html'
 import { renderEmailFooter } from './email-footer.partial'
 
 export interface PasswordResetEmailData {
@@ -10,11 +11,11 @@ export function buildPasswordResetEmail(data: PasswordResetEmailData): {
   subject: string
   html: string
 } {
-  const resetUrl = `${data.frontendUrl}/en/reset-password?token=${data.resetToken}`
+  const resetUrl = `${data.frontendUrl}/en/reset-password?token=${encodeURIComponent(data.resetToken)}`
 
   return {
     subject: '✦ Jewelry: Reset your password',
-    html: `
+    html: emailHtml`
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -33,7 +34,7 @@ export function buildPasswordResetEmail(data: PasswordResetEmailData): {
             We received a request to reset the password for your account. Click the button below to set a new password.
             This link expires in <strong>1 hour</strong>.
           </p>
-          <a href="${resetUrl}"
+          <a href="${safeUrl(resetUrl)}"
              style="display: inline-block; background: #1a1a1a; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 6px; font-weight: 600; font-size: 15px;">
             Reset password →
           </a>
@@ -48,6 +49,6 @@ export function buildPasswordResetEmail(data: PasswordResetEmailData): {
     </td></tr>
   </table>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }

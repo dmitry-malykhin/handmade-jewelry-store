@@ -31,30 +31,32 @@ describe('renderEmailFooter', () => {
     const marketing = renderEmailFooter({
       variant: 'marketing',
       unsubscribeUrl: 'https://example.com/unsub',
-    })
-    const transactional = renderEmailFooter({ variant: 'transactional' })
+    }).toString()
+    const transactional = renderEmailFooter({ variant: 'transactional' }).toString()
 
-    for (const html of [marketing, transactional]) {
-      expect(html).toContain('Handmade Jewelry Ltd')
-      expect(html).toContain('5 Test Street')
-      expect(html).toContain('10115 Berlin')
-      expect(html).toContain('Germany')
+    for (const renderedFooter of [marketing, transactional]) {
+      expect(renderedFooter).toContain('Handmade Jewelry Ltd')
+      expect(renderedFooter).toContain('5 Test Street')
+      expect(renderedFooter).toContain('10115 Berlin')
+      expect(renderedFooter).toContain('Germany')
     }
   })
 
   it('marketing variant renders a working unsubscribe link', () => {
-    const html = renderEmailFooter({
+    const renderedFooter = renderEmailFooter({
       variant: 'marketing',
       unsubscribeUrl: 'https://example.com/unsub?token=abc&email=a%40b.com',
-    })
-    expect(html).toContain('href="https://example.com/unsub?token=abc&amp;email=a%40b.com"')
-    expect(html).toContain('Unsubscribe')
+    }).toString()
+    expect(renderedFooter).toContain(
+      'href="https://example.com/unsub?token=abc&amp;email=a%40b.com"',
+    )
+    expect(renderedFooter).toContain('Unsubscribe')
   })
 
   it('transactional variant omits any unsubscribe link', () => {
-    const html = renderEmailFooter({ variant: 'transactional' })
-    expect(html).not.toContain('Unsubscribe')
-    expect(html).not.toContain('unsub')
+    const renderedFooter = renderEmailFooter({ variant: 'transactional' }).toString()
+    expect(renderedFooter).not.toContain('Unsubscribe')
+    expect(renderedFooter).not.toContain('unsub')
   })
 
   it('throws if marketing variant is asked for without unsubscribeUrl', () => {
@@ -63,8 +65,8 @@ describe('renderEmailFooter', () => {
 
   it('escapes HTML in the legal name to prevent injection via env misconfig', () => {
     process.env.STORE_LEGAL_NAME = 'Evil <script>alert(1)</script> Corp'
-    const html = renderEmailFooter({ variant: 'transactional' })
-    expect(html).not.toContain('<script>')
-    expect(html).toContain('&lt;script&gt;')
+    const renderedFooter = renderEmailFooter({ variant: 'transactional' }).toString()
+    expect(renderedFooter).not.toContain('<script>')
+    expect(renderedFooter).toContain('&lt;script&gt;')
   })
 })

@@ -72,37 +72,46 @@ export class OrderItemDto {
   }
 }
 
+// Same limits as UpsertAddressDto and the web checkout schema: these strings reach the
+// confirmation e-mail, the admin UI and the shipping label.
 export class ShippingAddressDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   fullName: string
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   addressLine1: string
 
   @IsString()
   @IsOptional()
+  @MaxLength(200)
   addressLine2?: string
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   city: string
 
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   state?: string
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(20)
   postalCode: string
 
   @IsString()
-  @IsNotEmpty()
+  @Length(2, 2)
   country: string
 
   @IsString()
   @IsOptional()
+  @MaxLength(30)
   phone?: string
 }
 

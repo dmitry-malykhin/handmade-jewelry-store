@@ -1,3 +1,4 @@
+import { emailHtml, safeUrl } from './html'
 import { getFrontendUrl } from '../../common/config/urls'
 import { renderEmailFooter } from './email-footer.partial'
 
@@ -20,7 +21,7 @@ export function buildWelcomeEmail(data: WelcomeEmailData): { subject: string; ht
     data.discountPercent > 0
 
   const welcomeDiscountBlock = hasWelcomeDiscount
-    ? `
+    ? emailHtml`
           <div style="background: #f9f9f9; border: 1px dashed #1a1a1a; border-radius: 8px; padding: 24px; margin: 0 0 24px; text-align: center;">
             <p style="margin: 0 0 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #888;">
               ${data.discountPercent}% off your first order
@@ -40,7 +41,7 @@ export function buildWelcomeEmail(data: WelcomeEmailData): { subject: string; ht
 
   return {
     subject,
-    html: `
+    html: emailHtml`
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -59,7 +60,7 @@ export function buildWelcomeEmail(data: WelcomeEmailData): { subject: string; ht
             Your account is ready. Explore our collection of handmade jewelry crafted with ethically sourced materials.
           </p>
           ${welcomeDiscountBlock}
-          <a href="${frontendUrl}/"
+          <a href="${safeUrl(`${frontendUrl}/`)}"
              style="display: inline-block; background: #1a1a1a; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 6px; font-weight: 600; font-size: 15px;">
             Explore the collection →
           </a>
@@ -77,6 +78,6 @@ export function buildWelcomeEmail(data: WelcomeEmailData): { subject: string; ht
     </td></tr>
   </table>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }

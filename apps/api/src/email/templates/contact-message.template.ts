@@ -1,3 +1,5 @@
+import { emailHtml, nl2br, sanitizeEmailSubject } from './html'
+
 export interface ContactMessageEmailData {
   senderName: string
   senderEmail: string
@@ -9,15 +11,9 @@ export function buildContactMessageEmail(data: ContactMessageEmailData): {
   subject: string
   html: string
 } {
-  const escapedMessage = data.message
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\n/g, '<br>')
-
   return {
-    subject: `[Contact Form] ${data.subject}`,
-    html: `
+    subject: sanitizeEmailSubject(`[Contact Form] ${data.subject}`),
+    html: emailHtml`
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -45,7 +41,7 @@ export function buildContactMessageEmail(data: ContactMessageEmailData): {
           </table>
 
           <div style="background: #f9f9f9; border-radius: 6px; padding: 20px; font-size: 14px; line-height: 1.7; color: #333;">
-            ${escapedMessage}
+            ${nl2br(data.message)}
           </div>
 
           <p style="margin: 24px 0 0; font-size: 13px; color: #888;">
@@ -63,6 +59,6 @@ export function buildContactMessageEmail(data: ContactMessageEmailData): {
     </td></tr>
   </table>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }

@@ -1,3 +1,4 @@
+import { emailHtml, safeUrl } from './html'
 import { renderEmailFooter } from './email-footer.partial'
 
 export interface AccountLockedEmailData {
@@ -15,7 +16,7 @@ export function buildAccountLockedEmail(data: AccountLockedEmailData): {
 
   return {
     subject: '✦ Jewelry: Unusual sign-in activity on your account',
-    html: `
+    html: emailHtml`
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -37,7 +38,7 @@ export function buildAccountLockedEmail(data: AccountLockedEmailData): {
           <p style="margin: 0 0 24px; color: #555; font-size: 15px; line-height: 1.7;">
             If this was not you, we recommend setting a new password now. Resetting it also lifts the pause.
           </p>
-          <a href="${forgotPasswordUrl}"
+          <a href="${safeUrl(forgotPasswordUrl)}"
              style="display: inline-block; background: #1a1a1a; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 6px; font-weight: 600; font-size: 15px;">
             Reset password →
           </a>
@@ -52,6 +53,6 @@ export function buildAccountLockedEmail(data: AccountLockedEmailData): {
     </td></tr>
   </table>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }

@@ -1,3 +1,4 @@
+import { emailHtml, safeUrl } from './html'
 import { renderEmailFooter } from './email-footer.partial'
 
 export interface EmailVerificationData {
@@ -10,11 +11,11 @@ export function buildEmailVerificationEmail(data: EmailVerificationData): {
   subject: string
   html: string
 } {
-  const verifyUrl = `${data.frontendUrl}/en/verify-email?token=${data.verificationToken}`
+  const verifyUrl = `${data.frontendUrl}/en/verify-email?token=${encodeURIComponent(data.verificationToken)}`
 
   return {
     subject: '✦ Jewelry: Verify your email',
-    html: `
+    html: emailHtml`
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -33,7 +34,7 @@ export function buildEmailVerificationEmail(data: EmailVerificationData): {
             Welcome to Jewelry. Please confirm this is your email so you can sign in.
             This link expires in <strong>24 hours</strong>.
           </p>
-          <a href="${verifyUrl}"
+          <a href="${safeUrl(verifyUrl)}"
              style="display: inline-block; background: #1a1a1a; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 6px; font-weight: 600; font-size: 15px;">
             Verify email →
           </a>
@@ -48,6 +49,6 @@ export function buildEmailVerificationEmail(data: EmailVerificationData): {
     </td></tr>
   </table>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }
