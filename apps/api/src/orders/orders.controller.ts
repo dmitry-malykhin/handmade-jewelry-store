@@ -25,6 +25,7 @@ import { CreateOrderDto } from './dto/create-order.dto'
 import { OrderQueryDto } from './dto/order-query.dto'
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto'
 import { OrdersService } from './orders.service'
+import { AuditAction } from '../admin-audit/audit-action.decorator'
 
 @Controller('orders')
 export class OrdersController {
@@ -85,6 +86,11 @@ export class OrdersController {
     })
   }
 
+  @AuditAction({
+    action: 'order.status_update',
+    entityType: 'Order',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Patch(':id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)

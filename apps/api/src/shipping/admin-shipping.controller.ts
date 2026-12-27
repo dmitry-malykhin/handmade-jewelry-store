@@ -5,6 +5,7 @@ import { RolesGuard } from '../auth/guards/roles.guard'
 import { Roles } from '../common/decorators/roles.decorator'
 import { PurchaseLabelDto } from './dto/purchase-label.dto'
 import { ShippingService } from './shipping.service'
+import { AuditAction } from '../admin-audit/audit-action.decorator'
 
 @Controller('admin/shipping')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -18,6 +19,11 @@ export class AdminShippingController {
     return this.shippingService.getStatus()
   }
 
+  @AuditAction({
+    action: 'order.purchase_label',
+    entityType: 'Order',
+    keySource: { from: 'param', name: 'orderId' },
+  })
   @Post('orders/:orderId/label')
   @HttpCode(HttpStatus.OK)
   purchaseLabel(@Param('orderId') orderId: string, @Body() purchaseLabelDto: PurchaseLabelDto) {

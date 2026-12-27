@@ -26,6 +26,7 @@ import { UpdateProductionDto } from './dto/update-production.dto'
 import { OrdersProductionService } from './orders-production.service'
 import { OrdersRefundsService } from './orders-refunds.service'
 import { OrdersService } from './orders.service'
+import { AuditAction } from '../admin-audit/audit-action.decorator'
 
 @Controller('admin/orders')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -63,6 +64,11 @@ export class AdminOrdersController {
   }
 
   // Bulk ship — placed before :id route so 'bulk-ship' doesn't match :id
+  @AuditAction({
+    action: 'order.bulk_ship',
+    entityType: 'Order',
+    keySource: { from: 'bodyItems', name: 'items', field: 'orderId' },
+  })
   @Patch('bulk-ship')
   @HttpCode(HttpStatus.OK)
   bulkShip(@Body() bulkShipOrdersDto: BulkShipOrdersDto) {
@@ -74,12 +80,22 @@ export class AdminOrdersController {
     return this.ordersService.findOneById(orderId)
   }
 
+  @AuditAction({
+    action: 'order.status_update',
+    entityType: 'Order',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Patch(':id/status')
   @HttpCode(HttpStatus.OK)
   updateStatus(@Param('id') orderId: string, @Body() updateOrderStatusDto: UpdateOrderStatusDto) {
     return this.ordersService.updateStatus(orderId, updateOrderStatusDto)
   }
 
+  @AuditAction({
+    action: 'order.tracking_update',
+    entityType: 'Order',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Patch(':id/tracking')
   @HttpCode(HttpStatus.OK)
   updateTracking(
@@ -89,12 +105,22 @@ export class AdminOrdersController {
     return this.ordersService.updateTracking(orderId, updateOrderTrackingDto)
   }
 
+  @AuditAction({
+    action: 'order.refund',
+    entityType: 'Order',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Post(':id/refund')
   @HttpCode(HttpStatus.OK)
   refund(@Param('id') orderId: string, @Body() refundOrderDto: RefundOrderDto) {
     return this.ordersRefundsService.refundOrder(orderId, refundOrderDto)
   }
 
+  @AuditAction({
+    action: 'order.production_update',
+    entityType: 'Order',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Patch(':id/production')
   @HttpCode(HttpStatus.OK)
   updateProduction(@Param('id') orderId: string, @Body() updateProductionDto: UpdateProductionDto) {
