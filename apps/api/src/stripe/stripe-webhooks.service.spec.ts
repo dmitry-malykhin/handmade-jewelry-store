@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
 import { Test, TestingModule } from '@nestjs/testing'
-import { OrderStatus, PaymentStatus } from '@prisma/client'
+import { OrderStatus, PaymentStatus, StockType } from '@prisma/client'
 import { Decimal } from '@prisma/client/runtime/library'
 import type Stripe from 'stripe'
 
@@ -88,8 +88,10 @@ beforeEach(async () => {
 describe('StripeWebhooksService', () => {
   let stripeWebhooksService: StripeWebhooksService
   let mockPrismaService: {
-    payment: { findUnique: jest.Mock; update: jest.Mock }
+    payment: { findUnique: jest.Mock; update: jest.Mock; updateMany: jest.Mock }
     order: { findUnique: jest.Mock; update: jest.Mock }
+    orderItem: { findMany: jest.Mock }
+    product: { updateMany: jest.Mock }
     $transaction: jest.Mock
   }
   let mockEmailService: {
@@ -109,8 +111,14 @@ describe('StripeWebhooksService', () => {
     mockSentrySetContext.mockClear()
     mockSentryAddBreadcrumb.mockClear()
     mockPrismaService = {
-      payment: { findUnique: jest.fn(), update: jest.fn() },
+      payment: {
+        findUnique: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       order: { findUnique: jest.fn(), update: jest.fn() },
+      orderItem: { findMany: jest.fn().mockResolvedValue([]) },
+      product: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       // Execute the callback directly so we can assert individual prisma calls
       $transaction: jest.fn((callback) => callback(mockPrismaService)),
     }
@@ -151,9 +159,10 @@ describe('StripeWebhooksService', () => {
 
       await stripeWebhooksService.handlePaymentIntentSucceeded(buildMockPaymentIntent())
 
-      expect(mockPrismaService.payment.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: { status: PaymentStatus.SUCCEEDED } }),
-      )
+      expect(mockPrismaService.payment.updateMany).toHaveBeenCalledWith({
+        where: { id: expect.any(String), status: { not: PaymentStatus.SUCCEEDED } },
+        data: { status: PaymentStatus.SUCCEEDED },
+      })
       expect(mockPrismaService.order.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ status: OrderStatus.PAID }),
@@ -188,6 +197,74 @@ describe('StripeWebhooksService', () => {
       await stripeWebhooksService.handlePaymentIntentSucceeded(buildMockPaymentIntent())
 
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled()
+    })
+
+    it('stops after the transaction when a concurrent delivery already marked the payment', async () => {
+      mockPrismaService.payment.findUnique.mockResolvedValueOnce(buildMockPayment())
+      mockPrismaService.payment.updateMany.mockResolvedValueOnce({ count: 0 })
+
+      await stripeWebhooksService.handlePaymentIntentSucceeded(buildMockPaymentIntent())
+
+      expect(mockPrismaService.order.update).not.toHaveBeenCalled()
+      expect(mockPrismaService.product.updateMany).not.toHaveBeenCalled()
+      expect(mockAnalyticsService.trackPaymentSucceeded).not.toHaveBeenCalled()
+      expect(mockEmailService.sendOrderConfirmation).not.toHaveBeenCalled()
+    })
+
+    it('takes the finished piece off the shelf for the paid order (#818)', async () => {
+      mockPrismaService.payment.findUnique.mockResolvedValueOnce(buildMockPayment())
+      mockPrismaService.orderItem.findMany.mockResolvedValueOnce([
+        {
+          productId: 'product-ready',
+          quantity: 1,
+          product: { title: 'Moonstone ring', stockType: StockType.ONE_OF_A_KIND },
+        },
+      ])
+
+      await stripeWebhooksService.handlePaymentIntentSucceeded(buildMockPaymentIntent())
+
+      expect(mockPrismaService.product.updateMany).toHaveBeenCalledWith({
+        where: { id: 'product-ready', stock: { gte: 1 } },
+        data: { stock: { decrement: 1 } },
+      })
+      expect(mockPrismaService.order.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            statusHistory: {
+              create: expect.objectContaining({
+                note: expect.not.stringContaining('make to order'),
+              }),
+            },
+          }),
+        }),
+      )
+    })
+
+    it('keeps the order and notes the piece to make when another buyer took the finished one', async () => {
+      mockPrismaService.payment.findUnique.mockResolvedValueOnce(buildMockPayment())
+      mockPrismaService.orderItem.findMany.mockResolvedValueOnce([
+        {
+          productId: 'product-sold',
+          quantity: 1,
+          product: { title: 'Moonstone ring', stockType: StockType.ONE_OF_A_KIND },
+        },
+      ])
+      mockPrismaService.product.updateMany.mockResolvedValueOnce({ count: 0 })
+
+      await stripeWebhooksService.handlePaymentIntentSucceeded(buildMockPaymentIntent())
+
+      expect(mockPrismaService.order.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: OrderStatus.PAID,
+            statusHistory: {
+              create: expect.objectContaining({
+                note: expect.stringContaining('make to order: Moonstone ring'),
+              }),
+            },
+          }),
+        }),
+      )
     })
 
     it('skips when no payment record found for PaymentIntent', async () => {

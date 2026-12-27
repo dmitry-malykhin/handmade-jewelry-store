@@ -9,6 +9,7 @@ import { EmailService } from '../email/email.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { issueOrderAccessToken } from '../orders/order-access-token'
 import { isValidOrderStatusTransition } from '../orders/order-status.transitions'
+import { buildItemsToMakeNote, claimReadyStockForPaidOrder } from '../orders/ready-stock-claim'
 import { SlackNotifierService } from './slack-notifier.service'
 import { StripeService } from './stripe.service'
 
@@ -68,13 +69,18 @@ export class StripeWebhooksService {
       return
     }
 
-    await this.prismaService.$transaction(async (transaction) => {
-      await transaction.payment.update({
-        where: { id: payment.id },
+    const isFirstDelivery = await this.prismaService.$transaction(async (transaction) => {
+      // Stripe may deliver the same event twice at once; the status check above can
+      // pass for both, the conditional update lets exactly one of them continue.
+      const { count: updatedPaymentCount } = await transaction.payment.updateMany({
+        where: { id: payment.id, status: { not: PaymentStatus.SUCCEEDED } },
         data: { status: PaymentStatus.SUCCEEDED },
       })
+      if (updatedPaymentCount === 0) return false
 
       if (isValidOrderStatusTransition(payment.order.status, OrderStatus.PAID)) {
+        const { itemTitlesToMake } = await claimReadyStockForPaidOrder(transaction, payment.orderId)
+        const itemsToMakeNote = buildItemsToMakeNote(itemTitlesToMake)
         await transaction.order.update({
           where: { id: payment.orderId },
           data: {
@@ -83,7 +89,9 @@ export class StripeWebhooksService {
               create: {
                 fromStatus: payment.order.status,
                 toStatus: OrderStatus.PAID,
-                note: `Stripe PaymentIntent ${paymentIntent.id} succeeded`,
+                note: [`Stripe PaymentIntent ${paymentIntent.id} succeeded`, itemsToMakeNote]
+                  .filter(Boolean)
+                  .join('. '),
                 createdBy: 'system',
               },
             },
@@ -94,7 +102,13 @@ export class StripeWebhooksService {
           `Order ${payment.orderId} cannot transition from ${payment.order.status} to PAID — status history not updated`,
         )
       }
+      return true
     })
+
+    if (!isFirstDelivery) {
+      this.logger.log(`PaymentIntent ${paymentIntent.id} processed by a concurrent delivery`)
+      return
+    }
 
     this.logger.log(`Order ${payment.orderId} transitioned to PAID`)
 
