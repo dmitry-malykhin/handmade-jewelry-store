@@ -52,11 +52,18 @@ fly secrets set \
   STRIPE_SECRET_KEY=sk_test_xxx \
   STRIPE_WEBHOOK_SECRET=whsec_xxx \
   RESEND_API_KEY=re_xxx \
+  EMAIL_RECIPIENT_ALLOWLIST=<твой-адрес>,@<домен-для-тестов> \
   SENTRY_DSN=<staging-sentry-dsn> \
   --app handmade-jewelry-api-staging
 ```
 
 > Используй **test** ключи Stripe — staging не должен трогать реальные платежи.
+
+> **Почта на staging (#761).** `fly.toml` задаёт `APP_ENVIRONMENT=staging`, поэтому письма
+> уходят только адресатам из `EMAIL_RECIPIENT_ALLOWLIST` (полный адрес или `@домен`), тема
+> получает префикс `[staging]`. Остальные письма не отправляются, в логе остаётся
+> `email.suppressed_non_production` с шаблоном и доменом адресата. Пустой список означает,
+> что staging не шлёт ничего. Чтобы видеть все письма в одном ящике, задай `EMAIL_REDIRECT_TO`.
 
 ---
 

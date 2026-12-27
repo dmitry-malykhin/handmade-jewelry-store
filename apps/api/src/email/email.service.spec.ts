@@ -16,9 +16,24 @@ jest.mock('resend', () => ({
   })),
 }))
 
-const buildMockConfigService = () => ({
+// Defaults to a production run so the existing behaviour tests see unfiltered delivery.
+const productionConfigValues: Record<string, string | undefined> = {
+  APP_ENVIRONMENT: 'production',
+  EMAIL_RECIPIENT_ALLOWLIST: undefined,
+  EMAIL_REDIRECT_TO: undefined,
+}
+
+function readTestConfigValue(configKey: string): string | undefined {
+  return configKey in productionConfigValues ? productionConfigValues[configKey] : 're_test_key'
+}
+
+const buildMockConfigService = (configOverrides: Record<string, string | undefined> = {}) => ({
   getOrThrow: jest.fn().mockReturnValue('re_test_key'),
-  get: jest.fn().mockReturnValue('re_test_key'),
+  get: jest
+    .fn()
+    .mockImplementation((configKey: string) =>
+      configKey in configOverrides ? configOverrides[configKey] : readTestConfigValue(configKey),
+    ),
 })
 
 const mockOrderConfirmationData = {
@@ -186,7 +201,7 @@ describe('EmailService', () => {
 
     it('throws when STORE_OWNER_EMAIL is missing (no silent fallback)', async () => {
       const configService = {
-        get: jest.fn().mockReturnValue('re_test_key'),
+        get: jest.fn().mockImplementation(readTestConfigValue),
         getOrThrow: jest.fn().mockImplementation((key: string) => {
           if (key === 'STORE_OWNER_EMAIL') {
             throw new Error(`Configuration key "${key}" does not exist`)
@@ -217,7 +232,7 @@ describe('EmailService', () => {
       const configService = {
         get: jest.fn().mockImplementation((key: string) => {
           if (key === 'RESEND_FROM_ADDRESS') return 'orders@senichka.com'
-          return 're_test_key'
+          return readTestConfigValue(key)
         }),
         getOrThrow: jest.fn().mockReturnValue('owner@senichka.com'),
       }
@@ -238,7 +253,7 @@ describe('EmailService', () => {
       const configService = {
         get: jest.fn().mockImplementation((key: string) => {
           if (key === 'RESEND_FROM_ADDRESS') return undefined
-          return 're_test_key'
+          return readTestConfigValue(key)
         }),
         getOrThrow: jest.fn().mockReturnValue('owner@senichka.com'),
       }
@@ -263,7 +278,11 @@ describe('EmailService', () => {
 
       await emailService.sendOrderConfirmation(mockOrderConfirmationData)
 
-      expect(logSpy).toHaveBeenCalledWith({ msg: 'email.sent', recipient: 'gu***@example.com' })
+      expect(logSpy).toHaveBeenCalledWith({
+        msg: 'email.sent',
+        template: 'order-confirmation',
+        recipient: 'gu***@example.com',
+      })
       expect(JSON.stringify(logSpy.mock.calls)).not.toContain('guest@example.com')
       logSpy.mockRestore()
     })
@@ -293,6 +312,84 @@ describe('EmailService', () => {
         expect.stringContaining('network down'),
       )
       errorSpy.mockRestore()
+    })
+  })
+
+  describe('non-production delivery policy (#761)', () => {
+    async function buildEmailServiceWithConfig(
+      configOverrides: Record<string, string | undefined>,
+    ) {
+      const module = await Test.createTestingModule({
+        providers: [
+          EmailService,
+          { provide: ConfigService, useValue: buildMockConfigService(configOverrides) },
+        ],
+      }).compile()
+      return module.get<EmailService>(EmailService)
+    }
+
+    it('suppresses mail to a recipient outside the allowlist and logs only the domain', async () => {
+      const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
+      const stagingEmailService = await buildEmailServiceWithConfig({
+        APP_ENVIRONMENT: 'staging',
+        EMAIL_RECIPIENT_ALLOWLIST: 'owner@senichka.com',
+      })
+
+      await stagingEmailService.sendOrderConfirmation(mockOrderConfirmationData)
+
+      expect(mockResendEmailsSend).not.toHaveBeenCalled()
+      expect(logSpy).toHaveBeenCalledWith({
+        msg: 'email.suppressed_non_production',
+        template: 'order-confirmation',
+        recipientDomain: 'example.com',
+        environment: 'staging',
+      })
+      expect(JSON.stringify(logSpy.mock.calls)).not.toContain('guest@example.com')
+      logSpy.mockRestore()
+    })
+
+    it('delivers to an allowlisted domain with a [dev] subject prefix on a local run', async () => {
+      mockResendEmailsSend.mockResolvedValueOnce({ error: null })
+      const localEmailService = await buildEmailServiceWithConfig({
+        APP_ENVIRONMENT: undefined,
+        NODE_ENV: 'development',
+        EMAIL_RECIPIENT_ALLOWLIST: '@example.com',
+      })
+
+      await localEmailService.sendOrderConfirmation(mockOrderConfirmationData)
+
+      expect(mockResendEmailsSend).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'guest@example.com',
+          subject: expect.stringMatching(/^\[dev\] Order confirmed/),
+        }),
+      )
+    })
+
+    it('redirects a non-allowlisted recipient to EMAIL_REDIRECT_TO', async () => {
+      mockResendEmailsSend.mockResolvedValueOnce({ error: null })
+      const stagingEmailService = await buildEmailServiceWithConfig({
+        APP_ENVIRONMENT: 'staging',
+        EMAIL_REDIRECT_TO: 'qa-inbox@senichka.com',
+      })
+
+      await stagingEmailService.sendOrderConfirmation(mockOrderConfirmationData)
+
+      expect(mockResendEmailsSend).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'qa-inbox@senichka.com',
+          subject: expect.stringMatching(/^\[staging\] /),
+          html: expect.stringContaining('Redirected from guest@example.com'),
+        }),
+      )
+    })
+
+    it('sends nothing and never builds a Resend client without RESEND_API_KEY', async () => {
+      const keylessEmailService = await buildEmailServiceWithConfig({ RESEND_API_KEY: undefined })
+
+      await keylessEmailService.sendOrderConfirmation(mockOrderConfirmationData)
+
+      expect(mockResendEmailsSend).not.toHaveBeenCalled()
     })
   })
 })

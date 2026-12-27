@@ -7,10 +7,12 @@ export {
   getUtf8ByteLength,
 } from './password-rules'
 export {
-  SENTRY_DEVELOPMENT_ENVIRONMENT,
-  resolveSentryEnvironment,
-  resolveSentryRuntimeConfig,
-} from './sentry-runtime-config'
+  DEVELOPMENT_ENVIRONMENT,
+  PRODUCTION_ENVIRONMENT,
+  resolveDeploymentEnvironment,
+} from './deployment-environment'
+export type { DeploymentEnvironmentInput } from './deployment-environment'
+export { resolveSentryRuntimeConfig } from './sentry-runtime-config'
 export type { SentryRuntimeConfig, SentryRuntimeInput } from './sentry-runtime-config'
 export { convertLength } from './measurementConverter'
 
