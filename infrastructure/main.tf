@@ -24,6 +24,7 @@ module "database" {
   db_name               = var.db_name
   username              = var.db_username
   allocated_storage_gb  = var.db_allocated_storage_gb
+  deletion_protection   = var.environment == "production"
 }
 
 # DNS provisioned first when it's enabled — the compute module wants an
@@ -104,13 +105,20 @@ module "observability" {
 module "deploy_iam" {
   source = "./modules/deploy-iam"
 
-  project_name            = var.project_name
-  ecr_repository_arn      = "arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/${var.project_name}-api"
-  ecs_cluster_arn         = "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cluster/${module.compute.ecs_cluster_name}"
-  ecs_service_name        = module.compute.ecs_service_name
-  task_definition_family  = module.compute.task_definition_family
-  task_execution_role_arn = module.compute.task_execution_role_arn
-  task_role_arn           = module.compute.task_role_arn
+  project_name                = var.project_name
+  aws_region                  = var.aws_region
+  aws_account_id              = data.aws_caller_identity.current.account_id
+  github_repository           = var.github_repository
+  github_environment          = "production"
+  create_github_oidc_provider = var.create_github_oidc_provider
+  ecr_repository_arn          = "arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/${var.project_name}-api"
+  ecs_cluster_arn             = "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:cluster/${module.compute.ecs_cluster_name}"
+  ecs_cluster_name            = module.compute.ecs_cluster_name
+  api_log_group_arn           = module.compute.api_log_group_arn
+  ecs_service_name            = module.compute.ecs_service_name
+  task_definition_family      = module.compute.task_definition_family
+  task_execution_role_arn     = module.compute.task_execution_role_arn
+  task_role_arn               = module.compute.task_role_arn
 }
 
 data "aws_caller_identity" "current" {}

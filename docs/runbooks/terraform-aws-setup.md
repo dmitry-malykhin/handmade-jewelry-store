@@ -86,14 +86,20 @@ tofu output
 #   - cloudfront_domain_name
 ```
 
-The `github_actions_*` outputs are sensitive — save them straight into
-GitHub repo Secrets (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) without
-echoing them to your terminal:
+CI deploys through GitHub OIDC, with no access keys (#771). Save the role ARN as the
+`AWS_DEPLOY_ROLE_ARN` secret of the GitHub `production` environment:
 
 ```bash
-tofu output -raw github_actions_access_key_id        | pbcopy   # macOS
-tofu output -raw github_actions_secret_access_key    | pbcopy
+tofu output -raw github_actions_deploy_role_arn | pbcopy   # macOS
 ```
+
+If the AWS account already has the `token.actions.githubusercontent.com` OIDC provider
+(another project created it), set `create_github_oidc_provider = false` in
+`terraform.tfvars` before applying.
+
+In production the RDS instance has `deletion_protection = true`. To really delete it,
+first apply with protection off, then destroy. That second step is on purpose. Restore
+procedures: [`backup-restore.md`](backup-restore.md).
 
 Smoke-test the API via the ALB:
 

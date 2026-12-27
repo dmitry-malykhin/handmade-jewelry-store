@@ -42,3 +42,7 @@ output "task_execution_role_arn" {
 output "task_role_arn" {
   value = aws_iam_role.task.arn
 }
+
+output "api_log_group_arn" {
+  value = aws_cloudwatch_log_group.api.arn
+}

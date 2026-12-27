@@ -25,3 +25,8 @@ variable "username" {
 variable "allocated_storage_gb" {
   type = number
 }
+
+variable "deletion_protection" {
+  description = "Block deletion of the RDS instance. True for production."
+  type        = bool
+}

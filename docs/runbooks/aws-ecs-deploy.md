@@ -16,7 +16,7 @@ Closes [#82](https://github.com/dmitry-malykhin/handmade-jewelry-store/issues/82
 | Auto-scaling (CPU 70%, mem 75%)  | same module                                              |
 | ECR repository                   | same module                                              |
 | IAM roles (execution, task)      | same module                                              |
-| GitHub Actions IAM user          | Terraform [`modules/deploy-iam/`](../../infrastructure/modules/deploy-iam/) |
+| GitHub Actions OIDC deploy role  | Terraform [`modules/deploy-iam/`](../../infrastructure/modules/deploy-iam/) |
 | Deploy workflow              | [`.github/workflows/deploy-aws-ecs.yml`](../../.github/workflows/deploy-aws-ecs.yml) |
 | CloudWatch alarms            | Terraform [`modules/observability/`](../../infrastructure/modules/observability/) |
 
@@ -38,12 +38,19 @@ to the one Fly.io uses — no changes needed.
 ## Step 1 — Configure GitHub Secrets
 
 The deploy workflow needs these. Grab values from `tofu output` after
-`infrastructure/` applies:
+`infrastructure/` applies. Put them in the **`production` environment**
+(Settings → Environments → production), not repo-wide, and set that
+environment's deployment branch rule to `main` only: the OIDC role trusts
+exactly `repo:<owner>/<repo>:environment:production` (#771).
+
+There are no AWS access keys any more. The job exchanges a short-lived GitHub
+OIDC token for one-hour credentials. If old `AWS_ACCESS_KEY_ID` /
+`AWS_SECRET_ACCESS_KEY` secrets exist, delete them and delete the old IAM user's
+keys after the first OIDC deploy succeeds.
 
 | Secret                    | Source                                                  |
 | ------------------------- | ------------------------------------------------------- |
-| `AWS_ACCESS_KEY_ID`       | `tofu output -raw github_actions_access_key_id`         |
-| `AWS_SECRET_ACCESS_KEY`   | `tofu output -raw github_actions_secret_access_key`     |
+| `AWS_DEPLOY_ROLE_ARN`     | `tofu output -raw github_actions_deploy_role_arn`       |
 | `AWS_REGION`              | e.g. `us-east-1`                                        |
 | `AWS_ECR_REPOSITORY`      | e.g. `handmade-jewelry-store-api`                       |
 | `AWS_ECS_CLUSTER`         | e.g. `handmade-jewelry-store-cluster`                   |
