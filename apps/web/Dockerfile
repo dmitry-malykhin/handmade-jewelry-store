@@ -4,7 +4,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Stage 1: dependency installer ────────────────────────────────────────────
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 
 RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
 
@@ -18,7 +18,7 @@ COPY packages/shared/package.json ./packages/shared/
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # ── Stage 2: builder ──────────────────────────────────────────────────────────
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 
 RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
 
@@ -50,7 +50,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @jewelry/shared build && pnpm --filter web build
 
 # ── Stage 3: production runner ────────────────────────────────────────────────
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 
 WORKDIR /app
 
