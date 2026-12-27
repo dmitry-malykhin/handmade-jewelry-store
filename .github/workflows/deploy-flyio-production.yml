@@ -16,6 +16,10 @@ concurrency:
   group: deploy-flyio-production
   cancel-in-progress: false
 
+# Least privilege for GITHUB_TOKEN; jobs that need more ask for it explicitly (#763).
+permissions:
+  contents: read
+
 jobs:
   deploy-api-production:
     name: Build & Deploy API → Fly.io
@@ -25,10 +29,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Fly CLI
-        uses: superfly/flyctl-actions/setup-flyctl@master
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
 
       - name: Apply pending Prisma migrations
         run: |

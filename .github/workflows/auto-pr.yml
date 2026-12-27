@@ -18,6 +18,9 @@ concurrency:
   group: auto-pr-${{ github.ref }}
   cancel-in-progress: false
 
+# The job authenticates with AUTOMERGE_TOKEN, so GITHUB_TOKEN gets no scopes at all (#763).
+permissions: {}
+
 jobs:
   open-pr-with-auto-merge:
     name: Open PR and enable auto-merge
