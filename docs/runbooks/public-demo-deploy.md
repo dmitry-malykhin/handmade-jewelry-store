@@ -263,7 +263,6 @@ curl https://handmade-jewelry-api.fly.dev/api/health
 | `PROXY_SHARED_SECRET`               | значение из Phase 5.2                          | API доверяет IP посетителя только с этим секретом |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_...` (из Phase 2)                    | Stripe.js на клиенте                      |
 | `DATABASE_URL`                      | тот же pooled URL из Phase 1                   | Серверные компоненты Next.js (если есть)  |
-| `NEXT_PUBLIC_APP_VERSION`           | `1.0.0-demo`                                   | Показывается в футере                     |
 | `NEXT_PUBLIC_IMAGE_CDN_ORIGIN`      | origin из `AWS_S3_PUBLIC_URL_PREFIX` (`https://pub-<bucket-id>.r2.dev`) | Разрешает картинки товаров в `next/image` и CSP (#762); без него фото с R2 не отрисуются |
 
 Optional (можно оставить пустыми — фичи просто отключатся):

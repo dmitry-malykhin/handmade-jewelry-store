@@ -6,6 +6,12 @@ export {
   PASSWORD_MIN_LENGTH,
   getUtf8ByteLength,
 } from './password-rules'
+export {
+  SENTRY_DEVELOPMENT_ENVIRONMENT,
+  resolveSentryEnvironment,
+  resolveSentryRuntimeConfig,
+} from './sentry-runtime-config'
+export type { SentryRuntimeConfig, SentryRuntimeInput } from './sentry-runtime-config'
 export { convertLength } from './measurementConverter'
 
 export type { DisplayCurrency } from './formatCurrencyPrice'

@@ -1,13 +1,22 @@
 import * as Sentry from '@sentry/nextjs'
+import { resolveSentryRuntimeConfig } from '@jewelry/shared'
+
+// The browser bundle only sees NEXT_PUBLIC_* values; Vercel exposes NEXT_PUBLIC_VERCEL_ENV.
+// Release is injected at build time by withSentryConfig (git SHA), not set here (#758).
+const sentryRuntimeConfig = resolveSentryRuntimeConfig({
+  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  explicitEnvironment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
+  vercelEnvironment: process.env.NEXT_PUBLIC_VERCEL_ENV,
+  nodeEnvironment: process.env.NODE_ENV,
+  isSendingInDevelopmentForced: process.env.NEXT_PUBLIC_SENTRY_SEND_IN_DEVELOPMENT === 'true',
+  // 10% of deployed requests + 100% of error replays: stays within free-tier quota.
+  deployedTracesSampleRate: 0.1,
+})
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-
-  environment: process.env.NODE_ENV,
-  release: process.env.NEXT_PUBLIC_APP_VERSION,
-
-  // 10% of prod requests + 100% of error replays — stays within free-tier quota.
-  tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+  environment: sentryRuntimeConfig.environment,
+  tracesSampleRate: sentryRuntimeConfig.tracesSampleRate,
   replaysOnErrorSampleRate: 1.0,
   replaysSessionSampleRate: 0.01,
 
@@ -36,7 +45,7 @@ Sentry.init({
     return event
   },
 
-  enabled: !!process.env.NEXT_PUBLIC_SENTRY_DSN,
+  enabled: sentryRuntimeConfig.enabled,
 })
 
 // Required for App Router client navigations to surface as Sentry transactions.

@@ -10,6 +10,8 @@ primary_region = "iad"
 
 [env]
   NODE_ENV = "staging"
+  # Without it staging events would be tagged "development" and dropped.
+  SENTRY_ENVIRONMENT = "staging"
   PORT = "4000"
 
 [http_service]

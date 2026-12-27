@@ -37,6 +37,10 @@ COPY --from=builder --chown=node:node /out ./
 # dist is gitignored, and pnpm deploy packs the package like npm pack, so it may skip it
 COPY --from=builder --chown=node:node /app/apps/api/dist ./dist
 
+# The Sentry SDK reads SENTRY_RELEASE itself; deploys pass the commit SHA.
+ARG SENTRY_RELEASE
+ENV SENTRY_RELEASE=$SENTRY_RELEASE
+
 USER node
 EXPOSE 4000
 

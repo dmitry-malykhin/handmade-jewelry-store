@@ -2,20 +2,24 @@
 // before any other module loads. Otherwise early errors and traces are missed.
 import * as Sentry from '@sentry/nestjs'
 import { nodeProfilingIntegration } from '@sentry/profiling-node'
+import { resolveSentryRuntimeConfig } from '@jewelry/shared'
+
+// Release: the SDK reads SENTRY_RELEASE, which deploys set to the git SHA (#758).
+const sentryRuntimeConfig = resolveSentryRuntimeConfig({
+  dsn: process.env.SENTRY_DSN,
+  explicitEnvironment: process.env.SENTRY_ENVIRONMENT,
+  vercelEnvironment: undefined,
+  nodeEnvironment: process.env.NODE_ENV,
+  isSendingInDevelopmentForced: process.env.SENTRY_SEND_IN_DEVELOPMENT === 'true',
+  // 10% of deployed requests: within free-tier quota.
+  deployedTracesSampleRate: 0.1,
+})
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
-
-  environment: process.env.NODE_ENV ?? 'development',
-
-  release: process.env.APP_VERSION,
-
+  environment: sentryRuntimeConfig.environment,
   integrations: [nodeProfilingIntegration(), Sentry.prismaIntegration()],
-
-  // 10% prod sample — within free-tier quota.
-  tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
-
+  tracesSampleRate: sentryRuntimeConfig.tracesSampleRate,
   profilesSampleRate: 0.05,
-
-  enabled: !!process.env.SENTRY_DSN,
+  enabled: sentryRuntimeConfig.enabled,
 })

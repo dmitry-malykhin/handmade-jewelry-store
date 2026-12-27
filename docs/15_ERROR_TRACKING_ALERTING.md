@@ -72,8 +72,11 @@ import { nodeProfilingIntegration } from '@sentry/profiling-node'
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN_API,
-  environment: process.env.NODE_ENV ?? 'development',
-  release: process.env.APP_VERSION,  // из CI/CD: git tag или commit hash
+  // См. resolveSentryRuntimeConfig в @jewelry/shared (раздел 9): environment
+  // production / staging / development, development не отправляется.
+  environment: sentryRuntimeConfig.environment,
+  enabled: sentryRuntimeConfig.enabled,
+  // release не задаём: SDK читает SENTRY_RELEASE (SHA коммита из деплоя)
 
   // Трассировка производительности
   tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
@@ -190,8 +193,9 @@ import * as Sentry from '@sentry/nextjs'
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-  environment: process.env.NODE_ENV,
-  release: process.env.NEXT_PUBLIC_APP_VERSION,
+  environment: sentryRuntimeConfig.environment,
+  enabled: sentryRuntimeConfig.enabled,
+  // release подставляет withSentryConfig из SHA коммита Vercel/CI
 
   tracesSampleRate: 0.1,   // 10% в production
 
@@ -576,13 +580,35 @@ beforeSend(event, hint) {
 
 ```bash
 # apps/api/.env.example
-SENTRY_DSN_API=https://abc123@o123456.ingest.sentry.io/789012
-APP_VERSION=1.0.0   # или git SHA из CI/CD
+SENTRY_DSN=https://abc123@o123456.ingest.sentry.io/789012
+SENTRY_ENVIRONMENT=production      # staging на Fly staging; пусто локально
+SENTRY_SEND_IN_DEVELOPMENT=        # "true" чтобы слать события с локальной машины
+SENTRY_RELEASE=                    # деплой передаёт SHA через --build-arg
 
-# apps/web/.env.example (публичные переменные — используй NEXT_PUBLIC_)
+# apps/web/.env.example (публичные переменные с префиксом NEXT_PUBLIC_)
 NEXT_PUBLIC_SENTRY_DSN=https://xyz789@o123456.ingest.sentry.io/345678
-NEXT_PUBLIC_APP_VERSION=1.0.0
+NEXT_PUBLIC_SENTRY_ENVIRONMENT=    # пусто: берётся из VERCEL_ENV
+NEXT_PUBLIC_SENTRY_SEND_IN_DEVELOPMENT=
 ```
+
+### Окружения (#758)
+
+Окружение вычисляет `resolveSentryRuntimeConfig` из `@jewelry/shared`, одинаково для API,
+браузера и сервера Next.js:
+
+| Где запущено               | environment   | Отправка |
+| -------------------------- | ------------- | -------- |
+| Vercel production          | `production`  | да       |
+| Vercel preview             | `preview`     | да       |
+| Fly staging                | `staging`     | да       |
+| Fly production / AWS ECS   | `production`  | да       |
+| Локально (`next dev`, API) | `development` | нет, пока не задан `*_SEND_IN_DEVELOPMENT=true` |
+
+Приоритет: явный `SENTRY_ENVIRONMENT` / `NEXT_PUBLIC_SENTRY_ENVIRONMENT`, затем `VERCEL_ENV`,
+затем `production` при `NODE_ENV=production`, иначе `development`.
+
+Правила алертов в Sentry должны фильтровать `environment:production`, иначе ошибки preview
+и staging будят владельца.
 
 ### Как получить DSN
 

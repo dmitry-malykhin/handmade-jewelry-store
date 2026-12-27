@@ -18,6 +18,7 @@ primary_region = "iad"
 # Fly.io vault — set via `flyctl secrets set` per the runbook §3.
 [env]
   NODE_ENV = "production"
+  SENTRY_ENVIRONMENT = "production"
   PORT = "4000"
   API_PORT = "4000"
 
