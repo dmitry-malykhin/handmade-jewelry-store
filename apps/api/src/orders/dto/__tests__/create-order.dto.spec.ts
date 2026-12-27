@@ -114,3 +114,49 @@ describe('CreateOrderDto gift options validation', () => {
     expect(errors.find((error) => error.property === 'isGiftWrapped')).toBeDefined()
   })
 })
+
+describe('ShippingAddressDto length limits (#760)', () => {
+  async function findShippingAddressErrorFor(addressOverride: Record<string, string>) {
+    const baseOrder = buildBaseOrder([{}])
+    const dto = plainToInstance(CreateOrderDto, {
+      ...baseOrder,
+      shippingAddress: { ...(baseOrder.shippingAddress as object), ...addressOverride },
+    })
+    const errors = await validate(dto)
+    return errors.find((error) => error.property === 'shippingAddress')
+  }
+
+  it('accepts an address at the maximum lengths the checkout form allows', async () => {
+    const addressAtLimits = {
+      fullName: 'a'.repeat(100),
+      addressLine1: 'a'.repeat(200),
+      addressLine2: 'a'.repeat(200),
+      city: 'a'.repeat(100),
+      state: 'a'.repeat(100),
+      postalCode: 'a'.repeat(20),
+      phone: '1'.repeat(30),
+    }
+    expect(await findShippingAddressErrorFor(addressAtLimits)).toBeUndefined()
+  })
+
+  it.each([
+    ['fullName', 101],
+    ['addressLine1', 201],
+    ['addressLine2', 201],
+    ['city', 101],
+    ['state', 101],
+    ['postalCode', 21],
+    ['phone', 31],
+  ])('rejects %s of %i characters, one over the limit', async (fieldName, tooLongLength) => {
+    expect(
+      await findShippingAddressErrorFor({ [fieldName]: 'a'.repeat(tooLongLength) }),
+    ).toBeDefined()
+  })
+
+  it.each(['USA', 'U', ''])(
+    'rejects country %p that is not a 2-letter code',
+    async (countryCode) => {
+      expect(await findShippingAddressErrorFor({ country: countryCode })).toBeDefined()
+    },
+  )
+})

@@ -1,3 +1,4 @@
+import { emailHtml, safeUrl } from './html'
 export interface DisputeAlertData {
   disputeId: string
   chargeId: string
@@ -23,7 +24,7 @@ export function buildDisputeAlertEmail(data: DisputeAlertData): {
 
   return {
     subject: `[ACTION REQUIRED] Chargeback dispute on order #${shortOrderId} — ${formatUsd(amountUsd)}`,
-    html: `<!DOCTYPE html>
+    html: emailHtml`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"></head>
 <body style="margin:0;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1a1a1a;background:#fff;">
@@ -40,7 +41,7 @@ export function buildDisputeAlertEmail(data: DisputeAlertData): {
     <tr><td style="color:#888;">Reason</td><td>${reason ?? 'unspecified'}</td></tr>
   </table>
   <p style="margin:0 0 12px;font-size:14px;">
-    <a href="${adminUrl}" style="display:inline-block;padding:10px 16px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px;">
+    <a href="${safeUrl(adminUrl)}" style="display:inline-block;padding:10px 16px;background:#1a1a1a;color:#fff;text-decoration:none;border-radius:4px;">
       Review order in admin
     </a>
   </p>
@@ -49,6 +50,6 @@ export function buildDisputeAlertEmail(data: DisputeAlertData): {
     will be forfeited automatically.
   </p>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }

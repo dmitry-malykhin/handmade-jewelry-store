@@ -1,3 +1,4 @@
+import { emailHtml, safeUrl } from './html'
 import { getFrontendUrl } from '../../common/config/urls'
 import { renderEmailFooter } from './email-footer.partial'
 
@@ -22,16 +23,14 @@ export function buildProductionStartedEmail(data: ProductionStartedData): {
   const { orderId, items, expectedShipByText, orderAccessToken } = data
   const viewOrderUrl = `${getFrontendUrl()}/en/checkout/confirmation/${orderId}?token=${encodeURIComponent(orderAccessToken)}`
 
-  const itemList = items
-    .map(
-      (item) => `
+  const itemList = items.map(
+    (item) => emailHtml`
       <li style="padding: 6px 0; font-size: 14px; color: #1a1a1a;">${item.title}</li>`,
-    )
-    .join('')
+  )
 
   return {
     subject: `We've started crafting your order ✦ #${orderId.slice(-8).toUpperCase()}`,
-    html: `
+    html: emailHtml`
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -59,7 +58,7 @@ export function buildProductionStartedEmail(data: ProductionStartedData): {
 
           ${
             expectedShipByText
-              ? `<div style="background: #f9f9f9; border-radius: 6px; padding: 20px; margin-bottom: 32px;">
+              ? emailHtml`<div style="background: #f9f9f9; border-radius: 6px; padding: 20px; margin-bottom: 32px;">
             <p style="margin: 0 0 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #888;">
               Expected to ship by
             </p>
@@ -77,7 +76,7 @@ export function buildProductionStartedEmail(data: ProductionStartedData): {
             #${orderId.slice(-8).toUpperCase()}
           </p>
 
-          <a href="${viewOrderUrl}"
+          <a href="${safeUrl(viewOrderUrl)}"
              style="display: inline-block; background: #1a1a1a; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 6px; font-weight: 600; font-size: 15px; margin-bottom: 32px;">
             View your order →
           </a>
@@ -99,6 +98,6 @@ export function buildProductionStartedEmail(data: ProductionStartedData): {
     </td></tr>
   </table>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }

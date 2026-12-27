@@ -1,3 +1,4 @@
+import { emailHtml } from './html'
 import { renderEmailFooter } from './email-footer.partial'
 
 export interface RefundProcessedData {
@@ -18,7 +19,7 @@ export function buildRefundProcessedEmail(data: RefundProcessedData): {
 
   return {
     subject: `Refund processed: #${orderId.slice(-8).toUpperCase()}`,
-    html: `
+    html: emailHtml`
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -71,6 +72,6 @@ export function buildRefundProcessedEmail(data: RefundProcessedData): {
     </td></tr>
   </table>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }

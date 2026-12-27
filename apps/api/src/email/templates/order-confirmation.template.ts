@@ -1,3 +1,4 @@
+import { emailHtml, joinHtml, safeUrl } from './html'
 import { getFrontendUrl } from '../../common/config/urls'
 import { getStoreIdentity } from '../../common/config/store-identity'
 import { renderEmailFooter } from './email-footer.partial'
@@ -59,33 +60,24 @@ export function buildOrderConfirmationEmail(data: OrderConfirmationData): {
   } = data
 
   const trimmedOrderNote = orderNote?.trim() ?? ''
-  const escapedOrderNote = trimmedOrderNote.replace(/[&<>"']/g, (char) => {
-    const map: Record<string, string> = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    }
-    return map[char] ?? char
-  })
   const frontendUrl = getFrontendUrl()
   const viewOrderUrl = `${frontendUrl}/en/checkout/confirmation/${orderId}?token=${encodeURIComponent(orderAccessToken)}`
   const refundPolicyUrl = `${frontendUrl}/en/refund-policy`
   const impressumUrl = `${frontendUrl}/en/impressum`
   const trader = getStoreIdentity()
-  const traderAddressLines = [
-    trader.addressLine1,
-    trader.addressLine2,
-    `${trader.postalCode} ${trader.city}`,
-    trader.country,
-  ]
-    .filter(Boolean)
-    .join('<br>')
+  const lineBreak = emailHtml`<br>`
+  const traderAddressLines = joinHtml(
+    [
+      trader.addressLine1,
+      trader.addressLine2,
+      `${trader.postalCode} ${trader.city}`,
+      trader.country,
+    ],
+    lineBreak,
+  )
 
-  const itemRows = items
-    .map(
-      (item) => `
+  const itemRows = items.map(
+    (item) => emailHtml`
       <tr>
         <td style="padding: 10px 0; border-bottom: 1px solid #f0f0f0;">
           <span style="font-weight: 500;">${item.title}</span>
@@ -95,21 +87,21 @@ export function buildOrderConfirmationEmail(data: OrderConfirmationData): {
           ${formatUsd(item.price * item.quantity)}
         </td>
       </tr>`,
-    )
-    .join('')
+  )
 
-  const addressLine = [
-    shippingAddress.addressLine1,
-    shippingAddress.addressLine2,
-    `${shippingAddress.city}${shippingAddress.state ? `, ${shippingAddress.state}` : ''} ${shippingAddress.postalCode}`,
-    shippingAddress.country,
-  ]
-    .filter(Boolean)
-    .join('<br>')
+  const addressLine = joinHtml(
+    [
+      shippingAddress.addressLine1,
+      shippingAddress.addressLine2,
+      `${shippingAddress.city}${shippingAddress.state ? `, ${shippingAddress.state}` : ''} ${shippingAddress.postalCode}`,
+      shippingAddress.country,
+    ],
+    lineBreak,
+  )
 
   return {
     subject: `Order confirmed: #${orderId.slice(-8).toUpperCase()}`,
-    html: `
+    html: emailHtml`
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -130,7 +122,7 @@ export function buildOrderConfirmationEmail(data: OrderConfirmationData): {
           </p>
           <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #555;">
             <strong style="color: #1a1a1a;">${trader.legalName}</strong><br>${traderAddressLines}<br>
-            <a href="mailto:${trader.contactEmail}" style="color: #555; text-decoration: underline;">${trader.contactEmail}</a>
+            <a href="${safeUrl(`mailto:${trader.contactEmail}`)}" style="color: #555; text-decoration: underline;">${trader.contactEmail}</a>
           </p>
         </td></tr>
 
@@ -175,20 +167,20 @@ export function buildOrderConfirmationEmail(data: OrderConfirmationData): {
             </tr>
           </table>
 
-          <a href="${viewOrderUrl}"
+          <a href="${safeUrl(viewOrderUrl)}"
              style="display: inline-block; background: #1a1a1a; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 6px; font-weight: 600; font-size: 15px; margin-bottom: 32px;">
             View your order →
           </a>
 
           ${
             trimmedOrderNote
-              ? `
+              ? emailHtml`
           <!-- Buyer's gift / handwritten note (#521) -->
           <div style="background: #f9f9f9; border-left: 3px solid #1a1a1a; border-radius: 4px; padding: 16px 20px; margin-bottom: 24px;">
             <p style="margin: 0 0 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #888;">
               Your note to us
             </p>
-            <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #1a1a1a; white-space: pre-line;">${escapedOrderNote}</p>
+            <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #1a1a1a; white-space: pre-line;">${trimmedOrderNote}</p>
           </div>`
               : ''
           }
@@ -203,7 +195,7 @@ export function buildOrderConfirmationEmail(data: OrderConfirmationData): {
             </p>
             ${
               estimatedDeliveryText
-                ? `
+                ? emailHtml`
             <p style="margin: 0 0 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #888;">
               Expected delivery
             </p>
@@ -224,16 +216,16 @@ export function buildOrderConfirmationEmail(data: OrderConfirmationData): {
             </p>
             <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #555;">
               Full details and the standard EU withdrawal form are available at
-              <a href="${refundPolicyUrl}" style="color: #1a1a1a; text-decoration: underline;">${refundPolicyUrl}</a>.
+              <a href="${safeUrl(refundPolicyUrl)}" style="color: #1a1a1a; text-decoration: underline;">${refundPolicyUrl}</a>.
             </p>
           </div>
 
           <!-- Complaint handling (CRD Art. 6(1)(c)) -->
           <p style="margin: 0 0 24px; font-size: 13px; color: #555; line-height: 1.6;">
             Questions, problems or complaints: reply to this email or write to
-            <a href="mailto:${trader.contactEmail}" style="color: #1a1a1a; text-decoration: underline;">${trader.contactEmail}</a>.
+            <a href="${safeUrl(`mailto:${trader.contactEmail}`)}" style="color: #1a1a1a; text-decoration: underline;">${trader.contactEmail}</a>.
             Full trader details at
-            <a href="${impressumUrl}" style="color: #1a1a1a; text-decoration: underline;">${impressumUrl}</a>.
+            <a href="${safeUrl(impressumUrl)}" style="color: #1a1a1a; text-decoration: underline;">${impressumUrl}</a>.
             EU buyers may also use the European Commission ODR platform at
             <a href="https://ec.europa.eu/consumers/odr/" style="color: #1a1a1a; text-decoration: underline;">ec.europa.eu/consumers/odr/</a>.
           </p>
@@ -250,6 +242,6 @@ export function buildOrderConfirmationEmail(data: OrderConfirmationData): {
     </td></tr>
   </table>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }

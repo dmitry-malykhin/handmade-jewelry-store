@@ -1,5 +1,5 @@
+import { emailHtml, safeUrl } from './html'
 import { renderEmailFooter } from './email-footer.partial'
-import { escapeHtml } from './escape-html'
 
 export interface ReviewRequestItem {
   productSlug: string
@@ -21,24 +21,22 @@ export function buildReviewRequestEmail(data: ReviewRequestData): {
   const { orderId, items, frontendUrl } = data
   const orderShortId = orderId.slice(-8).toUpperCase()
 
-  const itemRows = items
-    .map(
-      (item) => `
+  const itemRows = items.map(
+    (item) => emailHtml`
         <tr><td style="padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
           <p style="margin: 0 0 6px; font-size: 15px; font-weight: 600; color: #1a1a1a;">
-            ${escapeHtml(item.title)}
+            ${item.title}
           </p>
-          <a href="${frontendUrl}/en/products/${encodeURIComponent(item.productSlug)}#reviews"
+          <a href="${safeUrl(`${frontendUrl}/en/products/${encodeURIComponent(item.productSlug)}#reviews`)}"
              style="display: inline-block; font-size: 13px; font-weight: 600; color: #1a1a1a; text-decoration: underline;">
             Rate this piece →
           </a>
         </td></tr>`,
-    )
-    .join('')
+  )
 
   return {
     subject: `How's your piece? ✨ Share a quick review`,
-    html: `
+    html: emailHtml`
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -79,6 +77,6 @@ export function buildReviewRequestEmail(data: ReviewRequestData): {
     </td></tr>
   </table>
 </body>
-</html>`,
+</html>`.toString(),
   }
 }
