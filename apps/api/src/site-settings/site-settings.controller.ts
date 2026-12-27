@@ -5,6 +5,7 @@ import { RolesGuard } from '../auth/guards/roles.guard'
 import { Roles } from '../common/decorators/roles.decorator'
 import { UpdateSiteSettingsDto } from './dto/update-site-settings.dto'
 import { SiteSettingsService } from './site-settings.service'
+import { AuditAction } from '../admin-audit/audit-action.decorator'
 
 /**
  * Public settings endpoint — storefront reads from this to fetch store name,
@@ -37,6 +38,11 @@ export class AdminSiteSettingsController {
     return this.siteSettingsService.getSettings()
   }
 
+  @AuditAction({
+    action: 'settings.update',
+    entityType: 'SiteSettings',
+    keySource: { from: 'singleton', key: 'default' },
+  })
   @Patch()
   @HttpCode(HttpStatus.OK)
   update(@Body() updateSiteSettingsDto: UpdateSiteSettingsDto) {

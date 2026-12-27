@@ -19,6 +19,7 @@ import { BulkProductsActionDto } from './dto/bulk-products-action.dto'
 import { UpdateProductStatusDto } from './dto/update-product-status.dto'
 import { UpdateStockDto } from './dto/update-stock.dto'
 import { ProductsService } from './products.service'
+import { AuditAction } from '../admin-audit/audit-action.decorator'
 
 @Controller('admin/products')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -39,12 +40,22 @@ export class AdminProductsController {
   }
 
   // Bulk endpoint — placed before :id route so 'bulk' doesn't match :id
+  @AuditAction({
+    action: 'product.bulk_action',
+    entityType: 'Product',
+    keySource: { from: 'bodyIds', name: 'ids' },
+  })
   @Patch('bulk')
   @HttpCode(HttpStatus.OK)
   bulkAction(@Body() bulkProductsActionDto: BulkProductsActionDto) {
     return this.productsService.bulkAction(bulkProductsActionDto)
   }
 
+  @AuditAction({
+    action: 'product.status_update',
+    entityType: 'Product',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Patch(':id/status')
   @HttpCode(HttpStatus.OK)
   updateStatus(
@@ -54,6 +65,11 @@ export class AdminProductsController {
     return this.productsService.updateStatus(productId, updateProductStatusDto.status)
   }
 
+  @AuditAction({
+    action: 'product.stock_update',
+    entityType: 'Product',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Patch(':id/stock')
   @HttpCode(HttpStatus.OK)
   updateStock(@Param('id') productId: string, @Body() updateStockDto: UpdateStockDto) {

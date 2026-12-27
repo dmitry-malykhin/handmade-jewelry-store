@@ -19,6 +19,7 @@ import { DiscountsService } from './discounts.service'
 import { CreateDiscountDto } from './dto/create-discount.dto'
 import { UpdateDiscountDto } from './dto/update-discount.dto'
 import { ValidateDiscountDto } from './dto/validate-discount.dto'
+import { AuditAction } from '../admin-audit/audit-action.decorator'
 
 /**
  * Public discount validation — called from the checkout page when a customer
@@ -52,17 +53,32 @@ export class AdminDiscountsController {
     return this.discountsService.findAll()
   }
 
+  @AuditAction({
+    action: 'discount.create',
+    entityType: 'Discount',
+    keySource: { from: 'response' },
+  })
   @Post()
   create(@Body() createDiscountDto: CreateDiscountDto) {
     return this.discountsService.create(createDiscountDto)
   }
 
+  @AuditAction({
+    action: 'discount.update',
+    entityType: 'Discount',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
   update(@Param('id') discountId: string, @Body() updateDiscountDto: UpdateDiscountDto) {
     return this.discountsService.update(discountId, updateDiscountDto)
   }
 
+  @AuditAction({
+    action: 'discount.delete',
+    entityType: 'Discount',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id') discountId: string) {

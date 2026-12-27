@@ -22,6 +22,7 @@ import {
 const mockPrismaService = {
   refreshToken: { deleteMany: jest.fn() },
   user: { updateMany: jest.fn() },
+  adminAuditLog: { deleteMany: jest.fn() },
 }
 
 beforeEach(async () => {
@@ -38,6 +39,7 @@ describe('DataRetentionService (#571 GDPR Art. 5(1)(e))', () => {
   beforeEach(async () => {
     jest.clearAllMocks()
     mockPrismaService.refreshToken.deleteMany.mockResolvedValue({ count: 7 })
+    mockPrismaService.adminAuditLog.deleteMany.mockResolvedValue({ count: 0 })
     mockPrismaService.user.updateMany.mockResolvedValue({ count: 0 })
 
     const module: TestingModule = await Test.createTestingModule({
@@ -109,6 +111,7 @@ describe('DataRetentionService (#571 GDPR Art. 5(1)(e))', () => {
       mockPrismaService.user.updateMany
         .mockResolvedValueOnce({ count: 4 }) // password reset
         .mockResolvedValueOnce({ count: 1 }) // email verify
+      mockPrismaService.adminAuditLog.deleteMany.mockResolvedValueOnce({ count: 3 })
 
       const report = await dataRetentionService.runAll(FROZEN_NOW)
 
@@ -116,7 +119,17 @@ describe('DataRetentionService (#571 GDPR Art. 5(1)(e))', () => {
         refreshTokensPurged: 11,
         passwordResetTokensCleared: 4,
         emailVerificationTokensCleared: 1,
+        adminAuditEntriesPurged: 3,
       })
+    })
+  })
+
+  describe('purgeExpiredAdminAuditEntries (#772)', () => {
+    it('deletes audit entries older than two years and keeps newer ones', async () => {
+      await dataRetentionService.purgeExpiredAdminAuditEntries(FROZEN_NOW)
+
+      const [deleteCall] = mockPrismaService.adminAuditLog.deleteMany.mock.calls
+      expect(deleteCall[0].where.createdAt.lt).toEqual(new Date('2024-11-15T03:00:00.000Z'))
     })
   })
 })

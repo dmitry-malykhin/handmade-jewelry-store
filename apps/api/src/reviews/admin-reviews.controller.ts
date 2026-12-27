@@ -18,6 +18,7 @@ import { AdminReviewsQueryDto } from './dto/admin-reviews-query.dto'
 import { SellerReplyDto } from './dto/seller-reply.dto'
 import { UpdateReviewStatusDto } from './dto/update-review-status.dto'
 import { ReviewsService } from './reviews.service'
+import { AuditAction } from '../admin-audit/audit-action.decorator'
 
 @Controller('admin/reviews')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -30,6 +31,11 @@ export class AdminReviewsController {
     return this.reviewsService.findAllForAdmin(adminReviewsQueryDto)
   }
 
+  @AuditAction({
+    action: 'review.moderate',
+    entityType: 'Review',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
   updateStatus(
@@ -39,6 +45,11 @@ export class AdminReviewsController {
     return this.reviewsService.updateStatusForAdmin(reviewId, updateReviewStatusDto)
   }
 
+  @AuditAction({
+    action: 'review.reply',
+    entityType: 'Review',
+    keySource: { from: 'param', name: 'id' },
+  })
   @Post(':id/reply')
   @HttpCode(HttpStatus.OK)
   reply(@Param('id') reviewId: string, @Body() sellerReplyDto: SellerReplyDto) {

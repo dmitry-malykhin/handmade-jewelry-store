@@ -11,6 +11,7 @@ import { REDIS_CLIENT } from './cache/redis-client'
 import { SentryModule } from '@sentry/nestjs/setup'
 import { AddressesModule } from './addresses/addresses.module'
 import { AdminModule } from './admin/admin.module'
+import { AdminAuditModule } from './admin-audit/admin-audit.module'
 import { AnalyticsModule } from './analytics/analytics.module'
 import { AuthModule } from './auth/auth.module'
 import { CategoriesModule } from './categories/categories.module'
@@ -74,6 +75,7 @@ import { WishlistModule } from './wishlist/wishlist.module'
     UsersModule,
     AuthModule,
     AdminModule,
+    AdminAuditModule,
     AddressesModule,
     ProductsModule,
     ReviewsModule,

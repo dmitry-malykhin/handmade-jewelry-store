@@ -39,6 +39,7 @@ describe('RetentionController', () => {
       refreshTokensPurged: 5,
       passwordResetTokensCleared: 2,
       emailVerificationTokensCleared: 1,
+      adminAuditEntriesPurged: 0,
     }
     mockDataRetentionService.runAll.mockResolvedValueOnce(report)
 

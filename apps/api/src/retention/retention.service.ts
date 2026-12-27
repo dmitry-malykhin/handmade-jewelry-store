@@ -8,11 +8,15 @@ import { PrismaService } from '../prisma/prisma.service'
 // paragraph in privacyPage.s6Body + s6Sched to keep the public policy in sync.
 export const PASSWORD_RESET_TOKEN_TTL_MS = 60 * 60 * 1000 // 1 hour
 export const EMAIL_VERIFICATION_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
+// Long enough to investigate a dispute or chargeback, short enough not to keep admin IP
+// prefixes forever (#772).
+export const ADMIN_AUDIT_LOG_RETENTION_DAYS = 2 * 365
 
 export interface RetentionRunReport {
   refreshTokensPurged: number
   passwordResetTokensCleared: number
   emailVerificationTokensCleared: number
+  adminAuditEntriesPurged: number
 }
 
 // GDPR Art. 5(1)(e) storage-limitation enforcement. Each job purges credentials
@@ -35,7 +39,8 @@ export class DataRetentionService {
     this.logger.log(
       `data-retention cron: refresh=${report.refreshTokensPurged} ` +
         `pwdReset=${report.passwordResetTokensCleared} ` +
-        `emailVerify=${report.emailVerificationTokensCleared}`,
+        `emailVerify=${report.emailVerificationTokensCleared} ` +
+        `adminAudit=${report.adminAuditEntriesPurged}`,
     )
     Sentry.addBreadcrumb({
       category: 'retention',
@@ -48,16 +53,22 @@ export class DataRetentionService {
   }
 
   async runAll(now: Date = new Date()): Promise<RetentionRunReport> {
-    const [refreshTokensPurged, passwordResetTokensCleared, emailVerificationTokensCleared] =
-      await Promise.all([
-        this.purgeExpiredRefreshTokens(now),
-        this.clearExpiredPasswordResetTokens(now),
-        this.clearExpiredEmailVerificationTokens(now),
-      ])
+    const [
+      refreshTokensPurged,
+      passwordResetTokensCleared,
+      emailVerificationTokensCleared,
+      adminAuditEntriesPurged,
+    ] = await Promise.all([
+      this.purgeExpiredRefreshTokens(now),
+      this.clearExpiredPasswordResetTokens(now),
+      this.clearExpiredEmailVerificationTokens(now),
+      this.purgeExpiredAdminAuditEntries(now),
+    ])
     return {
       refreshTokensPurged,
       passwordResetTokensCleared,
       emailVerificationTokensCleared,
+      adminAuditEntriesPurged,
     }
   }
 
@@ -102,6 +113,14 @@ export class DataRetentionService {
         emailVerificationToken: null,
         emailVerificationTokenAt: null,
       },
+    })
+    return result.count
+  }
+
+  async purgeExpiredAdminAuditEntries(now: Date): Promise<number> {
+    const threshold = new Date(now.getTime() - ADMIN_AUDIT_LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000)
+    const result = await this.prismaService.adminAuditLog.deleteMany({
+      where: { createdAt: { lt: threshold } },
     })
     return result.count
   }

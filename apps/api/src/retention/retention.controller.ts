@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
 import { RolesGuard } from '../auth/guards/roles.guard'
 import { Roles } from '../common/decorators/roles.decorator'
 import { DataRetentionService, type RetentionRunReport } from './retention.service'
+import { AuditAction } from '../admin-audit/audit-action.decorator'
 
 // Admin-only manual trigger, mirrors the nightly cron. Useful for ad-hoc
 // enforcement after a schema change or a compliance incident; the same
@@ -14,6 +15,11 @@ import { DataRetentionService, type RetentionRunReport } from './retention.servi
 export class RetentionController {
   constructor(private readonly dataRetentionService: DataRetentionService) {}
 
+  @AuditAction({
+    action: 'retention.run',
+    entityType: 'System',
+    keySource: { from: 'singleton', key: 'retention' },
+  })
   @Post('run')
   @HttpCode(HttpStatus.OK)
   run(): Promise<RetentionRunReport> {

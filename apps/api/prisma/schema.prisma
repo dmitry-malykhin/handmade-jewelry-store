@@ -533,3 +533,22 @@ model NewsletterConsent {
   @@index([email])
   @@index([status, createdAt])
 }
+
+// #772: who changed what in admin, with the previous value, so a compromised session or a
+// costly mistake can be traced and undone. actorUserId has no FK on purpose: the trail must
+// outlive the admin account. Purged after 2 years by DataRetentionService.
+model AdminAuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String
+  action      String // e.g. "product.update", "order.refund"
+  entityType  String // Product, Discount, SiteSettings, Order, Category, Review
+  entityId    String? // null for bulk actions; ids live in changes.entities
+  changes     Json // { request, entities: [{ entityId, before, after, diff }] }
+  ipPrefix    String? // 203.0.113.x / first 3 IPv6 groups: enough to spot a foreign login
+  userAgent   String?  @db.VarChar(300)
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorUserId])
+  @@index([createdAt])
+}

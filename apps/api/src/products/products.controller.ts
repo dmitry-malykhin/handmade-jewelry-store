@@ -20,6 +20,7 @@ import { ProductQueryDto } from './dto/product-query.dto'
 import { UpdateProductDto } from './dto/update-product.dto'
 import { CatalogCacheService } from '../cache/catalog-cache.service'
 import { ProductsService } from './products.service'
+import { AuditAction } from '../admin-audit/audit-action.decorator'
 
 @Controller('products')
 export class ProductsController {
@@ -49,6 +50,7 @@ export class ProductsController {
     )
   }
 
+  @AuditAction({ action: 'product.create', entityType: 'Product', keySource: { from: 'response' } })
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
@@ -56,6 +58,11 @@ export class ProductsController {
     return this.productsService.create(createProductDto)
   }
 
+  @AuditAction({
+    action: 'product.update',
+    entityType: 'Product',
+    keySource: { from: 'param', name: 'slug', lookupField: 'slug' },
+  })
   @Patch(':slug')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
@@ -63,6 +70,11 @@ export class ProductsController {
     return this.productsService.update(productSlug, updateProductDto)
   }
 
+  @AuditAction({
+    action: 'product.delete',
+    entityType: 'Product',
+    keySource: { from: 'param', name: 'slug', lookupField: 'slug' },
+  })
   @Delete(':slug')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)

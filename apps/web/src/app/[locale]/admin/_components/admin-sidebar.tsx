@@ -6,6 +6,7 @@ import {
   BarChart3,
   Boxes,
   Hammer,
+  History,
   LayoutDashboard,
   Package,
   Percent,
@@ -117,6 +118,12 @@ export function AdminSidebar() {
       labelKey: 'navSettings' as const,
       icon: <Settings className="size-4" aria-hidden="true" />,
       isActive: pathname.startsWith('/admin/settings'),
+    },
+    {
+      href: '/admin/activity',
+      labelKey: 'navActivity' as const,
+      icon: <History className="size-4" aria-hidden="true" />,
+      isActive: pathname.startsWith('/admin/activity'),
     },
   ]
 
