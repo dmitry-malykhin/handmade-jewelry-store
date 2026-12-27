@@ -6,6 +6,7 @@ import { KlaviyoNewsletterClient } from '../newsletter/klaviyo-newsletter.client
 import { PrismaService } from '../prisma/prisma.service'
 import { AdminCustomerQueryDto } from './dto/admin-customer-query.dto'
 import { UpdateProfileDto } from './dto/update-profile.dto'
+import { maskEmail } from '../common/utils/mask-email'
 
 // Exact-match phrase the caller must type to confirm destruction. Translated
 // strings live in the frontend copy; the API compares against this canonical
@@ -255,12 +256,6 @@ export class UsersService {
 
     this.logger.log(`Account deleted for user ${userId} (${maskEmail(user.email)})`)
   }
-}
-
-function maskEmail(email: string): string {
-  const [local, domain] = email.split('@')
-  if (!local || !domain) return '***'
-  return `${local.slice(0, 2)}***@${domain}`
 }
 
 // Preserve only the delivery jurisdiction (state + country) required by VAT /

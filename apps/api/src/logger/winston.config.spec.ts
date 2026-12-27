@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream'
 import { WinstonModule } from 'nest-winston'
 import * as winston from 'winston'
-import { promoteStructuredEventName } from './winston.config'
+import { promoteStructuredEventName, redactSensitiveLogData } from './winston.config'
 
 function createCapturingNestLogger() {
   const writtenLines: string[] = []
@@ -12,7 +12,11 @@ function createCapturingNestLogger() {
     },
   })
   const nestLogger = WinstonModule.createLogger({
-    format: winston.format.combine(promoteStructuredEventName(), winston.format.json()),
+    format: winston.format.combine(
+      promoteStructuredEventName(),
+      redactSensitiveLogData(),
+      winston.format.json(),
+    ),
     transports: [new winston.transports.Stream({ stream: capturingStream })],
   })
   const readEntries = () =>
@@ -59,5 +63,45 @@ describe('promoteStructuredEventName (#734)', () => {
     expect(readEntries()[0]).toEqual(
       expect.objectContaining({ message: 'Request failed', msg: 'upstream detail' }),
     )
+  })
+})
+
+describe('redactSensitiveLogData (#766)', () => {
+  it('masks an address written straight into a string log message', () => {
+    const { nestLogger, readEntries } = createCapturingNestLogger()
+
+    nestLogger.log('Email sent to jane.doe@example.com', 'EmailService')
+
+    expect(readEntries()[0]).toEqual(
+      expect.objectContaining({ message: 'Email sent to ja***@example.com' }),
+    )
+  })
+
+  it('masks addresses and redacts secrets in structured fields', () => {
+    const { nestLogger, readEntries } = createCapturingNestLogger()
+
+    nestLogger.warn(
+      { msg: 'auth.login_failed', email: 'jane@example.com', refreshToken: 'raw-token' },
+      'AuthService',
+    )
+
+    const writtenEntry = readEntries()[0]
+    expect(writtenEntry).toEqual(
+      expect.objectContaining({
+        message: 'auth.login_failed',
+        email: 'ja***@example.com',
+        refreshToken: '[REDACTED]',
+        context: 'AuthService',
+      }),
+    )
+    expect(JSON.stringify(writtenEntry)).not.toContain('jane@example.com')
+  })
+
+  it('masks an address inside the stack of an error log', () => {
+    const { nestLogger, readEntries } = createCapturingNestLogger()
+
+    nestLogger.error('Send failed', 'Error: rejected jane@example.com\n    at send', 'EmailService')
+
+    expect(JSON.stringify(readEntries()[0])).not.toContain('jane@example.com')
   })
 })

@@ -1,4 +1,5 @@
 import * as winston from 'winston'
+import { sanitizeForLog } from '../common/utils/sanitize-for-log'
 
 // #734: nest-winston spreads an object message (`logger.warn({ msg: 'auth.x', ...fields })`)
 // into metadata and leaves `message` undefined, so the event name never reached the log
@@ -14,6 +15,17 @@ export const promoteStructuredEventName = winston.format((logEntry) => {
   return logEntry
 })
 
+// #766: one choke point for every log line, so a call site that forgets maskEmail still
+// cannot ship an address or a token to Loki/CloudWatch. Writes in place because winston
+// keeps its level/message bookkeeping under Symbol keys on this same object.
+export const redactSensitiveLogData = winston.format((logEntry) => {
+  const sanitizedFields = sanitizeForLog(logEntry)
+  for (const [fieldName, sanitizedValue] of Object.entries(sanitizedFields)) {
+    logEntry[fieldName] = sanitizedValue
+  }
+  return logEntry
+})
+
 export function createWinstonLogger(): winston.LoggerOptions {
   const isProduction = process.env.NODE_ENV === 'production'
 
@@ -21,11 +33,13 @@ export function createWinstonLogger(): winston.LoggerOptions {
     format: isProduction
       ? winston.format.combine(
           promoteStructuredEventName(),
+          redactSensitiveLogData(),
           winston.format.timestamp(),
           winston.format.json(),
         )
       : winston.format.combine(
           promoteStructuredEventName(),
+          redactSensitiveLogData(),
           winston.format.colorize(),
           winston.format.timestamp({ format: 'HH:mm:ss' }),
           winston.format.printf(({ level, message, timestamp, context, ...rest }) => {

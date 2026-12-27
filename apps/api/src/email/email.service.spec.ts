@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing'
 import { ConfigService } from '@nestjs/config'
 import { EmailService } from './email.service'
@@ -252,6 +253,46 @@ describe('EmailService', () => {
       expect(mockResendEmailsSend).toHaveBeenCalledWith(
         expect.objectContaining({ from: 'onboarding@resend.dev' }),
       )
+    })
+  })
+
+  describe('logging (#766)', () => {
+    it('logs a masked recipient and no subject when an email is sent', async () => {
+      const logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined)
+      mockResendEmailsSend.mockResolvedValue({ error: null })
+
+      await emailService.sendOrderConfirmation(mockOrderConfirmationData)
+
+      expect(logSpy).toHaveBeenCalledWith({ msg: 'email.sent', recipient: 'gu***@example.com' })
+      expect(JSON.stringify(logSpy.mock.calls)).not.toContain('guest@example.com')
+      logSpy.mockRestore()
+    })
+
+    it('logs a masked recipient when the provider rejects the email', async () => {
+      const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
+      mockResendEmailsSend.mockResolvedValue({ error: { message: 'rate limited' } })
+
+      await emailService.sendOrderConfirmation(mockOrderConfirmationData)
+
+      expect(errorSpy).toHaveBeenCalledWith({
+        msg: 'email.send_failed',
+        recipient: 'gu***@example.com',
+        providerError: 'rate limited',
+      })
+      errorSpy.mockRestore()
+    })
+
+    it('logs a masked recipient when sending throws', async () => {
+      const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
+      mockResendEmailsSend.mockRejectedValue(new Error('network down'))
+
+      await emailService.sendOrderConfirmation(mockOrderConfirmationData)
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        { msg: 'email.send_unexpected_error', recipient: 'gu***@example.com' },
+        expect.stringContaining('network down'),
+      )
+      errorSpy.mockRestore()
     })
   })
 })

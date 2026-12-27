@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing'
 import { EmailService } from '../email/email.service'
 import { ContactMessageDedupStore } from './contact-message-dedup.store'
@@ -83,6 +84,19 @@ describe('ContactService', () => {
       await contactService.sendMessage(identicalDto)
 
       expect(mockSendContactMessage).toHaveBeenCalledTimes(1)
+    })
+
+    it('logs a duplicate with a masked sender address only', async () => {
+      const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined)
+
+      await contactService.sendMessage(identicalDto)
+      await contactService.sendMessage(identicalDto)
+
+      expect(warnSpy).toHaveBeenCalledWith({
+        msg: 'contact.duplicate',
+        sender: 'ja***@example.com',
+      })
+      warnSpy.mockRestore()
     })
 
     it('treats case-only / whitespace-only email variants as duplicates', async () => {

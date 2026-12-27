@@ -7,6 +7,7 @@ import { EmailService } from '../email/email.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { KlaviyoNewsletterClient } from './klaviyo-newsletter.client'
 import { issueUnsubscribeToken, verifyUnsubscribeToken } from './unsubscribe-token'
+import { maskEmail } from '../common/utils/mask-email'
 
 const CONFIRMATION_TOKEN_HASH_ROUNDS = 10
 const CONFIRMATION_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000
@@ -163,11 +164,4 @@ export class NewsletterService {
     this.logger.log(`Newsletter unsubscribed for ${maskEmail(email)}`)
     return { status: 'unsubscribed' }
   }
-}
-
-function maskEmail(email: string): string {
-  const [local, domain] = email.split('@')
-  if (!local || !domain) return '***'
-  const visible = local.slice(0, 2)
-  return `${visible}***@${domain}`
 }
