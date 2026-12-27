@@ -15,6 +15,16 @@ export type { DeploymentEnvironmentInput } from './deployment-environment'
 export { resolveSentryRuntimeConfig } from './sentry-runtime-config'
 export type { SentryRuntimeConfig, SentryRuntimeInput } from './sentry-runtime-config'
 export { convertLength } from './measurementConverter'
+export {
+  DEFAULT_SHIPPING_METHOD_ID,
+  FREE_STANDARD_SHIPPING_THRESHOLD_CENTS,
+  SHIPPING_METHOD_IDS,
+  SHIPPING_RATES,
+  calculateShippingCostCents,
+  findShippingRate,
+  isShippingMethodId,
+} from './shipping-rates'
+export type { ShippingMethodId, ShippingRate } from './shipping-rates'
 
 export type { DisplayCurrency } from './formatCurrencyPrice'
 export {

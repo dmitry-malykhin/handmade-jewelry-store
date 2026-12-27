@@ -56,8 +56,8 @@ const mockCreatedOrder = {
   userId: null,
   status: OrderStatus.PENDING,
   subtotal: 100,
-  shippingCost: 5.0,
-  total: 105,
+  shippingCost: 0,
+  total: 100,
   shippingAddress: mockShippingAddress,
   source: 'web',
   items: [{ id: 'item-1', ...mockOrderItem, orderId: 'order-1' }],
@@ -156,8 +156,8 @@ describe('OrdersService', () => {
         items: [mockOrderItem],
         shippingAddress: mockShippingAddress,
         subtotal: 100,
-        shippingCost: 5.0,
-        total: 105,
+        shippingCost: 0,
+        total: 100,
       }
 
       const order = (await ordersService.create(
@@ -179,8 +179,8 @@ describe('OrdersService', () => {
         items: [mockOrderItem],
         shippingAddress: mockShippingAddress,
         subtotal: 100,
-        shippingCost: 5,
-        total: 105,
+        shippingCost: 0,
+        total: 100,
         loyaltyPointsToRedeem: 8000,
       }
 
@@ -190,8 +190,8 @@ describe('OrdersService', () => {
         data: { loyaltyPointsUsed: number; total: number }
       }
       expect(callData.data.loyaltyPointsUsed).toBe(5000)
-      // 5000 points = $50 → total = 105 - 50 = 55
-      expect(callData.data.total).toBe(55)
+      // 5000 points = $50; standard shipping is free over $50 → total = 100 - 50 = 50
+      expect(callData.data.total).toBe(50)
     })
 
     it('spends points via LoyaltyService when redeeming on a registered user', async () => {
@@ -203,8 +203,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
           loyaltyPointsToRedeem: 2000,
         },
         'user-1',
@@ -232,8 +232,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
           discountCode: 'welcome10',
         },
         null,
@@ -251,8 +251,8 @@ describe('OrdersService', () => {
           discountType: DiscountType | null
         }
       }
-      // 105 - 10 = 95
-      expect(callData.data.total).toBe(95)
+      // 100 - 10 = 90
+      expect(callData.data.total).toBe(90)
       expect(callData.data.discountCode).toBe('WELCOME10')
       expect(callData.data.discountAmountCents).toBe(1000)
       expect(callData.data.discountType).toBe(DiscountType.PERCENTAGE)
@@ -269,8 +269,8 @@ describe('OrdersService', () => {
             items: [mockOrderItem],
             shippingAddress: mockShippingAddress,
             subtotal: 100,
-            shippingCost: 5,
-            total: 105,
+            shippingCost: 0,
+            total: 100,
             discountCode: 'EXPIRED',
           },
           null,
@@ -288,8 +288,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
         },
         null,
       )
@@ -320,8 +320,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
           discountCode: 'BIGDEAL',
         },
         null,
@@ -353,8 +353,8 @@ describe('OrdersService', () => {
           items: [{ ...mockOrderItem, quantity: 1, price: 19.99 }],
           shippingAddress: mockShippingAddress,
           subtotal: 19.99,
-          shippingCost: 0,
-          total: 19.99,
+          shippingCost: 5.99,
+          total: 25.98,
           loyaltyPointsToRedeem: 733,
           discountCode: 'odd1',
         },
@@ -364,8 +364,8 @@ describe('OrdersService', () => {
       const callData = mockPrismaService.order.create.mock.calls[0]?.[0] as {
         data: { total: number }
       }
-      // 19.99 - 7.33 (733 points) - 1.33 (discount) = 11.33 exactly
-      expect(callData.data.total).toBe(11.33)
+      // 19.99 + 5.99 standard shipping - 7.33 (733 points) - 1.33 (discount) = 17.32 exactly
+      expect(callData.data.total).toBe(17.32)
     })
 
     it('returns a signed accessToken alongside the order (guest confirmation-page reads)', async () => {
@@ -376,8 +376,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
         },
         null,
       )) as { accessToken: string }
@@ -419,8 +419,8 @@ describe('OrdersService', () => {
             items: [mockOrderItem],
             shippingAddress: mockShippingAddress,
             subtotal: 100,
-            shippingCost: 5,
-            total: 105,
+            shippingCost: 0,
+            total: 100,
           },
           null,
         ),
@@ -440,8 +440,8 @@ describe('OrdersService', () => {
             items: [mockOrderItem],
             shippingAddress: mockShippingAddress,
             subtotal: 100,
-            shippingCost: 5,
-            total: 105,
+            shippingCost: 0,
+            total: 100,
           },
           null,
         ),
@@ -477,8 +477,8 @@ describe('OrdersService', () => {
           items: [{ ...mockOrderItem, price: 49.99 }],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
         },
         null,
       )
@@ -506,8 +506,8 @@ describe('OrdersService', () => {
           items: [{ ...mockOrderItem, productSnapshot: hostileClientSnapshot }],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
         },
         null,
       )
@@ -533,8 +533,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
           orderNote: '  Happy birthday Mum!  ',
         },
         null,
@@ -554,8 +554,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
           orderNote: '   ',
         },
         null,
@@ -577,8 +577,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
           isGiftWrapped: true,
           hideGiftPrices: true,
         },
@@ -600,8 +600,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
         },
         null,
       )
@@ -624,8 +624,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
         },
         null,
         'client-uuid-1',
@@ -650,8 +650,8 @@ describe('OrdersService', () => {
             items: [mockOrderItem],
             shippingAddress: mockShippingAddress,
             subtotal: 100,
-            shippingCost: 5,
-            total: 105,
+            shippingCost: 0,
+            total: 100,
           },
           'attacker-id',
           'stolen-key',
@@ -659,6 +659,63 @@ describe('OrdersService', () => {
       ).rejects.toThrow(ForbiddenException)
 
       expect(mockPrismaService.order.create).not.toHaveBeenCalled()
+    })
+
+    describe('shipping cost (#816)', () => {
+      function buildOrderInput(overrides: Record<string, unknown>) {
+        return {
+          items: [{ ...mockOrderItem, quantity: 1, price: 19.99 }],
+          shippingAddress: mockShippingAddress,
+          subtotal: 19.99,
+          ...overrides,
+        } as unknown as CreateOrderDto
+      }
+
+      function readPersistedShippingAndTotal() {
+        const callData = mockPrismaService.order.create.mock.calls[0]?.[0] as {
+          data: { shippingCost: number; total: number }
+        }
+        return callData.data
+      }
+
+      beforeEach(() => {
+        const cheapProduct = { ...mockActiveProduct, price: new Decimal('19.99') }
+        mockPrismaService.product.findMany.mockResolvedValueOnce([cheapProduct])
+        mockPrismaService.order.create.mockResolvedValue(mockCreatedOrder)
+      })
+
+      it('rejects a zeroed shippingCost for express delivery', async () => {
+        await expect(
+          ordersService.create(
+            buildOrderInput({ shippingMethod: 'express', shippingCost: 0, total: 19.99 }),
+            null,
+          ),
+        ).rejects.toThrow(BadRequestException)
+        expect(mockPrismaService.order.create).not.toHaveBeenCalled()
+      })
+
+      it('charges the server express rate when the client sends the matching amount', async () => {
+        await ordersService.create(
+          buildOrderInput({ shippingMethod: 'express', shippingCost: 12.99, total: 32.98 }),
+          null,
+        )
+        expect(readPersistedShippingAndTotal()).toEqual(
+          expect.objectContaining({ shippingCost: 12.99, total: 32.98 }),
+        )
+      })
+
+      it('prices standard shipping when the client omits both method and amount', async () => {
+        await ordersService.create(buildOrderInput({ total: 25.98 }), null)
+        expect(readPersistedShippingAndTotal()).toEqual(
+          expect.objectContaining({ shippingCost: 5.99, total: 25.98 }),
+        )
+      })
+
+      it('rejects a total that leaves out the server shipping cost', async () => {
+        await expect(
+          ordersService.create(buildOrderInput({ shippingMethod: 'express', total: 19.99 }), null),
+        ).rejects.toThrow(BadRequestException)
+      })
     })
 
     it('persists the Idempotency-Key on the new order row', async () => {
@@ -670,8 +727,8 @@ describe('OrdersService', () => {
           items: [mockOrderItem],
           shippingAddress: mockShippingAddress,
           subtotal: 100,
-          shippingCost: 5,
-          total: 105,
+          shippingCost: 0,
+          total: 100,
         },
         null,
         'client-uuid-2',

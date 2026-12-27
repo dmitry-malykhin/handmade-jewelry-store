@@ -83,6 +83,20 @@ describe('buildOrderPayload()', () => {
     expect(payload.shippingCost).toBe(15.0)
   })
 
+  it('sends the selected shipping method so the API can price shipping itself (#816)', () => {
+    const payload = buildOrderPayload(mockCartItems, mockFormValues, 12.99, {
+      shippingMethod: 'express',
+    })
+
+    expect(payload.shippingMethod).toBe('express')
+  })
+
+  it('omits shippingMethod when none was selected', () => {
+    const payload = buildOrderPayload(mockCartItems, mockFormValues, 0)
+
+    expect(payload).not.toHaveProperty('shippingMethod')
+  })
+
   it('calculates total as subtotal + shippingCost', () => {
     const payload = buildOrderPayload(mockCartItems, mockFormValues, 10.0)
 

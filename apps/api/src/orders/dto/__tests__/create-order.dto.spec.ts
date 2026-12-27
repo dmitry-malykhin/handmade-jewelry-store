@@ -171,3 +171,30 @@ describe('OrderItemDto productSnapshot (#762)', () => {
     expect(await validate(dto)).toHaveLength(0)
   })
 })
+
+describe('CreateOrderDto shippingMethod validation (#816)', () => {
+  it.each(['standard', 'express'])('accepts the known shipping method %s', async (methodId) => {
+    const dto = plainToInstance(CreateOrderDto, {
+      ...buildBaseOrder([{}]),
+      shippingMethod: methodId,
+    })
+    const errors = await validate(dto)
+    expect(errors.find((error) => error.property === 'shippingMethod')).toBeUndefined()
+  })
+
+  it('rejects an unknown shipping method', async () => {
+    const dto = plainToInstance(CreateOrderDto, {
+      ...buildBaseOrder([{}]),
+      shippingMethod: 'pickup-for-free',
+    })
+    const errors = await validate(dto)
+    expect(errors.find((error) => error.property === 'shippingMethod')).toBeDefined()
+  })
+
+  it('accepts an order without shippingCost because the server prices shipping', async () => {
+    const { shippingCost: _omittedShippingCost, ...orderWithoutShippingCost } = buildBaseOrder([{}])
+    const dto = plainToInstance(CreateOrderDto, orderWithoutShippingCost)
+    const errors = await validate(dto)
+    expect(errors.find((error) => error.property === 'shippingCost')).toBeUndefined()
+  })
+})

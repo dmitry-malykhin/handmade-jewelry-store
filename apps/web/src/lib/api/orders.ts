@@ -1,4 +1,4 @@
-import type { ProductSnapshot } from '@jewelry/shared'
+import type { ProductSnapshot, ShippingMethodId } from '@jewelry/shared'
 import { apiClient } from './client'
 import { downloadCsv } from './csv-download'
 import { toQueryString } from './query-string'
@@ -28,6 +28,8 @@ export interface CreateOrderPayload {
   shippingAddress: ShippingAddress
   subtotal: number
   shippingCost: number
+  // API computes shipping from this id and rejects a shippingCost that disagrees (#816).
+  shippingMethod?: ShippingMethodId
   total: number
   // Server clamps to balance + 50% subtotal.
   loyaltyPointsToRedeem?: number

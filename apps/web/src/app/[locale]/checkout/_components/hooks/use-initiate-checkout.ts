@@ -6,6 +6,7 @@ import { createPaymentIntent } from '@/lib/api/payments'
 import { useCheckoutItems } from '@/store/cart.store'
 import { useAuthStore } from '@/store/auth.store'
 import { buildOrderPayload } from '../../_lib/build-order-payload'
+import type { ShippingOptionId } from '../../_lib/shipping-options'
 import type { CheckoutAddressFormValues } from '../checkout-address-schema'
 
 interface InitiateCheckoutResult {
@@ -27,6 +28,7 @@ export function useInitiateCheckout(
   orderNote?: string,
   isGiftWrapped?: boolean,
   hideGiftPrices?: boolean,
+  shippingMethod?: ShippingOptionId,
 ): InitiateCheckoutResult {
   const checkoutItems = useCheckoutItems()
   const accessToken = useAuthStore((state) => state.accessToken)
@@ -53,6 +55,7 @@ export function useInitiateCheckout(
           orderNote,
           isGiftWrapped,
           hideGiftPrices,
+          shippingMethod,
         })
         const createdOrder = await createOrder(
           orderPayload,
