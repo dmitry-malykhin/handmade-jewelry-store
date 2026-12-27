@@ -2,7 +2,7 @@
 # pnpm-lock.yaml and packages/shared live at the root.
 
 # Node 22.19+ is required: undici 8 (imported in main.ts) crashes on Node 20 (#736).
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 # Prisma query engine links against OpenSSL, which alpine does not ship by default
 RUN apk add --no-cache openssl && corepack enable && corepack prepare pnpm@9.15.4 --activate
 WORKDIR /app
@@ -28,7 +28,7 @@ RUN pnpm --filter @jewelry/shared build \
 RUN pnpm --filter api deploy --prod /out \
   && cd /out && node_modules/.bin/prisma generate
 
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production
