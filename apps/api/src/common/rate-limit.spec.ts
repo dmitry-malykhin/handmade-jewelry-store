@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core'
 import { Test, TestingModule } from '@nestjs/testing'
 import { SkipThrottle, Throttle, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import * as request from 'supertest'
+import { CONTACT_DAILY_THROTTLER, buildApiThrottlers } from './rate-limit/api-throttlers'
 import {
   suite as $allureSuite,
   subSuite as $allureSubSuite,
@@ -13,6 +14,7 @@ import {
 //   - global default (60/min) via unadorned endpoint
 //   - stricter @Throttle override on sensitive endpoints
 //   - @SkipThrottle for webhook + health
+//   - daily caps that only apply where a route opts in (#815)
 @Controller('rl-test')
 class RateLimitStubController {
   @Post('default')
@@ -23,6 +25,15 @@ class RateLimitStubController {
   @Post('strict')
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   handleStrict(@Body() body: unknown) {
+    return { ok: true, body }
+  }
+
+  @Post('daily-opt-in')
+  @Throttle({
+    default: { limit: 100, ttl: 60_000 },
+    [CONTACT_DAILY_THROTTLER]: { limit: 2, ttl: 86_400_000 },
+  })
+  handleDailyOptIn(@Body() body: unknown) {
     return { ok: true, body }
   }
 
@@ -46,7 +57,7 @@ describe('ThrottlerGuard wiring', () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
       imports: [
         ThrottlerModule.forRoot({
-          throttlers: [{ ttl: 60_000, limit: 60 }],
+          throttlers: buildApiThrottlers(),
         }),
       ],
       controllers: [RateLimitStubController],
@@ -81,5 +92,28 @@ describe('ThrottlerGuard wiring', () => {
       const response = await request(server).post('/rl-test/unlimited').send({ attempt })
       expect(response.status).toBe(201)
     }
+  })
+
+  it('does not apply the 20/day caps to a route that never opted in', async () => {
+    const server = app.getHttpServer()
+
+    for (let attempt = 1; attempt <= 25; attempt += 1) {
+      const response = await request(server).post('/rl-test/default').send({ attempt })
+      expect(response.status).toBe(201)
+    }
+  })
+
+  it('enforces a daily cap on the route that declares it', async () => {
+    const server = app.getHttpServer()
+
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      const okResponse = await request(server).post('/rl-test/daily-opt-in').send({ attempt })
+      expect(okResponse.status).toBe(201)
+    }
+
+    const throttledResponse = await request(server)
+      .post('/rl-test/daily-opt-in')
+      .send({ attempt: 3 })
+    expect(throttledResponse.status).toBe(429)
   })
 })

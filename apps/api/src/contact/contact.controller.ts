@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common'
 import { Throttle } from '@nestjs/throttler'
+import { CONTACT_DAILY_THROTTLER } from '../common/rate-limit/api-throttlers'
 import { RequireTurnstile, TurnstileGuard } from '../common/security/turnstile/turnstile.guard'
 import { ContactService } from './contact.service'
 import { SendContactMessageDto } from './dto/send-contact-message.dto'
@@ -13,7 +14,7 @@ export class ContactController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Throttle({
     default: { limit: 3, ttl: 60_000 },
-    contactDaily: { limit: 20, ttl: 86_400_000 },
+    [CONTACT_DAILY_THROTTLER]: { limit: 20, ttl: 86_400_000 },
   })
   @RequireTurnstile('contact')
   @UseGuards(TurnstileGuard)
