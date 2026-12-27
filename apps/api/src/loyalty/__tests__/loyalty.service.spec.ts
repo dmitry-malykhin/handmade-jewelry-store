@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing'
 import { LoyaltyTransactionType, OrderStatus } from '@prisma/client'
 import { Decimal } from '@prisma/client/runtime/library'
@@ -210,34 +211,35 @@ describe('LoyaltyService', () => {
   })
 
   describe('spendForCheckout', () => {
-    it('no-ops on zero points', async () => {
-      const tx = {
-        user: { update: jest.fn() },
+    function buildSpendTransaction(debitedUserCount: number) {
+      return {
+        user: { updateMany: jest.fn().mockResolvedValue({ count: debitedUserCount }) },
         loyaltyTransaction: { create: jest.fn() },
       }
+    }
+
+    it('no-ops on zero points', async () => {
+      const tx = buildSpendTransaction(1)
       await loyaltyService.spendForCheckout(tx as never, {
         userId: 'user-1',
         orderId: 'order-1',
         points: 0,
       })
 
-      expect(tx.user.update).not.toHaveBeenCalled()
+      expect(tx.user.updateMany).not.toHaveBeenCalled()
       expect(tx.loyaltyTransaction.create).not.toHaveBeenCalled()
     })
 
-    it('decrements balance and writes a SPENT audit row', async () => {
-      const tx = {
-        user: { update: jest.fn() },
-        loyaltyTransaction: { create: jest.fn() },
-      }
+    it('decrements only while the balance covers the points and writes a SPENT audit row', async () => {
+      const tx = buildSpendTransaction(1)
       await loyaltyService.spendForCheckout(tx as never, {
         userId: 'user-1',
         orderId: 'order-1',
         points: 500,
       })
 
-      expect(tx.user.update).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
+      expect(tx.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'user-1', loyaltyBalance: { gte: 500 } },
         data: { loyaltyBalance: { decrement: 500 } },
       })
       expect(tx.loyaltyTransaction.create).toHaveBeenCalledWith({
@@ -249,6 +251,20 @@ describe('LoyaltyService', () => {
           note: expect.stringContaining('redemption'),
         },
       })
+    })
+
+    // A parallel checkout already spent the points: the conditional update matches no row.
+    it('throws a conflict and writes no audit row when the balance no longer covers the points (#817)', async () => {
+      const tx = buildSpendTransaction(0)
+
+      await expect(
+        loyaltyService.spendForCheckout(tx as never, {
+          userId: 'user-1',
+          orderId: 'order-2',
+          points: 500,
+        }),
+      ).rejects.toThrow(ConflictException)
+      expect(tx.loyaltyTransaction.create).not.toHaveBeenCalled()
     })
   })
 })
