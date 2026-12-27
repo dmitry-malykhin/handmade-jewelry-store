@@ -4,13 +4,20 @@ import {
   subSuite as $allureSubSuite,
   severity as $allureSeverity,
 } from 'allure-js-commons'
-import { getPrivacyEmail, getSupportEmail, getLegalEmail, getCompanyAddress } from '../contact'
+import {
+  getPrivacyEmail,
+  getSupportEmail,
+  getLegalEmail,
+  getCompanyAddress,
+  getSecurityEmail,
+} from '../contact'
 
 const ENV_KEYS = [
   'NEXT_PUBLIC_PRIVACY_EMAIL',
   'NEXT_PUBLIC_SUPPORT_EMAIL',
   'NEXT_PUBLIC_LEGAL_EMAIL',
   'NEXT_PUBLIC_COMPANY_ADDRESS',
+  'NEXT_PUBLIC_SECURITY_EMAIL',
 ] as const
 
 const originalEnv: Record<string, string | undefined> = {}
@@ -81,5 +88,26 @@ describe('getCompanyAddress', () => {
   it('returns an empty string when the env var is unset (does not throw in prod)', () => {
     vi.stubEnv('NODE_ENV', 'production')
     expect(getCompanyAddress()).toBe('')
+  })
+})
+
+describe('getSecurityEmail (#769)', () => {
+  it('prefers the dedicated security inbox', () => {
+    process.env.NEXT_PUBLIC_SECURITY_EMAIL = ' security@shop.test '
+    process.env.NEXT_PUBLIC_SUPPORT_EMAIL = 'support@shop.test'
+
+    expect(getSecurityEmail()).toBe('security@shop.test')
+  })
+
+  it('falls back to the support inbox', () => {
+    process.env.NEXT_PUBLIC_SUPPORT_EMAIL = 'support@shop.test'
+
+    expect(getSecurityEmail()).toBe('support@shop.test')
+  })
+
+  it('returns null instead of throwing in production when neither is set', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+
+    expect(getSecurityEmail()).toBeNull()
   })
 })

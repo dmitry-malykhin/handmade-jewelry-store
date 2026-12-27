@@ -38,6 +38,15 @@ export function getSupportEmail(): string {
   return readOrThrow('NEXT_PUBLIC_SUPPORT_EMAIL', DEV_FALLBACKS.supportEmail)
 }
 
+// Soft (null when neither is set): security.txt (#769) then answers 404 instead of
+// failing, so it adds no required production variable.
+export function getSecurityEmail(): string | null {
+  const securityEmail = (process.env.NEXT_PUBLIC_SECURITY_EMAIL ?? '').trim()
+  if (securityEmail !== '') return securityEmail
+  const supportEmail = (process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? '').trim()
+  return supportEmail !== '' ? supportEmail : null
+}
+
 export function getLegalEmail(): string {
   return readOrThrow('NEXT_PUBLIC_LEGAL_EMAIL', DEV_FALLBACKS.legalEmail)
 }

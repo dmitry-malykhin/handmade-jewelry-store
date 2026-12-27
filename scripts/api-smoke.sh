@@ -95,4 +95,10 @@ echo "10. CSP violation report is accepted"
 request 204 -X POST "$API_URL/api/csp-report" -H 'Content-Type: application/csp-report' \
   -d '{"csp-report":{"violated-directive":"script-src","effective-directive":"script-src","blocked-uri":"inline","document-uri":"https://example.com/"}}'
 
+echo "11. security headers are set and the framework is hidden (#769)"
+curl -s -D "$WORK_DIR/headers" -o /dev/null "$API_URL/api/health" || fail "health headers request failed"
+grep -qi '^x-content-type-options: nosniff' "$WORK_DIR/headers" || fail "X-Content-Type-Options: nosniff missing"
+grep -qi "^content-security-policy: default-src 'none'" "$WORK_DIR/headers" || fail "API CSP missing"
+grep -qi '^x-powered-by:' "$WORK_DIR/headers" && fail "X-Powered-By header still sent"
+
 echo "API smoke passed"
