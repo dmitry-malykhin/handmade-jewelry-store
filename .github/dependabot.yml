@@ -33,9 +33,11 @@ updates:
       day: monday
     cooldown:
       default-days: 7
+    # Majors stay out of the group so each one gets its own PR and its own review.
     groups:
       github-actions:
         patterns: ['*']
+        update-types: [minor, patch]
     commit-message:
       prefix: 'chore(ci)'
 
@@ -48,5 +50,10 @@ updates:
       day: monday
     cooldown:
       default-days: 7
+    # The Node major is moved together with CI node-version and package.json engines,
+    # never by a Dockerfile-only PR.
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: 'chore(docker)'
