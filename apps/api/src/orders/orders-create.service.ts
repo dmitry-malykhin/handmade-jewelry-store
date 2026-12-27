@@ -20,6 +20,7 @@ import {
   CURRENT_TERMS_VERSION,
 } from './legal-versions'
 import { issueOrderAccessToken } from './order-access-token'
+import { buildProductSnapshot } from './product-snapshot'
 
 export interface AcceptTermsCallerContext {
   ipAddress: string | null
@@ -87,12 +88,20 @@ export class OrdersCreateService {
     // client's numbers disagree by more than a cent (rounding tolerance).
     const productsFromDb = await this.prismaService.product.findMany({
       where: { id: { in: items.map((orderItem) => orderItem.productId) } },
-      select: { id: true, price: true, status: true },
+      select: {
+        id: true,
+        price: true,
+        status: true,
+        title: true,
+        slug: true,
+        sku: true,
+        images: true,
+      },
     })
     const productsById = new Map(productsFromDb.map((product) => [product.id, product]))
 
     let authoritativeSubtotalCents = 0
-    const itemPriceOverrides = new Map<string, Prisma.Decimal>()
+    const orderItemsToCreate: Prisma.OrderItemUncheckedCreateWithoutOrderInput[] = []
     for (const orderItem of items) {
       const productFromDb = productsById.get(orderItem.productId)
       if (!productFromDb) {
@@ -110,7 +119,14 @@ export class OrdersCreateService {
           `Price mismatch for product ${orderItem.productId} — refresh the cart`,
         )
       }
-      itemPriceOverrides.set(orderItem.productId, productFromDb.price)
+      // DB price and DB product data win: the line must match what we charge, and the
+      // snapshot is rendered in e-mails and the admin UI, so it never comes from the client (#762).
+      orderItemsToCreate.push({
+        productId: productFromDb.id,
+        quantity: orderItem.quantity,
+        price: productFromDb.price,
+        productSnapshot: buildProductSnapshot(productFromDb) as unknown as InputJsonValue,
+      })
       authoritativeSubtotalCents += dbPriceCents * orderItem.quantity
     }
 
@@ -176,15 +192,7 @@ export class OrdersCreateService {
             hideGiftPrices: hideGiftPrices ?? false,
             source: source ?? 'web',
             status: OrderStatus.PENDING,
-            items: {
-              create: items.map((orderItem) => ({
-                productId: orderItem.productId,
-                quantity: orderItem.quantity,
-                // DB price wins — the item snapshot must match what we charged.
-                price: itemPriceOverrides.get(orderItem.productId) ?? orderItem.price,
-                productSnapshot: orderItem.productSnapshot,
-              })),
-            },
+            items: { create: orderItemsToCreate },
             statusHistory: {
               create: {
                 fromStatus: null,

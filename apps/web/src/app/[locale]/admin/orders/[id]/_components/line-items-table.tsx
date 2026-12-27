@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import type { AdminOrderDetail as AdminOrderDetailType } from '@/lib/api/orders'
+import { isAllowedRemoteImageUrl } from '@/lib/config/image-cdn'
 
 export function LineItemsTable({ order }: { order: AdminOrderDetailType }) {
   const t = useTranslations('admin')
@@ -41,7 +42,7 @@ export function LineItemsTable({ order }: { order: AdminOrderDetailType }) {
                 <TableRow key={orderItem.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      {snapshot.image && (
+                      {isAllowedRemoteImageUrl(snapshot.image) && (
                         <figure className="relative size-10 shrink-0 overflow-hidden rounded border border-border bg-muted">
                           <Image
                             src={snapshot.image}

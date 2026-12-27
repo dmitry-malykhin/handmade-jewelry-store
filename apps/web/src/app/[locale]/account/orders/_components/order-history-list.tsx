@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import { isAllowedRemoteImageUrl } from '@/lib/config/image-cdn'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Link } from '@/i18n/navigation'
@@ -136,7 +137,7 @@ export function OrderHistoryList() {
                       key={item.id}
                       className="relative size-12 overflow-hidden rounded-md border-2 border-card bg-muted"
                     >
-                      {item.productSnapshot.image && (
+                      {isAllowedRemoteImageUrl(item.productSnapshot.image) && (
                         <Image
                           src={item.productSnapshot.image}
                           alt={item.productSnapshot.title}

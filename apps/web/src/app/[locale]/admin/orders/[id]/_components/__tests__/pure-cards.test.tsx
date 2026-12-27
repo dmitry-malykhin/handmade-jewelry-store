@@ -191,6 +191,39 @@ describe('LineItemsTable', () => {
     )
     expect(screen.getByText('—')).toBeInTheDocument()
   })
+
+  function renderLineItemWithSnapshotImage(snapshotImageUrl: string) {
+    render(
+      <LineItemsTable
+        order={buildOrder({
+          items: [
+            {
+              id: 'i3',
+              productId: 'p3',
+              quantity: 1,
+              price: 10,
+              productSnapshot: {
+                title: 'Moonstone Ring',
+                slug: 'moonstone-ring',
+                image: snapshotImageUrl,
+              },
+            },
+          ],
+        })}
+      />,
+    )
+  }
+
+  it('renders the snapshot image when it comes from an allowed host', () => {
+    renderLineItemWithSnapshotImage('https://placehold.co/600x600')
+    expect(screen.getByAltText('Moonstone Ring')).toBeInTheDocument()
+  })
+
+  it('skips a legacy snapshot image from a foreign host instead of crashing the page (#762)', () => {
+    renderLineItemWithSnapshotImage('https://evil.example/p.png')
+    expect(screen.queryByAltText('Moonstone Ring')).not.toBeInTheDocument()
+    expect(screen.getByText('Moonstone Ring')).toBeInTheDocument()
+  })
 })
 
 describe('StatusTimeline', () => {

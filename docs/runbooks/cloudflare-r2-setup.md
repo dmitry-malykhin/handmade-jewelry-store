@@ -138,6 +138,7 @@ flyctl secrets set \
 - `AWS_REGION="auto"` — R2 не использует AWS regions; "auto" — Cloudflare convention
 - `AWS_ACCESS_KEY_ID` — R2 token Access Key, не AWS IAM user (хотя env var name тот же — для compatibility)
 - `AWS_S3_ENDPOINT` — обязательно, без него код пойдёт в default AWS endpoint и провалится auth
+- **В Vercel задай `NEXT_PUBLIC_IMAGE_CDN_ORIGIN` = тот же origin, что в `AWS_S3_PUBLIC_URL_PREFIX`** (например `https://pub-<bucket-id>.r2.dev`) и сделай redeploy. Из этой переменной строятся `next/image` `remotePatterns` и CSP `img-src` (#762): без неё картинки товаров с R2 не отрисуются.
 - `AWS_S3_PUBLIC_URL_PREFIX` — публичный URL bucket (из Шаг 2)
 
 Verify:
@@ -207,6 +208,8 @@ flyctl secrets set \
 ```
 
 После redeploy — все новые presigned URLs возвращают URL на `cdn.senichka.com` вместо `pub-...r2.dev`. Старые URLs (для уже загруженных images) продолжают работать на r2.dev.
+
+Одновременно поменяй в Vercel `NEXT_PUBLIC_IMAGE_CDN_ORIGIN` на `https://cdn.senichka.com` и сделай redeploy. Разрешён только один CDN-origin, поэтому картинки, оставшиеся на `pub-...r2.dev`, перестанут отображаться, пока их URL не переписаны migration script'ом ниже.
 
 ⚠️ **Старые URLs в БД** не обновляются автоматически. Если хочешь чтобы все existing images показывались с custom domain — нужен migration script (out of scope для #243).
 

@@ -2,6 +2,7 @@ import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 import { withSentryConfig } from '@sentry/nextjs'
 import { getSecurityHeaders } from './src/lib/security-headers'
+import { getAllowedRemoteImageOrigins } from './src/lib/config/image-cdn'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
@@ -42,12 +43,18 @@ const nextConfig: NextConfig = {
     // placehold.co returns SVG — required to allow it through next/image.
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'none'; style-src 'unsafe-inline'",
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'placehold.co',
-      },
-    ],
+    // Same list as the CSP img-src directive: the product CDN (NEXT_PUBLIC_IMAGE_CDN_ORIGIN)
+    // plus the seed placeholder host. Built as objects, not URL instances: a bare origin URL
+    // has pathname "/", which Next would match literally and reject every image path.
+    remotePatterns: getAllowedRemoteImageOrigins().map((allowedOrigin) => {
+      const allowedOriginUrl = new URL(allowedOrigin)
+      return {
+        protocol: allowedOriginUrl.protocol === 'http:' ? ('http' as const) : ('https' as const),
+        hostname: allowedOriginUrl.hostname,
+        port: allowedOriginUrl.port,
+        pathname: '/**',
+      }
+    }),
   },
 }
 

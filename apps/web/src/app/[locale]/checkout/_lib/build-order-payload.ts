@@ -40,11 +40,6 @@ export function buildOrderPayload(
       productId: cartItem.productId,
       quantity: cartItem.quantity,
       price: cartItem.price,
-      productSnapshot: {
-        title: cartItem.title,
-        slug: cartItem.slug,
-        image: cartItem.image,
-      },
     })),
     shippingAddress,
     subtotal,

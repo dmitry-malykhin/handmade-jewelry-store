@@ -98,7 +98,6 @@ describe('orders API — public', () => {
         productId: 'p1',
         quantity: 2,
         price: 10,
-        productSnapshot: { title: 'Ring', slug: 'ring' },
       },
     ],
     shippingAddress: {

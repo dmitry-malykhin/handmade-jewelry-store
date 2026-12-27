@@ -46,7 +46,7 @@ beforeEach(async () => {
 })
 
 describe('buildOrderPayload()', () => {
-  it('maps cart items to order items with productSnapshot', () => {
+  it('maps cart items to order items without a productSnapshot, which the API builds (#762)', () => {
     const payload = buildOrderPayload(mockCartItems, mockFormValues, CHECKOUT_SHIPPING_COST)
 
     expect(payload.items).toHaveLength(2)
@@ -54,7 +54,6 @@ describe('buildOrderPayload()', () => {
       productId: 'prod-1',
       quantity: 2,
       price: 49.99,
-      productSnapshot: { title: 'Silver Ring', slug: 'silver-ring', image: '/images/ring.jpg' },
     })
   })
 

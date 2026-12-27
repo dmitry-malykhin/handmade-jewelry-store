@@ -1,3 +1,4 @@
+import type { ProductSnapshot } from '@jewelry/shared'
 import { apiClient } from './client'
 import { downloadCsv } from './csv-download'
 import { toQueryString } from './query-string'
@@ -17,12 +18,6 @@ export interface OrderItemPayload {
   productId: string
   quantity: number
   price: number
-  productSnapshot: {
-    title: string
-    slug: string
-    sku?: string
-    image?: string
-  }
 }
 
 export type DiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT'
@@ -61,12 +56,7 @@ export interface OrderItem {
   productId: string
   quantity: number
   price: number
-  productSnapshot: {
-    title: string
-    slug: string
-    sku?: string
-    image?: string
-  }
+  productSnapshot: ProductSnapshot
   // #526: "Arriving by" estimate reads this live off the product relation —
   // null when the product was deleted after purchase.
   product?: { productionDays: number } | null

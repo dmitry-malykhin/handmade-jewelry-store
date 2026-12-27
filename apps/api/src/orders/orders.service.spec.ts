@@ -45,6 +45,10 @@ const mockActiveProduct = {
   id: 'prod-1',
   price: new Decimal('50'),
   status: ProductStatus.ACTIVE,
+  title: 'Silver Ring',
+  slug: 'silver-ring',
+  sku: 'SR-001',
+  images: ['https://cdn.example/silver-ring-front.jpg', 'https://cdn.example/silver-ring-side.jpg'],
 }
 
 const mockCreatedOrder = {
@@ -334,11 +338,7 @@ describe('OrdersService', () => {
     // — values like 19.99 - 7.33 - 1.33 are exactly where IEEE-754 doubles
     // drift by a cent. Cents-integer arithmetic must not.
     it('combines loyalty redemption and a discount without float rounding drift', async () => {
-      const oddCentsProduct = {
-        id: 'prod-1',
-        price: new Decimal('19.99'),
-        status: ProductStatus.ACTIVE,
-      }
+      const oddCentsProduct = { ...mockActiveProduct, price: new Decimal('19.99') }
       mockPrismaService.product.findMany.mockResolvedValueOnce([oddCentsProduct])
       mockLoyaltyService.getBalance.mockResolvedValueOnce({ balance: 733 })
       mockDiscountsService.applyOnOrderCreate.mockResolvedValueOnce({
@@ -489,6 +489,38 @@ describe('OrdersService', () => {
       expect(callData.data.subtotal).toBe(100)
       expect(callData.data.items.create[0]?.price).toBeInstanceOf(Decimal)
       expect((callData.data.items.create[0]?.price as Decimal).toNumber()).toBe(50)
+    })
+
+    it('builds the OrderItem snapshot from the product row and ignores the client snapshot (#762)', async () => {
+      mockPrismaService.product.findMany.mockResolvedValueOnce([mockActiveProduct])
+      mockPrismaService.order.create.mockResolvedValue(mockCreatedOrder)
+      const hostileClientSnapshot = {
+        title: '<a href="https://evil.example">Claim refund</a>',
+        slug: 'x',
+        image: 'https://evil.example/p.png',
+        junk: 'x'.repeat(10_000),
+      }
+
+      await ordersService.create(
+        {
+          items: [{ ...mockOrderItem, productSnapshot: hostileClientSnapshot }],
+          shippingAddress: mockShippingAddress,
+          subtotal: 100,
+          shippingCost: 5,
+          total: 105,
+        },
+        null,
+      )
+
+      const callData = mockPrismaService.order.create.mock.calls[0]?.[0] as {
+        data: { items: { create: Array<{ productSnapshot: unknown }> } }
+      }
+      expect(callData.data.items.create[0]?.productSnapshot).toEqual({
+        title: 'Silver Ring',
+        slug: 'silver-ring',
+        sku: 'SR-001',
+        image: 'https://cdn.example/silver-ring-front.jpg',
+      })
     })
 
     // ── Gift note (#521) ─────────────────────────────────────────────────────
