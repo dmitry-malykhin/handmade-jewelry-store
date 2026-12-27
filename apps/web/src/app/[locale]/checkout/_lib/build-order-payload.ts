@@ -1,6 +1,7 @@
 import type { CartItem } from '@jewelry/shared'
 import type { CreateOrderPayload } from '@/lib/api/orders'
 import type { CheckoutAddressFormValues } from '../_components/checkout-address-schema'
+import type { ShippingOptionId } from './shipping-options'
 
 /**
  * Converts cart items and address form values into the CreateOrderPayload
@@ -8,6 +9,8 @@ import type { CheckoutAddressFormValues } from '../_components/checkout-address-
  * shipping address snapshot stored on the order.
  */
 interface BuildOrderPayloadOptions {
+  /** Selected shipping method. The API prices shipping from this id, not from shippingCost (#816). */
+  shippingMethod?: ShippingOptionId
   /** Loyalty points the buyer chose to redeem. Server clamps. */
   loyaltyPointsToRedeem?: number
   /** Discount code the buyer entered. Server re-validates and computes amount. */
@@ -44,6 +47,7 @@ export function buildOrderPayload(
     shippingAddress,
     subtotal,
     shippingCost,
+    ...(options.shippingMethod ? { shippingMethod: options.shippingMethod } : {}),
     total,
     ...(options.loyaltyPointsToRedeem
       ? { loyaltyPointsToRedeem: options.loyaltyPointsToRedeem }

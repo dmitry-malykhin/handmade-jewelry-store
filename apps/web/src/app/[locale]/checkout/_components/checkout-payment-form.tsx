@@ -56,6 +56,7 @@ export function CheckoutPaymentForm({
     orderNote,
     isGiftWrapped,
     hideGiftPrices,
+    selectedShippingOption?.id,
   )
 
   const [isSubmitting, setIsSubmitting] = useState(false)

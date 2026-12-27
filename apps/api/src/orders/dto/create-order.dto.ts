@@ -1,8 +1,10 @@
+import { SHIPPING_METHOD_IDS, type ShippingMethodId } from '@jewelry/shared'
 import { Type } from 'class-transformer'
 import {
   IsArray,
   IsBoolean,
   IsEmail,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -131,9 +133,17 @@ export class CreateOrderDto {
   @Min(0)
   subtotal: number
 
+  // Optional: the server prices shipping from shippingMethod. When sent, it must match
+  // the server value, so a stale or tampered cart fails loudly instead of underpaying (#816).
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  shippingCost: number
+  @IsOptional()
+  shippingCost?: number
+
+  // Absent = standard, so web builds from before #816 still price correctly.
+  @IsIn(SHIPPING_METHOD_IDS)
+  @IsOptional()
+  shippingMethod?: ShippingMethodId
 
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)

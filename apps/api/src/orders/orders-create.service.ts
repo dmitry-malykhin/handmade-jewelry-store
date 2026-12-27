@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
+import { DEFAULT_SHIPPING_METHOD_ID, calculateShippingCostCents } from '@jewelry/shared'
 import { OrderStatus, Prisma, ProductStatus, Role, type User } from '@prisma/client'
 import { InputJsonValue } from '@prisma/client/runtime/library'
 import { DiscountsService, type AppliedDiscount } from '../discounts/discounts.service'
@@ -53,6 +54,7 @@ export class OrdersCreateService {
       guestEmail,
       subtotal,
       shippingCost,
+      shippingMethod,
       total,
       loyaltyPointsToRedeem,
       discountCode,
@@ -135,7 +137,16 @@ export class OrdersCreateService {
     if (Math.abs(authoritativeSubtotalCents - clientSubtotalCents) > 1) {
       throw new BadRequestException('Subtotal mismatch — refresh the cart')
     }
-    const shippingCostCents = Math.round(shippingCost * 100)
+    const shippingCostCents = calculateShippingCostCents(
+      shippingMethod ?? DEFAULT_SHIPPING_METHOD_ID,
+      authoritativeSubtotalCents,
+    )
+    if (
+      shippingCost !== undefined &&
+      Math.abs(Math.round(shippingCost * 100) - shippingCostCents) > 1
+    ) {
+      throw new BadRequestException('Shipping cost mismatch: refresh the cart')
+    }
     const authoritativeTotalCents = authoritativeSubtotalCents + shippingCostCents
     const clientTotalCents = Math.round(total * 100)
     if (Math.abs(authoritativeTotalCents - clientTotalCents) > 1) {
@@ -180,7 +191,7 @@ export class OrdersCreateService {
             guestEmail: guestEmail ?? null,
             idempotencyKey: idempotencyKey ?? null,
             subtotal: authoritativeSubtotal,
-            shippingCost,
+            shippingCost: shippingCostCents / 100,
             total: adjustedTotal,
             loyaltyPointsUsed: pointsToRedeem,
             discountCode: appliedDiscount?.code ?? null,
