@@ -68,9 +68,12 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
-      # New critical CVEs fail the PR; non-critical exceptions in docs/security-acceptance.md.
-      - name: Audit dependencies (critical only)
+      # Gates and the exception process: docs/security-acceptance.md (#776).
+      - name: Audit all dependencies (critical)
         run: pnpm audit --audit-level=critical
+
+      - name: Audit production dependencies (high)
+        run: pnpm audit --prod --audit-level=high
 
   build-web:
     name: Production Build (web)
