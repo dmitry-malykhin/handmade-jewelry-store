@@ -558,31 +558,18 @@ this.logger.log('Processing payment', { requestId: context?.requestId })
 
 ## 9. Sensitive Data — что НЕ логировать
 
-```typescript
-// НИКОГДА не логировать:
-const FORBIDDEN_LOG_FIELDS = [
-  'password',
-  'passwordHash',
-  'cardNumber',       // CC номер
-  'cvv',             // CVV
-  'ssn',             // Social Security Number
-  'stripeSecretKey', // API keys
-  'jwtToken',
-  'refreshToken',
-  'accessToken',
-]
+Реализовано (#766): [`apps/api/src/common/utils/sanitize-for-log.ts`](../apps/api/src/common/utils/sanitize-for-log.ts)
+подключён как Winston format `redactSensitiveLogData` в
+[`apps/api/src/logger/winston.config.ts`](../apps/api/src/logger/winston.config.ts), то есть
+применяется к **каждой** строке лога, а не только там, где его вызвали вручную:
 
-// Sanitize function — использовать перед логированием request body
-export function sanitizeForLog(obj: Record<string, unknown>): Record<string, unknown> {
-  const result = { ...obj }
-  FORBIDDEN_LOG_FIELDS.forEach((field) => {
-    if (field in result) {
-      result[field] = '[REDACTED]'
-    }
-  })
-  return result
-}
-```
+- значения под ключами, содержащими `password`, `token`, `secret`, `authorization`, `cookie`,
+  `cardnumber`, `cvv`, `ssn`, `apikey`, `totp` (в любом регистре и написании), заменяются на `[REDACTED]`;
+- любой e-mail в любой строке (включая `message` и stack) маскируется до `ja***@example.com`;
+- вложенные объекты и массивы обходятся до глубины 6.
+
+На местах вызова всё равно логируем структурно и уже замаскированно (`maskEmail` из
+`common/utils/mask-email.ts`), без темы письма: тема часто содержит имя клиента.
 
 ### Что конкретно редактировать в логах
 
@@ -590,7 +577,7 @@ export function sanitizeForLog(obj: Record<string, unknown>): Record<string, unk
 |---|---|
 | `password` | `[REDACTED]` |
 | `stripeId` (payment intent) | Первые 8 символов: `pi_3abc...` |
-| Email пользователя | Только domain: `***@gmail.com` |
+| Email пользователя | `maskEmail`: `ja***@gmail.com` |
 | Адрес | Только город и штат |
 | Phone | `[REDACTED]` |
 | IP адрес | Последний октет: `1.2.3.xxx` |

@@ -47,6 +47,7 @@ import {
   buildReviewRequestEmail,
   type ReviewRequestData,
 } from './templates/review-request.template'
+import { maskEmail } from '../common/utils/mask-email'
 
 // Resend's onboarding domain — accepted for testing, but flagged as spam by
 // most receivers. Production MUST set RESEND_FROM_ADDRESS to a verified
@@ -185,14 +186,22 @@ export class EmailService {
       })
 
       if (error) {
-        this.logger.error(`Failed to send email to ${params.to}: ${error.message}`)
+        this.logger.error({
+          msg: 'email.send_failed',
+          recipient: maskEmail(params.to),
+          providerError: error.message,
+        })
         return
       }
 
-      this.logger.log(`Email sent to ${params.to}: "${params.subject}"`)
+      // No subject: it often carries the customer's name or order details.
+      this.logger.log({ msg: 'email.sent', recipient: maskEmail(params.to) })
     } catch (error) {
       // Email failures must never crash the main business flow
-      this.logger.error(`Unexpected error sending email to ${params.to}`, error)
+      this.logger.error(
+        { msg: 'email.send_unexpected_error', recipient: maskEmail(params.to) },
+        error instanceof Error ? error.stack : String(error),
+      )
     }
   }
 }
