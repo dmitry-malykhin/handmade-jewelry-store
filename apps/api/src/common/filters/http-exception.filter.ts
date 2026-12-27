@@ -13,10 +13,19 @@ export class HttpExceptionFilter implements ExceptionFilter {
       typeof exceptionResponse === 'object' && 'message' in exceptionResponse
         ? (exceptionResponse as { message: string }).message
         : exception.message
+    // A stable machine-readable code (e.g. PASSWORD_BREACHED) lets clients translate the
+    // error instead of showing the English message (#765).
+    const errorCode =
+      typeof exceptionResponse === 'object' &&
+      'errorCode' in exceptionResponse &&
+      typeof (exceptionResponse as { errorCode: unknown }).errorCode === 'string'
+        ? (exceptionResponse as { errorCode: string }).errorCode
+        : undefined
 
     response.status(statusCode).json({
       statusCode,
       message,
+      ...(errorCode ? { errorCode } : {}),
       path: request.url,
       timestamp: new Date().toISOString(),
     })

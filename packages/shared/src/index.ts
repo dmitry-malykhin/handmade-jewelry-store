@@ -1,4 +1,11 @@
 export type { MeasurementSystem } from './measurementConverter'
+export {
+  PASSWORD_BREACHED_ERROR_CODE,
+  PASSWORD_COMPLEXITY_PATTERN,
+  PASSWORD_MAX_BYTES,
+  PASSWORD_MIN_LENGTH,
+  getUtf8ByteLength,
+} from './password-rules'
 export { convertLength } from './measurementConverter'
 
 export type { DisplayCurrency } from './formatCurrencyPrice'

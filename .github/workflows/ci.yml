@@ -302,6 +302,8 @@ jobs:
       STRIPE_SECRET_KEY: sk_test_ci_smoke
       STRIPE_WEBHOOK_SECRET: whsec_ci_smoke
       API_PORT: 4000
+      # Keeps the smoke run hermetic: no call to api.pwnedpasswords.com (#765).
+      PWNED_PASSWORDS_CHECK: 'off'
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

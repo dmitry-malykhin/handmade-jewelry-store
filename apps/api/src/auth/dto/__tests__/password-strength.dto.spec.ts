@@ -2,6 +2,7 @@ import { validate } from 'class-validator'
 import { plainToInstance } from 'class-transformer'
 import { RegisterDto } from '../register.dto'
 import { ResetPasswordDto } from '../reset-password.dto'
+import { ChangePasswordDto } from '../change-password.dto'
 import {
   suite as $allureSuite,
   subSuite as $allureSubSuite,
@@ -77,6 +78,63 @@ describe('ResetPasswordDto password strength validation', () => {
   it('rejects a password with no digit', async () => {
     const errors = await validate(buildResetPasswordDto('NoDigitHere'))
     const passwordErrors = errors.filter((error) => error.property === 'newPassword')
+    expect(passwordErrors.length).toBeGreaterThan(0)
+  })
+})
+
+describe('password byte limit (bcrypt silently truncates past 72 bytes)', () => {
+  const passwordOfExactly72Bytes = 'Aa1' + 'a'.repeat(69)
+  // 26 Cyrillic letters = 52 bytes, + 'Aa1' + 18 ASCII = 73 bytes while only 47 characters long.
+  const multibytePasswordOf73Bytes = 'Aa1' + 'ж'.repeat(26) + 'b'.repeat(18)
+
+  async function findPasswordErrors(dtoClass: new () => object, payload: object, field: string) {
+    const errors = await validate(plainToInstance(dtoClass, payload))
+    return errors.filter((error) => error.property === field)
+  }
+
+  it('accepts a password of exactly 72 bytes on register', async () => {
+    const passwordErrors = await findPasswordErrors(
+      RegisterDto,
+      { email: 'test@example.com', password: passwordOfExactly72Bytes },
+      'password',
+    )
+    expect(passwordErrors).toHaveLength(0)
+  })
+
+  it('rejects a short multibyte password that exceeds 72 bytes on register', async () => {
+    expect(multibytePasswordOf73Bytes.length).toBeLessThan(72)
+    const passwordErrors = await findPasswordErrors(
+      RegisterDto,
+      { email: 'test@example.com', password: multibytePasswordOf73Bytes },
+      'password',
+    )
+    expect(passwordErrors.length).toBeGreaterThan(0)
+  })
+
+  it('rejects a password over 72 bytes on reset', async () => {
+    const passwordErrors = await findPasswordErrors(
+      ResetPasswordDto,
+      { token: 'some-token', newPassword: multibytePasswordOf73Bytes },
+      'newPassword',
+    )
+    expect(passwordErrors.length).toBeGreaterThan(0)
+  })
+
+  it('rejects a new password over 72 bytes on change', async () => {
+    const passwordErrors = await findPasswordErrors(
+      ChangePasswordDto,
+      { currentPassword: 'OldPass1', newPassword: multibytePasswordOf73Bytes },
+      'newPassword',
+    )
+    expect(passwordErrors.length).toBeGreaterThan(0)
+  })
+
+  it('rejects a current password longer than 1024 characters on change', async () => {
+    const passwordErrors = await findPasswordErrors(
+      ChangePasswordDto,
+      { currentPassword: 'a'.repeat(1025), newPassword: 'ValidPass1' },
+      'currentPassword',
+    )
     expect(passwordErrors.length).toBeGreaterThan(0)
   })
 })

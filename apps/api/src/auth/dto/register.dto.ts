@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer'
-import { Equals, IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator'
+import { Equals, IsEmail, MaxLength } from 'class-validator'
+import { IsAcceptablePassword } from './password.rules'
 
 export class RegisterDto {
   @IsEmail()
@@ -9,16 +10,9 @@ export class RegisterDto {
   @MaxLength(254)
   email: string
 
-  @IsString()
   // Trim before length check — prevents passwords made entirely of whitespace
   @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
-  @MinLength(8)
-  // bcrypt silently truncates passwords longer than 72 characters
-  @MaxLength(72)
-  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/, {
-    message:
-      'Password must contain at least one uppercase letter, one lowercase letter, and one number',
-  })
+  @IsAcceptablePassword()
   password: string
 
   // GDPR Art. 7(1): evidenced consent required before processing.

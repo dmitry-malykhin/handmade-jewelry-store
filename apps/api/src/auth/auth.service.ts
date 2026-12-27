@@ -11,6 +11,7 @@ import { Role, type User } from '@prisma/client'
 import * as Sentry from '@sentry/nestjs'
 import * as bcrypt from 'bcrypt'
 import * as crypto from 'crypto'
+import { PASSWORD_BREACHED_ERROR_CODE } from '@jewelry/shared'
 import { WELCOME_DISCOUNT_CODE, WELCOME_DISCOUNT_PERCENT } from '../discounts/welcome-code'
 import { EmailService } from '../email/email.service'
 import { buildUnsubscribeUrl } from '../newsletter/newsletter.service'
@@ -21,6 +22,7 @@ import {
   needsPasswordRehash,
   PASSWORD_HASH_COST,
 } from '../common/security/password-hash'
+import { PwnedPasswordsChecker } from '../common/security/pwned-passwords/pwned-passwords-checker'
 import { UsersService } from '../users/users.service'
 import { buildJwtKeyRing } from './jwt-key-ring'
 import { NO_SESSION_CLIENT_INFO, type SessionClientInfo } from './sessions/session-client-info'
@@ -90,7 +92,19 @@ export class AuthService {
     private readonly emailService: EmailService,
     private readonly prismaService: PrismaService,
     private readonly mfaService: MfaService,
+    private readonly pwnedPasswordsChecker: PwnedPasswordsChecker,
   ) {}
+
+  // #765: register, reset and change all refuse a password from a known breach corpus.
+  // errorCode lets the web show a translated message instead of the English one.
+  private async assertPasswordNotBreached(plainPassword: string): Promise<void> {
+    if (await this.pwnedPasswordsChecker.isPasswordBreached(plainPassword)) {
+      throw new BadRequestException({
+        message: 'This password has appeared in a data breach. Please choose a different one.',
+        errorCode: PASSWORD_BREACHED_ERROR_CODE,
+      })
+    }
+  }
 
   async validateUserCredentials(email: string, plainPassword: string): Promise<User | null> {
     const normalizedEmail = email.trim().toLowerCase()
@@ -185,6 +199,7 @@ export class AuthService {
     if (existingUser) {
       throw new ConflictException('An account with this email already exists')
     }
+    await this.assertPasswordNotBreached(plainPassword)
 
     const newUser = await this.usersService.createUser(normalizedEmail, plainPassword)
     await this.issueEmailVerificationToken(newUser.id, newUser.email)
@@ -423,14 +438,25 @@ export class AuthService {
   async forgotPassword(email: string): Promise<void> {
     const normalizedEmail = email.trim().toLowerCase()
     const user = await this.usersService.findByEmail(normalizedEmail)
-    // Always void — never reveal whether an email is registered.
+    // Always void — never reveal whether an email is registered. The token hash, DB write
+    // and e-mail run after the response (#765): awaiting them made a known address
+    // measurably slower than an unknown one.
     if (!user) return
+    void this.issuePasswordResetToken(user.id, normalizedEmail).catch((error: unknown) => {
+      this.logger.error({
+        msg: 'auth.password_reset_issue_failed',
+        userId: user.id,
+        errorName: error instanceof Error ? error.name : 'unknown',
+      })
+    })
+  }
 
+  private async issuePasswordResetToken(userId: string, normalizedEmail: string): Promise<void> {
     const plainToken = crypto.randomUUID()
     const hashedToken = await bcrypt.hash(plainToken, PASSWORD_RESET_TOKEN_HASH_ROUNDS)
 
     await this.prismaService.user.update({
-      where: { id: user.id },
+      where: { id: userId },
       data: {
         passwordResetToken: hashedToken,
         passwordResetTokenAt: new Date(),
@@ -469,6 +495,7 @@ export class AuthService {
     if (!tokenMatches) {
       throw new BadRequestException('Invalid or expired password reset token')
     }
+    await this.assertPasswordNotBreached(newPassword)
 
     const hashedPassword = await hashPassword(newPassword)
 
@@ -502,6 +529,7 @@ export class AuthService {
     if (!passwordMatches) {
       throw new UnauthorizedException('Current password is incorrect')
     }
+    await this.assertPasswordNotBreached(newPassword)
 
     const hashedPassword = await hashPassword(newPassword)
     const currentSession = await this.prismaService.refreshToken.findUnique({
