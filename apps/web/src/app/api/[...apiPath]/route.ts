@@ -4,6 +4,13 @@ import {
   buildUpstreamApiUrl,
   isTraversalFreeApiPath,
 } from '@/lib/api/same-origin-proxy'
+import {
+  buildUpstreamFailureResponse,
+  classifyUpstreamFailure,
+  reportUpstreamFailure,
+  resolveApiOriginUrl,
+  UPSTREAM_TIMEOUT_MS,
+} from '@/lib/api/upstream'
 
 // Same-origin proxy to the NestJS API (#706). Only reachable when the browser is told to
 // use it (NEXT_PUBLIC_API_SAME_ORIGIN_PROXY=true); more specific app/api routes win.
@@ -14,24 +21,38 @@ interface ApiProxyRouteContext {
   params: Promise<{ apiPath: string[] }>
 }
 
-const API_ORIGIN_URL =
-  process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
-
 async function proxyToApi(request: Request, context: ApiProxyRouteContext): Promise<Response> {
   const { apiPath } = await context.params
   if (!isTraversalFreeApiPath(apiPath)) return new Response(null, { status: 400 })
 
   const requestUrl = new URL(request.url)
-  const upstreamUrl = buildUpstreamApiUrl(API_ORIGIN_URL, apiPath, requestUrl.search)
+  const upstreamUrl = buildUpstreamApiUrl(resolveApiOriginUrl(), apiPath, requestUrl.search)
   const hasRequestBody = request.method !== 'GET' && request.method !== 'HEAD'
+  const requestBody = hasRequestBody ? await request.arrayBuffer() : undefined
 
-  const upstreamResponse = await fetch(upstreamUrl, {
-    method: request.method,
-    headers: buildProxyRequestHeaders(request.headers, process.env.PROXY_SHARED_SECRET),
-    body: hasRequestBody ? await request.arrayBuffer() : undefined,
-    redirect: 'manual',
-    cache: 'no-store',
-  })
+  let upstreamResponse: Response
+  try {
+    upstreamResponse = await fetch(upstreamUrl, {
+      method: request.method,
+      headers: buildProxyRequestHeaders(request.headers, process.env.PROXY_SHARED_SECRET),
+      body: requestBody,
+      redirect: 'manual',
+      cache: 'no-store',
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
+    })
+  } catch (error) {
+    const failureKind = classifyUpstreamFailure(error, request.signal)
+    if (failureKind === null) throw error
+    // 499 is the de-facto "client closed request"; nobody is left to read it.
+    if (failureKind === 'client_aborted') return new Response(null, { status: 499 })
+    reportUpstreamFailure({
+      error,
+      failureKind,
+      upstreamUrl,
+      httpMethod: request.method,
+    })
+    return buildUpstreamFailureResponse(failureKind)
+  }
 
   return new Response(upstreamResponse.body, {
     status: upstreamResponse.status,

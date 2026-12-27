@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs'
 import { resolveSentryRuntimeConfig } from '@jewelry/shared'
+import { isAlreadyReportedUpstreamError } from '@/lib/api/upstream'
 
 export async function register() {
   // Release is injected at build time by withSentryConfig (git SHA), not set here (#758).
@@ -22,6 +23,9 @@ export async function register() {
       environment: sentryRuntimeConfig.environment,
       tracesSampleRate: sentryRuntimeConfig.tracesSampleRate,
       enabled: sentryRuntimeConfig.enabled,
+      beforeSend(event, hint) {
+        return isAlreadyReportedUpstreamError(hint.originalException) ? null : event
+      },
     })
   }
 
