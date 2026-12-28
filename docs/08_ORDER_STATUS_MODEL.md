@@ -164,7 +164,7 @@ PENDING ──payment_intent.succeeded──▶ PAID               │
 | Из → В | Условие | Кто |
 |---|---|---|
 | `PENDING` → `PAID` | Stripe webhook `payment_intent.succeeded` | Система |
-| `PENDING` → `CANCELLED` | Stripe webhook `payment_intent.failed` / timeout | Система |
+| `PENDING` → `CANCELLED` | Stripe webhook `payment_intent.failed` / не оплачен за 24 часа (ежечасный `AbandonedOrdersReaperService`, `cancelReason = PAYMENT_TIMEOUT`, сначала отменяет PaymentIntent, возвращает промокод и баллы, #607) | Система |
 | `PAID` → `PROCESSING` | Вручную | Админ |
 | `PAID` → `CANCELLED` | До начала производства | Покупатель / Админ |
 | `PROCESSING` → `SHIPPED` | Трек-номер добавлен | Админ |

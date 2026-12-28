@@ -60,6 +60,7 @@ enum CancelReason {
   DUPLICATE_ORDER // Customer placed the same order twice
   OUT_OF_STOCK // Materials unavailable (force majeure)
   PAYMENT_FAILED // Technical payment failure
+  PAYMENT_TIMEOUT // Not paid within 24 hours, cancelled by the hourly reaper (#607)
   SHIPPING_ISSUE // Delivery problem
   ITEM_DAMAGED // Defect found before shipment (handmade-specific)
   FRAUD_SUSPECTED // Fraud signal
