@@ -4,7 +4,7 @@ export interface LoyaltyBalance {
   balance: number
 }
 
-export type LoyaltyTransactionType = 'EARNED' | 'SPENT' | 'REVERSED'
+export type LoyaltyTransactionType = 'EARNED' | 'SPENT' | 'REVERSED' | 'RETURNED'
 
 export interface LoyaltyTransaction {
   id: string

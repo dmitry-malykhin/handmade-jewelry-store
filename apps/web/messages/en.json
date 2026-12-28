@@ -1531,7 +1531,8 @@
       "transactionType": {
         "EARNED": "Earned",
         "SPENT": "Redeemed",
-        "REVERSED": "Reversed"
+        "REVERSED": "Reversed",
+        "RETURNED": "Returned"
       }
     }
   },

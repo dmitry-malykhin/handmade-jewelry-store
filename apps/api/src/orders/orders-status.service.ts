@@ -7,6 +7,7 @@ import { JwtService } from '@nestjs/jwt'
 import { EmailService } from '../email/email.service'
 import type { ReviewRequestItem } from '../email/templates/review-request.template'
 import { LoyaltyService } from '../loyalty/loyalty.service'
+import { returnSpentPointsForUnpaidCancel } from '../loyalty/spent-points-return'
 import { buildUnsubscribeUrl } from '../newsletter/newsletter.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { BulkShipOrdersDto } from './dto/bulk-ship-orders.dto'
@@ -95,6 +96,11 @@ export class OrdersStatusService {
       }
       if (updateOrderStatusDto.status === OrderStatus.CANCELLED) {
         await this.loyaltyService.reverseForCancellationOrRefund(tx, next)
+        await returnSpentPointsForUnpaidCancel(tx, {
+          id: next.id,
+          userId: next.userId,
+          previousStatus: order.status,
+        })
         await releaseDiscountUsageForUnpaidCancel(tx, {
           previousStatus: order.status,
           discountCode: next.discountCode,

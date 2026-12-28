@@ -89,7 +89,9 @@ describe('StripeWebhooksService', () => {
   let stripeWebhooksService: StripeWebhooksService
   let mockPrismaService: {
     payment: { findUnique: jest.Mock; update: jest.Mock; updateMany: jest.Mock }
-    order: { findUnique: jest.Mock; update: jest.Mock }
+    order: { findUnique: jest.Mock; update: jest.Mock; updateMany: jest.Mock }
+    user: { update: jest.Mock }
+    loyaltyTransaction: { create: jest.Mock }
     orderItem: { findMany: jest.Mock }
     discount: { updateMany: jest.Mock }
     product: { updateMany: jest.Mock }
@@ -117,7 +119,13 @@ describe('StripeWebhooksService', () => {
         update: jest.fn(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      order: { findUnique: jest.fn(), update: jest.fn() },
+      order: {
+        findUnique: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user: { update: jest.fn() },
+      loyaltyTransaction: { create: jest.fn() },
       orderItem: { findMany: jest.fn().mockResolvedValue([]) },
       discount: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       product: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
@@ -382,6 +390,25 @@ describe('StripeWebhooksService', () => {
       expect(mockPrismaService.discount.updateMany).toHaveBeenCalledWith({
         where: { code: 'SPRING10', usageCount: { gt: 0 } },
         data: { usageCount: { decrement: 1 } },
+      })
+    })
+
+    it('returns the loyalty points the unpaid order spent (#831)', async () => {
+      mockPrismaService.payment.findUnique.mockResolvedValueOnce(
+        buildMockPayment({
+          order: { id: ORDER_ID, status: OrderStatus.PENDING, userId: 'user-loyal' },
+        }),
+      )
+      mockPrismaService.order.findUnique.mockResolvedValueOnce({ loyaltyPointsUsed: 1000 })
+
+      await stripeWebhooksService.handlePaymentIntentFailed(buildMockPaymentIntent())
+
+      expect(mockPrismaService.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-loyal' },
+        data: { loyaltyBalance: { increment: 1000 } },
+      })
+      expect(mockPrismaService.loyaltyTransaction.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ points: 1000, type: 'RETURNED', orderId: ORDER_ID }),
       })
     })
 

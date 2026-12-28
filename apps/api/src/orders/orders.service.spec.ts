@@ -77,6 +77,13 @@ const mockPrismaService = {
     count: jest.fn(),
     findUnique: jest.fn(),
     update: jest.fn(),
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+  },
+  user: {
+    update: jest.fn(),
+  },
+  loyaltyTransaction: {
+    create: jest.fn(),
   },
   product: {
     findMany: jest.fn(),
@@ -1001,6 +1008,45 @@ describe('OrdersService', () => {
         where: { code: 'SPRING10', usageCount: { gt: 0 } },
         data: { usageCount: { decrement: 1 } },
       })
+    })
+
+    it('returns spent loyalty points when the admin cancels an unpaid order (#831)', async () => {
+      const pendingOrderWithPoints = {
+        ...mockCreatedOrder,
+        status: OrderStatus.PENDING,
+        userId: 'user-loyal',
+        loyaltyPointsUsed: 1000,
+      }
+      mockPrismaService.order.findUnique.mockResolvedValue(pendingOrderWithPoints)
+      mockPrismaService.order.update.mockResolvedValue({
+        ...pendingOrderWithPoints,
+        status: OrderStatus.CANCELLED,
+      })
+
+      await ordersService.updateStatus('order-1', { status: OrderStatus.CANCELLED })
+
+      expect(mockPrismaService.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-loyal' },
+        data: { loyaltyBalance: { increment: 1000 } },
+      })
+    })
+
+    it('keeps spent loyalty points when the admin cancels a paid order (#831)', async () => {
+      const paidOrderWithPoints = {
+        ...mockCreatedOrder,
+        status: OrderStatus.PAID,
+        userId: 'user-loyal',
+        loyaltyPointsUsed: 1000,
+      }
+      mockPrismaService.order.findUnique.mockResolvedValue(paidOrderWithPoints)
+      mockPrismaService.order.update.mockResolvedValue({
+        ...paidOrderWithPoints,
+        status: OrderStatus.CANCELLED,
+      })
+
+      await ordersService.updateStatus('order-1', { status: OrderStatus.CANCELLED })
+
+      expect(mockPrismaService.user.update).not.toHaveBeenCalled()
     })
 
     it('sends shipping notification email when transitioning to SHIPPED with guest email', async () => {
