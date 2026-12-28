@@ -79,3 +79,40 @@ export function buildUpstreamApiUrl(
     .join('/')
   return `${apiOriginUrl.replace(/\/$/, '')}/api/${encodedPath}${search}`
 }
+
+// The API itself caps JSON bodies at 100 KB; 1 MB leaves room for raw-body routes while
+// keeping a few oversized POSTs from exhausting a standalone Node server's memory (#822).
+export const PROXY_MAX_REQUEST_BODY_BYTES = 1_048_576
+
+// Reads the body as a stream and gives up as soon as it passes the limit, so a lying or
+// missing Content-Length cannot make the proxy buffer an arbitrarily large upload.
+export async function readRequestBodyWithinLimit(
+  request: Request,
+  maxBodyBytes: number = PROXY_MAX_REQUEST_BODY_BYTES,
+): Promise<ArrayBuffer | null> {
+  const declaredContentLength = Number(request.headers.get('content-length') ?? '0')
+  if (declaredContentLength > maxBodyBytes) return null
+  if (!request.body) return new ArrayBuffer(0)
+
+  const bodyReader = request.body.getReader()
+  const bodyChunks: Uint8Array[] = []
+  let receivedByteCount = 0
+  for (;;) {
+    const { done: isBodyFinished, value: bodyChunk } = await bodyReader.read()
+    if (isBodyFinished) break
+    receivedByteCount += bodyChunk.byteLength
+    if (receivedByteCount > maxBodyBytes) {
+      await bodyReader.cancel()
+      return null
+    }
+    bodyChunks.push(bodyChunk)
+  }
+
+  const requestBodyBytes = new Uint8Array(receivedByteCount)
+  let writeOffset = 0
+  for (const bodyChunk of bodyChunks) {
+    requestBodyBytes.set(bodyChunk, writeOffset)
+    writeOffset += bodyChunk.byteLength
+  }
+  return requestBodyBytes.buffer
+}

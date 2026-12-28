@@ -41,6 +41,9 @@ export default function middleware(request: NextRequest): NextResponse {
 
 export const config = {
   // Match all paths except: API routes, Next.js internals, /feed/* (non-localised
-  // Google Merchant + Pinterest feeds), and static files with extensions
-  matcher: ['/((?!api|_next|_vercel|feed|.*\\..*).*)'],
+  // Google Merchant + Pinterest feeds), and real static files. Only known file extensions
+  // are skipped: a bare "any dot" rule let /en/products/x.y render without the nonce CSP (#822).
+  matcher: [
+    '/((?!api|_next|_vercel|feed|.*\\.(?:ico|png|jpe?g|gif|webp|avif|svg|txt|xml|webmanifest|json|js|css|map|woff2?)$).*)',
+  ],
 }

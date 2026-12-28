@@ -42,7 +42,10 @@ const nextConfig: NextConfig = {
   images: {
     // placehold.co returns SVG — required to allow it through next/image.
     dangerouslyAllowSVG: true,
-    contentSecurityPolicy: "default-src 'none'; style-src 'unsafe-inline'",
+    // Optimised images are served as downloads under a script-free CSP, so a crafted SVG
+    // fetched through /_next/image cannot run or render as a page on our origin (#822).
+    contentDispositionType: 'attachment',
+    contentSecurityPolicy: "default-src 'none'; style-src 'unsafe-inline'; sandbox;",
     // Same list as the CSP img-src directive: the product CDN (NEXT_PUBLIC_IMAGE_CDN_ORIGIN)
     // plus the seed placeholder host. Built as objects, not URL instances: a bare origin URL
     // has pathname "/", which Next would match literally and reject every image path.

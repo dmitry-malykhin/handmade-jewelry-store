@@ -3,6 +3,7 @@ import {
   buildProxyResponseHeaders,
   buildUpstreamApiUrl,
   isTraversalFreeApiPath,
+  readRequestBodyWithinLimit,
 } from '@/lib/api/same-origin-proxy'
 import {
   buildUpstreamFailureResponse,
@@ -28,7 +29,8 @@ async function proxyToApi(request: Request, context: ApiProxyRouteContext): Prom
   const requestUrl = new URL(request.url)
   const upstreamUrl = buildUpstreamApiUrl(resolveApiOriginUrl(), apiPath, requestUrl.search)
   const hasRequestBody = request.method !== 'GET' && request.method !== 'HEAD'
-  const requestBody = hasRequestBody ? await request.arrayBuffer() : undefined
+  const requestBody = hasRequestBody ? await readRequestBodyWithinLimit(request) : undefined
+  if (requestBody === null) return new Response(null, { status: 413 })
 
   let upstreamResponse: Response
   try {

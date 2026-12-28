@@ -10,6 +10,7 @@ import { PinterestTag } from '@/components/analytics/pinterest-tag'
 import { Klaviyo } from '@/components/analytics/klaviyo'
 import { MicrosoftClarity } from '@/components/analytics/microsoft-clarity'
 import { PostHogAnalytics } from '@/components/analytics/posthog'
+import { SentryReplayConsentGate } from '@/components/analytics/sentry-replay-consent-gate'
 import { getImageCdnOrigin } from '@/lib/config/image-cdn'
 import { getSiteUrl } from '@/lib/config/site-url'
 import { fontVariableClassNames } from './fonts'
@@ -91,6 +92,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           {children}
           <Toaster richColors position="top-right" />
+          <SentryReplayConsentGate />
           {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
             <Suspense fallback={null}>
               <GoogleAnalytics

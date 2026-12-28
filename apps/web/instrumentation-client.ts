@@ -17,16 +17,10 @@ Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   environment: sentryRuntimeConfig.environment,
   tracesSampleRate: sentryRuntimeConfig.tracesSampleRate,
+  // Read when the replay integration is added. That happens only after analytics consent,
+  // in SentryReplayConsentGate (#822), so no session is recorded before the visitor agrees.
   replaysOnErrorSampleRate: 1.0,
   replaysSessionSampleRate: 0.01,
-
-  integrations: [
-    Sentry.replayIntegration({
-      // Other text stays visible — we need labels/navigation for debugging.
-      mask: ['[type="password"]', '[data-sentry-mask]'],
-      blockAllMedia: false,
-    }),
-  ],
 
   beforeSend(event, hint) {
     const error = hint.originalException

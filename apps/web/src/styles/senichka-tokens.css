@@ -18,367 +18,351 @@
  * ═══════════════════════════════════════════════════════════
  */
 
-
 /* ═══════════════════════════════════════════════════════════
    1. SHADE SCALES
    ═══════════════════════════════════════════════════════════ */
 
 :root {
-
   /* Blush Pink scale ----------------------------------------- */
-  --blush-50:  #FDF5F4;
-  --blush-100: #FAE9E7;
-  --blush-200: #F3CFCB;
-  --blush-300: #ECC0BB;
-  --blush-400: #E8B7B1;   /* BASE */
-  --blush-500: #D99B95;
-  --blush-600: #C47E78;
-  --blush-700: #A85E59;
-  --blush-800: #7D3B37;
-  --blush-900: #4F2220;
+  --blush-50: #fdf5f4;
+  --blush-100: #fae9e7;
+  --blush-200: #f3cfcb;
+  --blush-300: #ecc0bb;
+  --blush-400: #e8b7b1; /* BASE */
+  --blush-500: #d99b95;
+  --blush-600: #c47e78;
+  --blush-700: #a85e59;
+  --blush-800: #7d3b37;
+  --blush-900: #4f2220;
 
   /* Rose Gold scale ------------------------------------------ */
-  --rose-gold-50:  #F8EFF1;
-  --rose-gold-100: #F0D8DC;
-  --rose-gold-200: #DEB4BB;
-  --rose-gold-300: #CC909A;
-  --rose-gold-400: #B76E79;   /* BASE */
-  --rose-gold-500: #A25A64;
-  --rose-gold-600: #8A4450;
-  --rose-gold-700: #6E2F3B;
-  --rose-gold-800: #4E1E27;
-  --rose-gold-900: #300F15;
+  --rose-gold-50: #f8eff1;
+  --rose-gold-100: #f0d8dc;
+  --rose-gold-200: #deb4bb;
+  --rose-gold-300: #cc909a;
+  --rose-gold-400: #b76e79; /* BASE */
+  --rose-gold-500: #a25a64;
+  --rose-gold-600: #8a4450;
+  --rose-gold-700: #6e2f3b;
+  --rose-gold-800: #4e1e27;
+  --rose-gold-900: #300f15;
 
   /* Nude Beige scale ----------------------------------------- */
-  --nude-50:  #FDFAF9;
-  --nude-100: #FAF7F6;   /* ivory */
-  --nude-200: #F4E7E3;   /* BASE */
-  --nude-300: #E8D4CF;
-  --nude-400: #D4B9B3;
-  --nude-500: #B89B94;
-  --nude-600: #9A8A86;   /* warm-gray */
-  --nude-700: #6E5F5B;
-  --nude-800: #3D2E2B;
-  --nude-900: #1A100E;
+  --nude-50: #fdfaf9;
+  --nude-100: #faf7f6; /* ivory */
+  --nude-200: #f4e7e3; /* BASE */
+  --nude-300: #e8d4cf;
+  --nude-400: #d4b9b3;
+  --nude-500: #b89b94;
+  --nude-600: #9a8a86; /* warm-gray */
+  --nude-700: #6e5f5b;
+  --nude-800: #3d2e2b;
+  --nude-900: #1a100e;
 
   /* Charcoal scale ------------------------------------------- */
-  --charcoal-50:  #F5F4F4;
-  --charcoal-100: #E8E6E5;
-  --charcoal-200: #C8C4C3;
-  --charcoal-300: #A09A99;
-  --charcoal-400: #6E6866;
-  --charcoal-500: #4A4543;
+  --charcoal-50: #f5f4f4;
+  --charcoal-100: #e8e6e5;
+  --charcoal-200: #c8c4c3;
+  --charcoal-300: #a09a99;
+  --charcoal-400: #6e6866;
+  --charcoal-500: #4a4543;
   --charcoal-600: #363130;
-  --charcoal-700: #2B2B2B;   /* BASE */
-  --charcoal-800: #1A1817;
-  --charcoal-900: #0D0B0A;
-
+  --charcoal-700: #2b2b2b; /* BASE */
+  --charcoal-800: #1a1817;
+  --charcoal-900: #0d0b0a;
 
   /* ═══════════════════════════════════════════════════════════
      2. BRAND BASE
      ═══════════════════════════════════════════════════════════ */
 
-  --brand-ivory:      #FAF7F6;
-  --brand-nude:       #F4E7E3;
-  --brand-blush:      #E8B7B1;
-  --brand-rose-gold:  #B76E79;
-  --brand-burgundy:   #7D3B44;
-  --brand-charcoal:   #2B2B2B;
-  --brand-warm-gray:  #9A8A86;
-
+  --brand-ivory: #faf7f6;
+  --brand-nude: #f4e7e3;
+  --brand-blush: #e8b7b1;
+  --brand-rose-gold: #b76e79;
+  --brand-burgundy: #7d3b44;
+  --brand-charcoal: #2b2b2b;
+  --brand-warm-gray: #9a8a86;
 
   /* ═══════════════════════════════════════════════════════════
      3. JEWEL COLLECTION COLORS
      ═══════════════════════════════════════════════════════════ */
 
-  --jewel-pearl:    #F5F0EC;
-  --jewel-crystal:  #E8EEF4;
-  --jewel-sky:      #8EC4D8;
-  --jewel-emerald:  #4A8C72;
-  --jewel-garnet:   #8B2020;
-  --jewel-onyx:     #1A1614;
-  --jewel-silver:   #C4BFBC;
-  --jewel-yin-yang: #2C2420;
+  --jewel-pearl: #f5f0ec;
+  --jewel-crystal: #e8eef4;
+  --jewel-sky: #8ec4d8;
+  --jewel-emerald: #4a8c72;
+  --jewel-garnet: #8b2020;
+  --jewel-onyx: #1a1614;
+  --jewel-silver: #c4bfbc;
+  --jewel-yin-yang: #2c2420;
 }
-
 
 /* ═══════════════════════════════════════════════════════════
    4. LIGHT THEME
    ═══════════════════════════════════════════════════════════ */
 
 :root {
-
   /* Backgrounds */
-  --color-bg-primary:    #FAF7F6;
-  --color-bg-secondary:  #F4E7E3;
-  --color-bg-tertiary:   #FDF5F4;
-  --color-bg-accent:     #FAE9E7;
-  --color-bg-inverse:    #2B2B2B;
-  --color-bg-surface:    #FFFFFF;
+  --color-bg-primary: #faf7f6;
+  --color-bg-secondary: #f4e7e3;
+  --color-bg-tertiary: #fdf5f4;
+  --color-bg-accent: #fae9e7;
+  --color-bg-inverse: #2b2b2b;
+  --color-bg-surface: #ffffff;
 
   /* Text */
-  --color-text-primary:     #2B2B2B;
-  --color-text-secondary:   #6E5F5B;
+  --color-text-primary: #2b2b2b;
+  --color-text-secondary: #6e5f5b;
   /* Was #9A8A86 (3.1:1 on --bg-primary). WCAG AA needs 4.5:1 → darkened to #75655F (~5.2:1). */
-  --color-text-tertiary:    #75655F;
-  --color-text-accent:      #9A4E58;
-  --color-text-on-dark:     #F4E7E3;
-  --color-text-on-blush:    #7D3B44;
+  --color-text-tertiary: #75655f;
+  --color-text-accent: #9a4e58;
+  --color-text-on-dark: #f4e7e3;
+  --color-text-on-blush: #7d3b44;
   /* Pure white for max contrast on --color-accent-secondary (deep rose). */
-  --color-text-on-accent:   #FFFFFF;
-  --color-text-disabled:    #D4B9B3;
-  --color-text-placeholder: #B89B94;
+  --color-text-on-accent: #ffffff;
+  --color-text-disabled: #d4b9b3;
+  --color-text-placeholder: #b89b94;
 
   /* Accents */
-  --color-accent-primary:   #E8B7B1;
-  --color-accent-hover:     #D99B95;
-  --color-accent-active:    #C47E78;
+  --color-accent-primary: #e8b7b1;
+  --color-accent-hover: #d99b95;
+  --color-accent-active: #c47e78;
   /* Was #B76E79 — even pure white gave 3.8:1. Darkened to #9A4E58 (~5.7:1 with white). */
-  --color-accent-secondary: #9A4E58;
-  --color-accent-sec-hover: #7D3B44;
-  --color-accent-deep:      #7D3B44;
-  --color-accent-subtle:    #FAE9E7;
+  --color-accent-secondary: #9a4e58;
+  --color-accent-sec-hover: #7d3b44;
+  --color-accent-deep: #7d3b44;
+  --color-accent-subtle: #fae9e7;
 
   /* Borders */
-  --color-border-subtle:   #F3CFCB;
-  --color-border-default:  #E8D4CF;
-  --color-border-medium:   #D4B9B3;
-  --color-border-emphasis: #D99B95;
-  --color-border-accent:   #B76E79;
+  --color-border-subtle: #f3cfcb;
+  --color-border-default: #e8d4cf;
+  --color-border-medium: #d4b9b3;
+  --color-border-emphasis: #d99b95;
+  --color-border-accent: #b76e79;
 
   /* Semantics */
-  --color-success:       #4A8C72;
-  --color-success-bg:    #E8F4EE;
-  --color-success-text:  #2A5E45;
-  --color-warning:       #B76E79;
-  --color-warning-bg:    #F8EFF1;
-  --color-warning-text:  #6E2F3B;
-  --color-error:         #8B2020;
-  --color-error-bg:      #F8EAEA;
-  --color-error-text:    #6B1515;
-  --color-info:          #5A9AB8;
-  --color-info-bg:       #EAF4F8;
-  --color-info-text:     #2D6E85;
+  --color-success: #4a8c72;
+  --color-success-bg: #e8f4ee;
+  --color-success-text: #2a5e45;
+  --color-warning: #b76e79;
+  --color-warning-bg: #f8eff1;
+  --color-warning-text: #6e2f3b;
+  --color-error: #8b2020;
+  --color-error-bg: #f8eaea;
+  --color-error-text: #6b1515;
+  --color-info: #5a9ab8;
+  --color-info-bg: #eaf4f8;
+  --color-info-text: #2d6e85;
 
   /* Shadows — rose-gold undertone */
-  --shadow-xs:   0 1px 2px rgba(183, 110, 121, 0.06);
-  --shadow-sm:   0 1px 4px rgba(183, 110, 121, 0.08),
-                 0 0 0 1px rgba(232, 183, 177, 0.12);
-  --shadow-md:   0 4px 12px rgba(183, 110, 121, 0.12),
-                 0 1px 3px rgba(43, 43, 43, 0.04);
-  --shadow-lg:   0 8px 24px rgba(183, 110, 121, 0.16),
-                 0 2px 6px rgba(43, 43, 43, 0.06);
-  --shadow-card: 0 2px 8px rgba(43, 43, 43, 0.06),
-                 0 0 0 1px rgba(232, 183, 177, 0.18);
-  --shadow-hover:0 10px 32px rgba(183, 110, 121, 0.20),
-                 0 2px 8px rgba(43, 43, 43, 0.06);
+  --shadow-xs: 0 1px 2px rgba(183, 110, 121, 0.06);
+  --shadow-sm: 0 1px 4px rgba(183, 110, 121, 0.08), 0 0 0 1px rgba(232, 183, 177, 0.12);
+  --shadow-md: 0 4px 12px rgba(183, 110, 121, 0.12), 0 1px 3px rgba(43, 43, 43, 0.04);
+  --shadow-lg: 0 8px 24px rgba(183, 110, 121, 0.16), 0 2px 6px rgba(43, 43, 43, 0.06);
+  --shadow-card: 0 2px 8px rgba(43, 43, 43, 0.06), 0 0 0 1px rgba(232, 183, 177, 0.18);
+  --shadow-hover: 0 10px 32px rgba(183, 110, 121, 0.2), 0 2px 8px rgba(43, 43, 43, 0.06);
 
   /* Gradients */
-  --gradient-hero: linear-gradient(135deg, #FAF7F6 0%, #F4E7E3 50%, #FAF7F6 100%);
-  --gradient-blush-pearl: linear-gradient(160deg, #FDF5F4 0%, #F4E7E3 40%, #E8B7B1 100%);
-  --gradient-rose-gold: linear-gradient(135deg, #E8B7B1 0%, #B76E79 50%, #7D3B44 100%);
-  --gradient-ivory: linear-gradient(180deg, #FFFFFF 0%, #FAF7F6 40%, #F4E7E3 100%);
-  --gradient-deep-rose: linear-gradient(135deg, #B76E79 0%, #7D3B44 100%);
-  --gradient-soft: linear-gradient(135deg, #FAF7F6 0%, #F4E7E3 100%);
-  --gradient-blush: linear-gradient(135deg, #E8B7B1 0%, #F4E7E3 100%);
+  --gradient-hero: linear-gradient(135deg, #faf7f6 0%, #f4e7e3 50%, #faf7f6 100%);
+  --gradient-blush-pearl: linear-gradient(160deg, #fdf5f4 0%, #f4e7e3 40%, #e8b7b1 100%);
+  --gradient-rose-gold: linear-gradient(135deg, #e8b7b1 0%, #b76e79 50%, #7d3b44 100%);
+  --gradient-ivory: linear-gradient(180deg, #ffffff 0%, #faf7f6 40%, #f4e7e3 100%);
+  --gradient-deep-rose: linear-gradient(135deg, #b76e79 0%, #7d3b44 100%);
+  --gradient-soft: linear-gradient(135deg, #faf7f6 0%, #f4e7e3 100%);
+  --gradient-blush: linear-gradient(135deg, #e8b7b1 0%, #f4e7e3 100%);
 
   /* Collection gradients */
-  --gradient-crystal: linear-gradient(135deg, #E8EEF4 0%, #C4BFBC 50%, #FAF7F6 100%);
-  --gradient-emerald: linear-gradient(135deg, #6BAF93 0%, #4A8C72 50%, #2E5E4A 100%);
-  --gradient-garnet:  linear-gradient(135deg, #C45050 0%, #8B2020 50%, #4F0F0F 100%);
-  --gradient-sky:     linear-gradient(135deg, #C2DCE8 0%, #8EC4D8 50%, #5A9AB8 100%);
-  --gradient-pearl:   linear-gradient(135deg, #FFFFFF 0%, #F5F0EC 50%, #E8D4CF 100%);
-  --gradient-onyx:    linear-gradient(135deg, #3A312E 0%, #1A1614 50%, #0D0A09 100%);
+  --gradient-crystal: linear-gradient(135deg, #e8eef4 0%, #c4bfbc 50%, #faf7f6 100%);
+  --gradient-emerald: linear-gradient(135deg, #6baf93 0%, #4a8c72 50%, #2e5e4a 100%);
+  --gradient-garnet: linear-gradient(135deg, #c45050 0%, #8b2020 50%, #4f0f0f 100%);
+  --gradient-sky: linear-gradient(135deg, #c2dce8 0%, #8ec4d8 50%, #5a9ab8 100%);
+  --gradient-pearl: linear-gradient(135deg, #ffffff 0%, #f5f0ec 50%, #e8d4cf 100%);
+  --gradient-onyx: linear-gradient(135deg, #3a312e 0%, #1a1614 50%, #0d0a09 100%);
 
   /* Dark theme gradients */
-  --gradient-dark-base:   linear-gradient(135deg, #1E1A19 0%, #2A2220 100%);
-  --gradient-dark-rose:   linear-gradient(135deg, #2A2220 0%, #B76E79 100%);
-  --gradient-dark-accent: linear-gradient(135deg, #E8B7B1 0%, #B76E79 100%);
+  --gradient-dark-base: linear-gradient(135deg, #1e1a19 0%, #2a2220 100%);
+  --gradient-dark-rose: linear-gradient(135deg, #2a2220 0%, #b76e79 100%);
+  --gradient-dark-accent: linear-gradient(135deg, #e8b7b1 0%, #b76e79 100%);
 
   /* Collection tags */
-  --tag-pearl-bg:     #F5F0EC;
-  --tag-pearl-text:   #4E3B38;
-  --tag-pearl-border: #DDD5CE;
+  --tag-pearl-bg: #f5f0ec;
+  --tag-pearl-text: #4e3b38;
+  --tag-pearl-border: #ddd5ce;
 
-  --tag-crystal-bg:     #EAF2F7;
-  --tag-crystal-text:   #2D5E70;
-  --tag-crystal-border: #A8D0E0;
+  --tag-crystal-bg: #eaf2f7;
+  --tag-crystal-text: #2d5e70;
+  --tag-crystal-border: #a8d0e0;
 
-  --tag-sky-bg:     #EAF4F8;
-  --tag-sky-text:   #2D6E85;
-  --tag-sky-border: #A8D5E5;
+  --tag-sky-bg: #eaf4f8;
+  --tag-sky-text: #2d6e85;
+  --tag-sky-border: #a8d5e5;
 
-  --tag-emerald-bg:     #E8F4EE;
-  --tag-emerald-text:   #2A5E45;
-  --tag-emerald-border: #88C4A8;
+  --tag-emerald-bg: #e8f4ee;
+  --tag-emerald-text: #2a5e45;
+  --tag-emerald-border: #88c4a8;
 
-  --tag-garnet-bg:     #F8EAEA;
-  --tag-garnet-text:   #6B1515;
-  --tag-garnet-border: #C88888;
+  --tag-garnet-bg: #f8eaea;
+  --tag-garnet-text: #6b1515;
+  --tag-garnet-border: #c88888;
 
-  --tag-onyx-bg:     #2C2420;
-  --tag-onyx-text:   #D8CEC8;
-  --tag-onyx-border: #4A403C;
+  --tag-onyx-bg: #2c2420;
+  --tag-onyx-text: #d8cec8;
+  --tag-onyx-border: #4a403c;
 
-  --tag-blush-bg:     #FAE9E7;
-  --tag-blush-text:   #7D3B44;
-  --tag-blush-border: #E8B7B1;
+  --tag-blush-bg: #fae9e7;
+  --tag-blush-text: #7d3b44;
+  --tag-blush-border: #e8b7b1;
 
-  --tag-rose-gold-bg:     #F8EFF1;
-  --tag-rose-gold-text:   #6E2F3B;
-  --tag-rose-gold-border: #CC909A;
+  --tag-rose-gold-bg: #f8eff1;
+  --tag-rose-gold-text: #6e2f3b;
+  --tag-rose-gold-border: #cc909a;
 
-  --tag-silver-bg:     #F2EFED;
-  --tag-silver-text:   #5A5250;
-  --tag-silver-border: #C4BFBC;
+  --tag-silver-bg: #f2efed;
+  --tag-silver-text: #5a5250;
+  --tag-silver-border: #c4bfbc;
 
   /* UI States — Buttons */
-  --btn-primary-bg:       #E8B7B1;
-  --btn-primary-text:     #7D3B44;
-  --btn-primary-border:   #D99B95;
-  --btn-primary-hover-bg: #D99B95;
-  --btn-primary-active:   #C47E78;
-  --btn-primary-disabled: #F3CFCB;
-  --btn-primary-dis-text: #BFA8A5;
+  --btn-primary-bg: #e8b7b1;
+  --btn-primary-text: #7d3b44;
+  --btn-primary-border: #d99b95;
+  --btn-primary-hover-bg: #d99b95;
+  --btn-primary-active: #c47e78;
+  --btn-primary-disabled: #f3cfcb;
+  --btn-primary-dis-text: #bfa8a5;
 
-  --btn-secondary-bg:       transparent;
-  --btn-secondary-text:     #B76E79;
-  --btn-secondary-border:   #B76E79;
-  --btn-secondary-hover-bg: #F8EFF1;
-  --btn-secondary-active:   #F0D8DC;
+  --btn-secondary-bg: transparent;
+  --btn-secondary-text: #b76e79;
+  --btn-secondary-border: #b76e79;
+  --btn-secondary-hover-bg: #f8eff1;
+  --btn-secondary-active: #f0d8dc;
 
   /* Was #B76E79: 3.1:1 with the nude text (axe, #721). #9A4E58 gives ~4.8:1, same fix as #443. */
-  --btn-cta-bg:       #9A4E58;
-  --btn-cta-text:     #F4E7E3;
-  --btn-cta-border:   transparent;
-  --btn-cta-hover-bg: #7D3B44;
-  --btn-cta-active:   #6B2F38;
+  --btn-cta-bg: #9a4e58;
+  --btn-cta-text: #f4e7e3;
+  --btn-cta-border: transparent;
+  --btn-cta-hover-bg: #7d3b44;
+  --btn-cta-active: #6b2f38;
 
-  --btn-ghost-bg:       transparent;
-  --btn-ghost-text:     #6E5F5B;
-  --btn-ghost-border:   #E8D4CF;
-  --btn-ghost-hover-bg: #FAF7F6;
-  --btn-ghost-active:   #F4E7E3;
+  --btn-ghost-bg: transparent;
+  --btn-ghost-text: #6e5f5b;
+  --btn-ghost-border: #e8d4cf;
+  --btn-ghost-hover-bg: #faf7f6;
+  --btn-ghost-active: #f4e7e3;
 
   /* Inputs */
-  --input-bg:           #FFFFFF;
-  --input-bg-focus:     #FFFFFF;
-  --input-border:       #E8D4CF;
-  --input-border-focus: #B76E79;
-  --input-border-error: #8B2020;
-  --input-text:         #2B2B2B;
-  --input-placeholder:  #B89B94;
+  --input-bg: #ffffff;
+  --input-bg-focus: #ffffff;
+  --input-border: #e8d4cf;
+  --input-border-focus: #b76e79;
+  --input-border-error: #8b2020;
+  --input-text: #2b2b2b;
+  --input-placeholder: #b89b94;
   --input-shadow-focus: 0 0 0 3px rgba(183, 110, 121, 0.15);
 
   /* Cards */
-  --card-bg:           #FFFFFF;
-  --card-border:       #E8D4CF;
-  --card-shadow:       var(--shadow-card);
+  --card-bg: #ffffff;
+  --card-border: #e8d4cf;
+  --card-shadow: var(--shadow-card);
   --card-hover-shadow: var(--shadow-hover);
-  --card-price:        #B76E79;
-  --card-name:         #2B2B2B;
+  --card-price: #b76e79;
+  --card-name: #2b2b2b;
 
   /* Focus */
-  --focus-ring: 0 0 0 3px rgba(183, 110, 121, 0.30);
+  --focus-ring: 0 0 0 3px rgba(183, 110, 121, 0.3);
 }
-
 
 /* ═══════════════════════════════════════════════════════════
    5. DARK THEME — warm, not gray
    ═══════════════════════════════════════════════════════════ */
 
 .dark {
-
   /* Backgrounds */
-  --color-bg-primary:   #1E1A19;
-  --color-bg-secondary: #2A2220;
-  --color-bg-tertiary:  #332B29;
-  --color-bg-accent:    #3D2E2C;
-  --color-bg-inverse:   #FAF7F6;
-  --color-bg-surface:   #2A2220;
+  --color-bg-primary: #1e1a19;
+  --color-bg-secondary: #2a2220;
+  --color-bg-tertiary: #332b29;
+  --color-bg-accent: #3d2e2c;
+  --color-bg-inverse: #faf7f6;
+  --color-bg-surface: #2a2220;
 
   /* Text */
-  --color-text-primary:     #F4E7E3;
-  --color-text-secondary:   #C8B8B4;
-  --color-text-tertiary:    #9A8A86;
-  --color-text-accent:      #E8B7B1;
-  --color-text-on-dark:     #F4E7E3;
-  --color-text-on-blush:    #2B2B2B;
+  --color-text-primary: #f4e7e3;
+  --color-text-secondary: #c8b8b4;
+  --color-text-tertiary: #9a8a86;
+  --color-text-accent: #e8b7b1;
+  --color-text-on-dark: #f4e7e3;
+  --color-text-on-blush: #2b2b2b;
   /* Dark theme accent-secondary is light rose #E8B7B1 — needs dark text for AA. */
-  --color-text-on-accent:   #2B2B2B;
-  --color-text-disabled:    #4E3B38;
-  --color-text-placeholder: #6E5F5B;
+  --color-text-on-accent: #2b2b2b;
+  --color-text-disabled: #4e3b38;
+  --color-text-placeholder: #6e5f5b;
 
   /* Accents */
-  --color-accent-primary:   #B76E79;
-  --color-accent-hover:     #C47E78;
-  --color-accent-active:    #A25A64;
-  --color-accent-secondary: #E8B7B1;
-  --color-accent-sec-hover: #D99B95;
-  --color-accent-deep:      #DDB0AA;
-  --color-accent-subtle:    #3D2E2C;
+  --color-accent-primary: #b76e79;
+  --color-accent-hover: #c47e78;
+  --color-accent-active: #a25a64;
+  --color-accent-secondary: #e8b7b1;
+  --color-accent-sec-hover: #d99b95;
+  --color-accent-deep: #ddb0aa;
+  --color-accent-subtle: #3d2e2c;
 
   /* Borders */
-  --color-border-subtle:   #3D2E2C;
-  --color-border-default:  #4E3B38;
-  --color-border-medium:   #5E4845;
-  --color-border-emphasis: #7D5560;
-  --color-border-accent:   #B76E79;
+  --color-border-subtle: #3d2e2c;
+  --color-border-default: #4e3b38;
+  --color-border-medium: #5e4845;
+  --color-border-emphasis: #7d5560;
+  --color-border-accent: #b76e79;
 
   /* Semantics */
-  --color-success:       #6BAF93;
-  --color-success-bg:    #1E3530;
-  --color-success-text:  #6BAF93;
-  --color-warning:       #E8B7B1;
-  --color-warning-bg:    #3A2020;
-  --color-warning-text:  #E8B7B1;
-  --color-error:         #C45050;
-  --color-error-bg:      #3A1515;
-  --color-error-text:    #C45050;
-  --color-info:          #8EC4D8;
-  --color-info-bg:       #1A2E38;
-  --color-info-text:     #8EC4D8;
+  --color-success: #6baf93;
+  --color-success-bg: #1e3530;
+  --color-success-text: #6baf93;
+  --color-warning: #e8b7b1;
+  --color-warning-bg: #3a2020;
+  --color-warning-text: #e8b7b1;
+  --color-error: #c45050;
+  --color-error-bg: #3a1515;
+  --color-error-text: #c45050;
+  --color-info: #8ec4d8;
+  --color-info-bg: #1a2e38;
+  --color-info-text: #8ec4d8;
 
   /* Shadows */
-  --shadow-xs:   0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-sm:   0 1px 4px rgba(0, 0, 0, 0.30),
-                 0 0 0 1px rgba(183, 110, 121, 0.12);
-  --shadow-md:   0 4px 12px rgba(0, 0, 0, 0.40);
-  --shadow-lg:   0 8px 24px rgba(0, 0, 0, 0.50);
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35),
-                 0 0 0 1px rgba(183, 110, 121, 0.12);
-  --shadow-hover:0 10px 32px rgba(0, 0, 0, 0.50),
-                 0 0 0 1px rgba(183, 110, 121, 0.20);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(183, 110, 121, 0.12);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(183, 110, 121, 0.12);
+  --shadow-hover: 0 10px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(183, 110, 121, 0.2);
 
   /* UI States — Dark */
-  --btn-primary-bg:       #B76E79;
-  --btn-primary-text:     #F4E7E3;
-  --btn-primary-border:   #A25A64;
-  --btn-primary-hover-bg: #C47E78;
-  --btn-primary-active:   #A25A64;
+  --btn-primary-bg: #b76e79;
+  --btn-primary-text: #f4e7e3;
+  --btn-primary-border: #a25a64;
+  --btn-primary-hover-bg: #c47e78;
+  --btn-primary-active: #a25a64;
 
-  --btn-secondary-bg:       transparent;
-  --btn-secondary-text:     #E8B7B1;
-  --btn-secondary-border:   #E8B7B1;
-  --btn-secondary-hover-bg: #3D2E2C;
-  --btn-secondary-active:   #4E3B38;
+  --btn-secondary-bg: transparent;
+  --btn-secondary-text: #e8b7b1;
+  --btn-secondary-border: #e8b7b1;
+  --btn-secondary-hover-bg: #3d2e2c;
+  --btn-secondary-active: #4e3b38;
 
-  --btn-cta-bg:       #E8B7B1;
-  --btn-cta-text:     #2B2B2B;
-  --btn-cta-hover-bg: #D99B95;
+  --btn-cta-bg: #e8b7b1;
+  --btn-cta-text: #2b2b2b;
+  --btn-cta-hover-bg: #d99b95;
 
-  --input-bg:           #332B29;
-  --input-bg-focus:     #3D2E2C;
-  --input-border:       #4E3B38;
-  --input-border-focus: #E8B7B1;
-  --input-text:         #F4E7E3;
-  --input-placeholder:  #6E5F5B;
-  --input-shadow-focus: 0 0 0 3px rgba(232, 183, 177, 0.20);
+  --input-bg: #332b29;
+  --input-bg-focus: #3d2e2c;
+  --input-border: #4e3b38;
+  --input-border-focus: #e8b7b1;
+  --input-text: #f4e7e3;
+  --input-placeholder: #6e5f5b;
+  --input-shadow-focus: 0 0 0 3px rgba(232, 183, 177, 0.2);
 
-  --card-bg:       #2A2220;
-  --card-border:   #4E3B38;
-  --card-price:    #E8B7B1;
-  --card-name:     #F4E7E3;
+  --card-bg: #2a2220;
+  --card-border: #4e3b38;
+  --card-price: #e8b7b1;
+  --card-name: #f4e7e3;
 
   --focus-ring: 0 0 0 3px rgba(232, 183, 177, 0.25);
 

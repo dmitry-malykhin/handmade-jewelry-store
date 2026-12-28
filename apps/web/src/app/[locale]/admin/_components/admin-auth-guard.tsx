@@ -8,9 +8,9 @@ interface AdminAuthGuardProps {
   children: React.ReactNode
 }
 
-// Tokens live in localStorage via Zustand persist, so role checks must happen
-// client-side AFTER hydration — the isHydrated gate blocks a premature redirect
-// before StoreHydration's rehydrate() runs.
+// The access token lives in memory only (#590), so the role check runs client-side after
+// hydration; the isHydrated gate blocks a premature redirect. This is UX, not the access
+// boundary: every admin API route is guarded by JwtAuthGuard + RolesGuard on the server.
 export function AdminAuthGuard({ children }: AdminAuthGuardProps) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const role = useAuthStore((state) => state.role)
