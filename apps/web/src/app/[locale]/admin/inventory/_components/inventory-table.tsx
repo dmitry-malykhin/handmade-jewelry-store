@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/auth.store'
+import { useRevalidatePublicCatalog } from '@/hooks/useRevalidatePublicCatalog'
 import {
   fetchAdminInventory,
   updateAdminProductStock,
@@ -31,6 +32,7 @@ const DEFAULT_THRESHOLD = 3
 export function InventoryTable() {
   const t = useTranslations('admin')
   const accessToken = useAuthStore((state) => state.accessToken)
+  const revalidateStorefrontCatalog = useRevalidatePublicCatalog()
   const queryClient = useQueryClient()
 
   const [threshold, setThreshold] = useState<number>(DEFAULT_THRESHOLD)
@@ -51,6 +53,7 @@ export function InventoryTable() {
     mutationFn: ({ productId, stock }: { productId: string; stock: number }) =>
       updateAdminProductStock(productId, stock, accessToken ?? ''),
     onSuccess: (updated) => {
+      revalidateStorefrontCatalog()
       toast.success(t('inventoryStockSaveSuccess', { stock: updated.stock, title: updated.title }))
       // Invalidate both the inventory list and the sidebar badge count
       void queryClient.invalidateQueries({ queryKey: ['admin-inventory'] })
