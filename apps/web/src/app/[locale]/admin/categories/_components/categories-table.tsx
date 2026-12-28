@@ -15,6 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useAuthStore } from '@/store/auth.store'
+import { useRevalidatePublicCatalog } from '@/hooks/useRevalidatePublicCatalog'
 import {
   createCategory,
   deleteCategory,
@@ -35,6 +36,7 @@ export function CategoriesTable() {
   const t = useTranslations('admin')
   const queryClient = useQueryClient()
   const accessToken = useAuthStore((state) => state.accessToken)
+  const revalidateStorefrontCatalog = useRevalidatePublicCatalog()
 
   const [isFormModalOpen, setIsFormModalOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<Category | null>(null)
@@ -50,6 +52,7 @@ export function CategoriesTable() {
     mutationFn: (payload: CategoryFormPayload) => createCategory(payload, accessToken ?? ''),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] })
+      revalidateStorefrontCatalog()
       toast.success(t('categoriesCreateSuccess'))
       setIsFormModalOpen(false)
     },
@@ -64,6 +67,7 @@ export function CategoriesTable() {
       updateCategory(editingCategory?.id ?? '', payload, accessToken ?? ''),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] })
+      revalidateStorefrontCatalog()
       toast.success(t('categoriesUpdateSuccess'))
       setIsFormModalOpen(false)
       setEditingCategory(null)
@@ -78,6 +82,7 @@ export function CategoriesTable() {
     mutationFn: () => deleteCategory(categoryToDelete?.id ?? '', accessToken ?? ''),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] })
+      revalidateStorefrontCatalog()
       toast.success(t('categoriesDeleteSuccess'))
       setCategoryToDelete(null)
     },

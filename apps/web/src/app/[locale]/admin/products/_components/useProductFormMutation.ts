@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { Product, ProductsResponse } from '@jewelry/shared'
 import { useAuthStore } from '@/store/auth.store'
+import { useRevalidatePublicCatalog } from '@/hooks/useRevalidatePublicCatalog'
 import { createAdminProduct, updateAdminProduct } from '@/lib/api/products'
 import { ApiError } from '@/lib/api/client'
 import type { CreateProductFormValues } from '../_lib/create-product-schema'
@@ -21,6 +22,7 @@ export function useProductFormMutation({ mode, product }: UseProductFormMutation
   const router = useRouter()
   const queryClient = useQueryClient()
   const accessToken = useAuthStore((state) => state.accessToken)
+  const revalidateStorefrontCatalog = useRevalidatePublicCatalog()
 
   return useMutation({
     mutationFn: (formValues: CreateProductFormValues) => {
@@ -78,6 +80,7 @@ export function useProductFormMutation({ mode, product }: UseProductFormMutation
       return { previousProductsQueries }
     },
     onSuccess: (savedProduct) => {
+      revalidateStorefrontCatalog()
       toast.success(
         t(isCreate ? 'productsCreateSuccess' : 'productsUpdateSuccess', {
           title: savedProduct.title,

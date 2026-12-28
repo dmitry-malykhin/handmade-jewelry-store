@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import type { Product, ProductsResponse, ProductStatus } from '@jewelry/shared'
 import { useAuthStore } from '@/store/auth.store'
+import { useRevalidatePublicCatalog } from '@/hooks/useRevalidatePublicCatalog'
 import {
   bulkUpdateAdminProducts,
   deleteAdminProduct,
@@ -38,6 +39,7 @@ export function useAdminProductsMutations({
   const queryClient = useQueryClient()
   const accessToken = useAuthStore((state) => state.accessToken)
   const t = useTranslations('admin')
+  const revalidateStorefrontCatalog = useRevalidatePublicCatalog()
 
   const updateAdminProductsQueries = (
     updater: (currentData: ProductsResponse) => ProductsResponse,
@@ -73,6 +75,7 @@ export function useAdminProductsMutations({
       return { previousProductsQueries }
     },
     onSuccess: (updatedProduct) => {
+      revalidateStorefrontCatalog()
       toast.success(t('productsStatusUpdateSuccess', { title: updatedProduct.title }))
     },
     onError: (error, variables, context) => {
@@ -123,6 +126,7 @@ export function useAdminProductsMutations({
       return { previousProductsQueries }
     },
     onSuccess: () => {
+      revalidateStorefrontCatalog()
       toast.success(t('productsDeleteSuccess'))
       onDeleteSuccess()
     },
@@ -155,6 +159,7 @@ export function useAdminProductsMutations({
     mutationFn: ({ action }: { action: BulkProductAction }) =>
       bulkUpdateAdminProducts({ ids: Array.from(selectedIds), action }, accessToken ?? ''),
     onSuccess: (result) => {
+      revalidateStorefrontCatalog()
       const requested = selectedIds.size
       if (result.affectedCount < requested) {
         toast.success(
