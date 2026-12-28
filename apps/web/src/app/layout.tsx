@@ -92,7 +92,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           {children}
           <Toaster richColors position="top-right" />
-          <SentryReplayConsentGate />
+          {/* Tags below read the URL through useSearchParams (#838), so each needs a Suspense boundary. */}
+          <Suspense fallback={null}>
+            <SentryReplayConsentGate />
+          </Suspense>
           {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
             <Suspense fallback={null}>
               <GoogleAnalytics
@@ -102,13 +105,19 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </Suspense>
           )}
           {process.env.NEXT_PUBLIC_FB_PIXEL_ID && (
-            <FacebookPixel pixelId={process.env.NEXT_PUBLIC_FB_PIXEL_ID} nonce={nonce} />
+            <Suspense fallback={null}>
+              <FacebookPixel pixelId={process.env.NEXT_PUBLIC_FB_PIXEL_ID} nonce={nonce} />
+            </Suspense>
           )}
           {process.env.NEXT_PUBLIC_PINTEREST_TAG_ID && (
-            <PinterestTag tagId={process.env.NEXT_PUBLIC_PINTEREST_TAG_ID} nonce={nonce} />
+            <Suspense fallback={null}>
+              <PinterestTag tagId={process.env.NEXT_PUBLIC_PINTEREST_TAG_ID} nonce={nonce} />
+            </Suspense>
           )}
           {process.env.NEXT_PUBLIC_KLAVIYO_COMPANY_ID && (
-            <Klaviyo companyId={process.env.NEXT_PUBLIC_KLAVIYO_COMPANY_ID} />
+            <Suspense fallback={null}>
+              <Klaviyo companyId={process.env.NEXT_PUBLIC_KLAVIYO_COMPANY_ID} />
+            </Suspense>
           )}
           {process.env.NEXT_PUBLIC_POSTHOG_KEY && (
             <Suspense fallback={null}>
@@ -119,10 +128,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </Suspense>
           )}
           {process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID && (
-            <MicrosoftClarity
-              projectId={process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID}
-              nonce={nonce}
-            />
+            <Suspense fallback={null}>
+              <MicrosoftClarity
+                projectId={process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID}
+                nonce={nonce}
+              />
+            </Suspense>
           )}
         </ThemeProvider>
       </body>

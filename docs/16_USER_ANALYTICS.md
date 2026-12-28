@@ -73,6 +73,7 @@ export function trackAddToCart(product: Product, quantity: number) {
 - GA4: `page_location` и `page_referrer` задаются вручную ещё в inline-скрипте инициализации, потому что gtag иначе сам читает `location.href`.
 - PostHog: `before_send` чистит `$current_url`, `$referrer`, `$initial_*`.
 - Pixel, Pinterest, Clarity и Klaviyo сами читают адрес страницы, поэтому на страницах из `isSecretBearingPath` не загружаются вовсе. PostHog на них не инициализируется, пока пользователь не уйдёт на обычную страницу.
+- То же правило действует, пока в query есть секрет: `payment_intent_client_secret` и прочие ключи Stripe после редиректа или устаревший `?token=` (`SECRET_BEARING_QUERY_PARAM_KEYS`, #838). `ScrubTokenFromUrl` на странице подтверждения убирает их через `history.replaceState`, `useSearchParams` обновляется, и теги монтируются уже с чистым адресом. Поэтому все теги в `app/layout.tsx` обёрнуты в `<Suspense>`.
 - Новый параметр в URL, нужный аналитике, добавляется в allowlist явно. Новая страница, у которой в адресе токен, добавляется в `SECRET_BEARING_PATH_PATTERNS`.
 
 ---

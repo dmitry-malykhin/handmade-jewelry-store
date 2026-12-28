@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   buildAnalyticsPagePath,
   buildGtagBootstrapScript,
+  hasSecretBearingQuery,
   isSecretBearingPath,
+  removeSecretBearingQueryParams,
   sanitizeAnalyticsUrl,
 } from '../analytics-url'
 import { sanitizePostHogEventUrls } from '../posthog'
@@ -73,6 +75,37 @@ describe('isSecretBearingPath', () => {
       expect(isSecretBearingPath(pathname)).toBe(false)
     },
   )
+})
+
+describe('hasSecretBearingQuery (#838)', () => {
+  it.each([
+    'payment_intent=pi_1&payment_intent_client_secret=pi_1_secret_x&redirect_status=succeeded',
+    'setup_intent_client_secret=seti_1_secret_x',
+    'token=guest-order-token',
+  ])('flags %s', (queryString) => {
+    expect(hasSecretBearingQuery(new URLSearchParams(queryString))).toBe(true)
+  })
+
+  it('ignores ordinary query keys and a missing query', () => {
+    expect(hasSecretBearingQuery(new URLSearchParams('redirect_status=succeeded&page=2'))).toBe(
+      false,
+    )
+    expect(hasSecretBearingQuery(null)).toBe(false)
+  })
+})
+
+describe('removeSecretBearingQueryParams (#838)', () => {
+  it('drops the Stripe secret and token but keeps redirect_status', () => {
+    const stripeRedirectParams = new URLSearchParams(
+      'payment_intent=pi_1&payment_intent_client_secret=pi_1_secret_x&redirect_status=succeeded&token=t1',
+    )
+
+    expect(removeSecretBearingQueryParams(stripeRedirectParams)).toBe('?redirect_status=succeeded')
+  })
+
+  it('returns an empty string when only secrets were present', () => {
+    expect(removeSecretBearingQueryParams(new URLSearchParams('token=t1'))).toBe('')
+  })
 })
 
 describe('buildGtagBootstrapScript', () => {

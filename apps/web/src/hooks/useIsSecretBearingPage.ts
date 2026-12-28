@@ -1,9 +1,12 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
-import { isSecretBearingPath } from '@/lib/analytics/analytics-url'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { hasSecretBearingQuery, isSecretBearingPath } from '@/lib/analytics/analytics-url'
 
+// Callers must sit under a <Suspense> boundary: useSearchParams opts static pages out
+// of prerendering otherwise.
 export function useIsSecretBearingPage(): boolean {
   const pathname = usePathname()
-  return isSecretBearingPath(pathname ?? '')
+  const searchParams = useSearchParams()
+  return isSecretBearingPath(pathname ?? '') || hasSecretBearingQuery(searchParams)
 }

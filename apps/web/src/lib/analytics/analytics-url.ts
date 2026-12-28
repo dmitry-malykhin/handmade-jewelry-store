@@ -28,6 +28,17 @@ const SECRET_BEARING_PATH_PATTERNS = [
   /^(?:\/[a-z]{2})?\/newsletter\/(?:unsubscribe|confirm)(?:\/|$)/,
 ]
 
+// Stripe appends the client secret to return_url after a redirect payment, and old
+// e-mail links carry the guest order token. While any of these is in the address bar,
+// tags that read location.href stay off; ScrubTokenFromUrl removes them (#838).
+export const SECRET_BEARING_QUERY_PARAM_KEYS = [
+  'payment_intent',
+  'payment_intent_client_secret',
+  'setup_intent',
+  'setup_intent_client_secret',
+  'token',
+]
+
 const URL_PARSE_BASE = 'https://analytics.invalid'
 
 function filterQueryString(searchParams: URLSearchParams): string {
@@ -65,6 +76,19 @@ export function sanitizeAnalyticsUrl(rawUrl: string): string {
 
 export function isSecretBearingPath(pathname: string): boolean {
   return SECRET_BEARING_PATH_PATTERNS.some((pathPattern) => pathPattern.test(pathname))
+}
+
+export function hasSecretBearingQuery(searchParams: URLSearchParams | null): boolean {
+  if (!searchParams) return false
+  return SECRET_BEARING_QUERY_PARAM_KEYS.some((paramKey) => searchParams.has(paramKey))
+}
+
+// Returns the query string without secret keys ('' when nothing else is left).
+export function removeSecretBearingQueryParams(searchParams: URLSearchParams): string {
+  const remainingSearchParams = new URLSearchParams(searchParams)
+  SECRET_BEARING_QUERY_PARAM_KEYS.forEach((paramKey) => remainingSearchParams.delete(paramKey))
+  const queryString = remainingSearchParams.toString()
+  return queryString ? `?${queryString}` : ''
 }
 
 // gtag reads location.href and document.referrer itself for every event, so the inline
