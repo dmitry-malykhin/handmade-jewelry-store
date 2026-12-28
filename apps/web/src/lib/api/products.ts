@@ -146,6 +146,16 @@ export interface UpdateProductPayload {
   beadSizeMm?: number
 }
 
+// Admin read: any status, drafts included. The public endpoint hides drafts (#821).
+export async function fetchAdminProductBySlug(
+  productSlug: string,
+  accessToken: string,
+): Promise<Product> {
+  return apiClient<Product>(`/api/admin/products/by-slug/${encodeURIComponent(productSlug)}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+}
+
 export async function updateAdminProduct(
   productSlug: string,
   payload: UpdateProductPayload,

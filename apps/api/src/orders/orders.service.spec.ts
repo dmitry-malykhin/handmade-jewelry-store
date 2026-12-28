@@ -684,6 +684,47 @@ describe('OrdersService', () => {
       expect(mockPrismaService.order.create).not.toHaveBeenCalled()
     })
 
+    it('rejects a guest replaying another guest order key with a different e-mail (#821)', async () => {
+      const otherGuestOrder = { ...mockCreatedOrder, userId: null, guestEmail: 'buyer@example.com' }
+      mockPrismaService.order.findUnique.mockResolvedValueOnce(otherGuestOrder)
+
+      await expect(
+        ordersService.create(
+          {
+            guestEmail: 'attacker@example.com',
+            items: [mockOrderItem],
+            shippingAddress: mockShippingAddress,
+            subtotal: 100,
+            shippingCost: 0,
+            total: 100,
+          },
+          null,
+          'leaked-guest-key',
+        ),
+      ).rejects.toThrow(ForbiddenException)
+    })
+
+    it('returns the guest order on a retry from the same e-mail, case-insensitively', async () => {
+      const guestOrder = { ...mockCreatedOrder, userId: null, guestEmail: 'buyer@example.com' }
+      mockPrismaService.order.findUnique.mockResolvedValueOnce(guestOrder)
+
+      const result = (await ordersService.create(
+        {
+          guestEmail: 'Buyer@Example.com',
+          items: [mockOrderItem],
+          shippingAddress: mockShippingAddress,
+          subtotal: 100,
+          shippingCost: 0,
+          total: 100,
+        },
+        null,
+        'guest-retry-key',
+      )) as { id: string }
+
+      expect(result.id).toBe(guestOrder.id)
+      expect(mockPrismaService.order.create).not.toHaveBeenCalled()
+    })
+
     describe('shipping cost (#816)', () => {
       function buildOrderInput(overrides: Record<string, unknown>) {
         return {

@@ -32,6 +32,12 @@ export class AdminProductsController {
     return this.productsService.findAllAdmin(adminProductQueryDto)
   }
 
+  // Any status, drafts included: the edit form loads the product through here (#821).
+  @Get('by-slug/:slug')
+  findOneBySlug(@Param('slug') productSlug: string) {
+    return this.productsService.findOneBySlug(productSlug)
+  }
+
   @Get('export')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="products-export.csv"')

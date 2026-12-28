@@ -49,6 +49,7 @@ const mockPrismaService = {
   product: {
     findMany: jest.fn(),
     findUnique: jest.fn(),
+    findFirst: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
     updateMany: jest.fn(),
@@ -223,6 +224,29 @@ describe('ProductsService', () => {
       mockPrismaService.product.findUnique.mockResolvedValue(null)
 
       await expect(productsService.findOneBySlug('unknown-slug')).rejects.toThrow(NotFoundException)
+    })
+  })
+
+  describe('findPublishedBySlug (#821)', () => {
+    it('looks the slug up excluding drafts', async () => {
+      mockPrismaService.product.findFirst.mockResolvedValue(mockProduct)
+
+      const result = await productsService.findPublishedBySlug('silver-ring')
+
+      expect(result).toEqual(mockProduct)
+      expect(mockPrismaService.product.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { slug: 'silver-ring', status: { not: ProductStatus.DRAFT } },
+        }),
+      )
+    })
+
+    it('answers 404 for a draft, exactly like a missing slug', async () => {
+      mockPrismaService.product.findFirst.mockResolvedValue(null)
+
+      await expect(productsService.findPublishedBySlug('unreleased-ring')).rejects.toThrow(
+        NotFoundException,
+      )
     })
   })
 

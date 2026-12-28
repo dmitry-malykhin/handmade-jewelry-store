@@ -26,6 +26,7 @@ const mockProductsResponse = {
 const mockProductsService = {
   findAllAdmin: jest.fn(),
   updateStatus: jest.fn(),
+  findOneBySlug: jest.fn(),
 }
 
 beforeEach(async () => {
@@ -108,5 +109,14 @@ describe('AdminProductsController', () => {
         adminProductsController.updateStatus('x', { status: ProductStatus.ACTIVE }),
       ).rejects.toThrow('Product with id "x" not found')
     })
+  })
+
+  it('loads a product of any status by slug for the edit form (#821)', async () => {
+    mockProductsService.findOneBySlug.mockResolvedValue({ slug: 'draft-ring', status: 'DRAFT' })
+
+    const product = await adminProductsController.findOneBySlug('draft-ring')
+
+    expect(mockProductsService.findOneBySlug).toHaveBeenCalledWith('draft-ring')
+    expect(product).toEqual({ slug: 'draft-ring', status: 'DRAFT' })
   })
 })

@@ -100,8 +100,13 @@ export class OrdersCreateService {
         include: { items: true, statusHistory: true },
       })
       if (existing) {
-        // Ownership check: a stolen key must not leak someone else's order.
-        if ((existing.userId ?? null) !== (userId ?? null)) {
+        // Ownership check: a stolen key must not leak someone else's order. For guests both
+        // userIds are null, so the guest e-mail has to match as well (#821).
+        const isSameCaller =
+          (existing.userId ?? null) === (userId ?? null) &&
+          (userId !== null ||
+            (existing.guestEmail ?? '').toLowerCase() === (guestEmail ?? '').toLowerCase())
+        if (!isSameCaller) {
           throw new ForbiddenException('Idempotency key belongs to a different order')
         }
         return { ...existing, accessToken: this.issueOrderAccessToken(existing.id) }

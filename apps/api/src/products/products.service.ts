@@ -90,6 +90,21 @@ export class ProductsService {
     return product
   }
 
+  // Storefront read. Drafts are unpublished work (price, copy) and stay invisible; archived
+  // pieces remain reachable because orders, reviews and e-mails link to them (#821).
+  async findPublishedBySlug(productSlug: string) {
+    const product = await this.prismaService.product.findFirst({
+      where: { slug: productSlug, status: { not: ProductStatus.DRAFT } },
+      include: { category: { select: { name: true, slug: true } } },
+    })
+
+    if (!product) {
+      throw new NotFoundException(`Product with slug "${productSlug}" not found`)
+    }
+
+    return product
+  }
+
   // ILIKE rather than tsvector — handmade catalogues are small enough that
   // the simpler approach wins. Revisit (to_tsvector + GIN) once ~1000 SKUs.
   async searchProducts(query: string) {

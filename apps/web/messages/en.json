@@ -839,6 +839,7 @@
     "productsStatusUpdateSuccess": "Status updated for \"{title}\"",
     "productsStatusUpdateError": "Failed to update product status",
     "productsEditTitle": "Edit product",
+    "productsEditNotFound": "Product not found.",
     "productsEditAriaLabel": "Edit product {title}",
     "productsDeleteAriaLabel": "Delete product {title}",
     "productsDeleteTitle": "Delete product",
