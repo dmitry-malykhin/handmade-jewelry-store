@@ -22,7 +22,9 @@
       "Sid": "SecretsManagerReadForBootstrap",
       "Effect": "Allow",
       "Action": ["secretsmanager:GetSecretValue"],
-      "Resource": ["arn:aws:secretsmanager:*:*:secret:handmade-jewelry-store/*"]
+      "Resource": [
+        "arn:aws:secretsmanager:AWS_REGION_PLACEHOLDER:AWS_ACCOUNT_ID_PLACEHOLDER:secret:handmade-jewelry-store/*"
+      ]
     }
   ]
 }

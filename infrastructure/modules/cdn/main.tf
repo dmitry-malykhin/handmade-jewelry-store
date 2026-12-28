@@ -14,9 +14,17 @@ resource "aws_s3_bucket" "product_images" {
 resource "aws_s3_bucket_public_access_block" "product_images" {
   bucket                  = aws_s3_bucket.product_images.id
   block_public_acls       = true
-  block_public_policy     = false # CloudFront OAC needs a public-style bucket policy
+  block_public_policy     = true # OAC uses a service principal scoped by SourceArn, which AWS does not treat as public
   ignore_public_acls      = true
-  restrict_public_buckets = false
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_versioning" "product_images" {
+  bucket = aws_s3_bucket.product_images.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
 }
 
 resource "aws_s3_bucket_cors_configuration" "product_images" {
@@ -63,7 +71,14 @@ resource "aws_s3_bucket_lifecycle_configuration" "product_images" {
     abort_incomplete_multipart_upload {
       days_after_initiation = 7
     }
+
+    # Versioning keeps overwritten/deleted images recoverable; 30 days caps the storage cost.
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
   }
+
+  depends_on = [aws_s3_bucket_versioning.product_images]
 }
 
 # CloudFront — distribution + OAC tying it to the S3 bucket.
@@ -128,6 +143,28 @@ data "aws_iam_policy_document" "product_images_bucket_policy" {
       test     = "StringEquals"
       variable = "AWS:SourceArn"
       values   = [aws_cloudfront_distribution.product_images.arn]
+    }
+  }
+
+  statement {
+    sid     = "DenyInsecureTransport"
+    effect  = "Deny"
+    actions = ["s3:*"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    resources = [
+      aws_s3_bucket.product_images.arn,
+      "${aws_s3_bucket.product_images.arn}/*",
+    ]
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
     }
   }
 }

@@ -140,12 +140,12 @@ Private subnets оставляем на default route table — без инте�
 2. Trusted entity: **AWS service** → **Elastic Container Service** → **Elastic Container Service Task**
 3. Permissions: skip (добавим inline policy ниже)
 4. Name: `handmade-jewelry-store-ecs-task-execution-role`
-5. После создания → **Add inline policy** → JSON tab → paste содержимое [`ecs-task-execution-role-policy.json`](../../infra/aws/iam/ecs-task-execution-role-policy.json)
+5. После создания → **Add inline policy** → JSON tab → paste содержимое [`ecs-task-execution-role-policy.json`](../../infra/aws/iam/ecs-task-execution-role-policy.json), заменив `AWS_REGION_PLACEHOLDER` и `AWS_ACCOUNT_ID_PLACEHOLDER` на свой регион и ID аккаунта (скрипт делает это сам). Так роль читает только секреты этого аккаунта, а не `handmade-jewelry-store/*` где угодно.
 6. Name policy: `handmade-jewelry-store-ecs-task-execution-role-policy`
 
 #### 6.2 ECS Task Role
 
-Эта роль используется самим приложением (NestJS) — для доступа к S3 (загрузка фото товаров) и Secrets Manager (чтение app-секретов в runtime).
+Эта роль используется самим приложением (NestJS) для доступа к S3 (загрузка фото товаров). Доступа к Secrets Manager у неё нет: API не читает секреты в runtime, ECS подставляет их в переменные окружения при старте через execution role (#823).
 
 1. IAM → **Roles** → **Create role**
 2. Trusted entity: **AWS service** → **Elastic Container Service** → **Elastic Container Service Task**

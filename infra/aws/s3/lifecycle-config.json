@@ -21,6 +21,9 @@
       },
       "AbortIncompleteMultipartUpload": {
         "DaysAfterInitiation": 7
+      },
+      "NoncurrentVersionExpiration": {
+        "NoncurrentDays": 30
       }
     }
   ]

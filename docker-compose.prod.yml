@@ -23,7 +23,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jewelry_pass}
       POSTGRES_DB: ${POSTGRES_DB:-jewelry_db}
     ports:
-      - '5433:5432'
+      - '127.0.0.1:5433:5432'
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
     healthcheck:

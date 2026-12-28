@@ -149,10 +149,14 @@ aws iam create-role \
   --role-name "$EXEC_ROLE_NAME" \
   --assume-role-policy-document "file://$IAM_DIR/ecs-task-execution-role-trust-policy.json" \
   --region "$AWS_REGION" >/dev/null
+# Pin secret reads to this account and region instead of any account's
+# handmade-jewelry-store/* secrets.
+AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+EXEC_POLICY_DOCUMENT="$(sed -e "s/AWS_REGION_PLACEHOLDER/$AWS_REGION/" -e "s/AWS_ACCOUNT_ID_PLACEHOLDER/$AWS_ACCOUNT_ID/" "$IAM_DIR/ecs-task-execution-role-policy.json")"
 aws iam put-role-policy \
   --role-name "$EXEC_ROLE_NAME" \
   --policy-name "$EXEC_ROLE_NAME-policy" \
-  --policy-document "file://$IAM_DIR/ecs-task-execution-role-policy.json"
+  --policy-document "$EXEC_POLICY_DOCUMENT"
 done_msg "Execution role: $EXEC_ROLE_NAME"
 
 TASK_ROLE_NAME="$PROJECT_NAME-ecs-task-role"
@@ -188,14 +192,13 @@ aws rds create-db-instance \
   --vpc-security-group-ids "$RDS_SG" \
   --db-subnet-group-name "$DB_SUBNET_GROUP" \
   --backup-retention-period 7 \
-  --publicly-accessible \
+  --no-publicly-accessible \
   --no-multi-az \
   --storage-encrypted \
   --region "$AWS_REGION" >/dev/null
 done_msg "RDS instance creation kicked off (5–10 min until available)"
-# Note: --publicly-accessible is set to false in production. We pass it
-# explicitly above as `--no-publicly-accessible` would be the strictly correct
-# flag; using neither defaults to false, which is what we want.
+# --no-publicly-accessible: no public DNS/IP for the instance even if someone
+# later attaches a public subnet or loosens the RDS security group.
 
 # ─── 8. Secrets Manager — DB credentials ─────────────────────────────────────
 log "Storing DB credentials in Secrets Manager..."

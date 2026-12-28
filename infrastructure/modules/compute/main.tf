@@ -100,7 +100,7 @@ resource "aws_iam_role_policy" "task_execution" {
         Sid      = "SecretsManagerReadForBootstrap"
         Effect   = "Allow"
         Action   = ["secretsmanager:GetSecretValue"]
-        Resource = ["arn:aws:secretsmanager:*:*:secret:${var.project_name}/*"]
+        Resource = ["arn:aws:secretsmanager:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:secret:${var.project_name}/*"]
       },
     ]
   })
@@ -126,12 +126,6 @@ resource "aws_iam_role_policy" "task" {
           "arn:aws:s3:::${var.project_name}-product-images",
           "arn:aws:s3:::${var.project_name}-product-images/*",
         ]
-      },
-      {
-        Sid      = "SecretsManagerReadAppSecrets"
-        Effect   = "Allow"
-        Action   = ["secretsmanager:GetSecretValue"]
-        Resource = ["arn:aws:secretsmanager:*:*:secret:${var.project_name}/*"]
       },
     ]
   })
@@ -238,6 +232,8 @@ resource "aws_ecs_task_definition" "api" {
 }
 
 data "aws_region" "current" {}
+
+data "aws_caller_identity" "current" {}
 
 # ────────────────────────────────────────────────────────────────────────────
 # ALB + target group + listeners. ACM certificate is provisioned when the
