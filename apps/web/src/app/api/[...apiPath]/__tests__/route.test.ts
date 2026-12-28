@@ -52,6 +52,41 @@ describe('API same-origin proxy route', () => {
     expect(Sentry.captureException).not.toHaveBeenCalled()
   })
 
+  it('answers 413 without calling the API when Content-Length exceeds 1 MB (#822)', async () => {
+    const oversizedRequest = new Request('http://shop.test/api/contact', {
+      method: 'POST',
+      body: 'x',
+      headers: { 'content-length': String(2 * 1024 * 1024) },
+    })
+
+    const proxiedResponse = await POST(oversizedRequest, buildRouteContext(['contact']))
+
+    expect(proxiedResponse.status).toBe(413)
+    expect(mockUpstreamFetch).not.toHaveBeenCalled()
+  })
+
+  it('answers 413 when a streamed body without Content-Length passes the limit', async () => {
+    const halfMegabyteChunk = new Uint8Array(512 * 1024)
+    const chunkedBody = new ReadableStream<Uint8Array>({
+      start(streamController) {
+        for (let chunkIndex = 0; chunkIndex < 3; chunkIndex += 1) {
+          streamController.enqueue(halfMegabyteChunk)
+        }
+        streamController.close()
+      },
+    })
+    const streamedRequest = new Request('http://shop.test/api/contact', {
+      method: 'POST',
+      body: chunkedBody,
+      duplex: 'half',
+    } as RequestInit & { duplex: 'half' })
+
+    const proxiedResponse = await POST(streamedRequest, buildRouteContext(['contact']))
+
+    expect(proxiedResponse.status).toBe(413)
+    expect(mockUpstreamFetch).not.toHaveBeenCalled()
+  })
+
   it('answers 502 JSON with no-store and reports once when the API refuses connections', async () => {
     mockUpstreamFetch.mockRejectedValue(buildRefusedConnectionError())
 

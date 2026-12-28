@@ -199,21 +199,14 @@ Sentry.init({
 
   tracesSampleRate: 0.1,   // 10% в production
 
-  // Session Replay — показывает что делал пользователь перед ошибкой
+  // Session Replay: частоты читаются, когда интеграцию добавят
   replaysSessionSampleRate: 0.01,   // 1% всех сессий
   replaysOnErrorSampleRate: 1.0,    // 100% сессий где была ошибка
-
-  integrations: [
-    Sentry.replayIntegration({
-      // Скрывать PII в записях
-      maskAllText: false,         // показывать текст кнопок и навигации
-      blockAllMedia: false,
-      // Но маскировать поля форм (пароли, CC)
-      mask: ['[type="password"]', '[data-sentry-mask]'],
-    }),
-  ],
+  // integrations: replay здесь НЕ подключается (#822)
 })
 ```
+
+Session Replay записывает страницу, поэтому подключается только после согласия на аналитические cookies: `components/analytics/sentry-replay-consent-gate.tsx` вызывает `Sentry.getClient().addIntegration(Sentry.replayIntegration(...))`, а при отзыве согласия останавливает запись. На страницах с токеном в адресе (`isSecretBearingPath`, #819) запись не стартует. Текст и поля ввода маскируются настройками SDK по умолчанию, пароли и `[data-sentry-mask]` маскируются явно.
 
 ### Error Boundary для React компонентов
 
