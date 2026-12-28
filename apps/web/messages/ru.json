@@ -1531,7 +1531,8 @@
       "transactionType": {
         "EARNED": "Начислено",
         "SPENT": "Потрачено",
-        "REVERSED": "Отозвано"
+        "REVERSED": "Отозвано",
+        "RETURNED": "Возвращено"
       }
     }
   },

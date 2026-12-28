@@ -1531,7 +1531,8 @@
       "transactionType": {
         "EARNED": "Ganado",
         "SPENT": "Canjeado",
-        "REVERSED": "Revertido"
+        "REVERSED": "Revertido",
+        "RETURNED": "Devuelto"
       }
     }
   },

@@ -149,13 +149,14 @@ enum LoyaltyTransactionType {
   EARNED // Awarded when an order transitions to DELIVERED
   SPENT // Used at checkout to reduce order total
   REVERSED // Awarded points clawed back on CANCELLED / REFUNDED orders
+  RETURNED // Spent points given back when the order is cancelled before payment
 }
 
 model LoyaltyTransaction {
   id        String                 @id @default(cuid())
   userId    String
   user      User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // Signed integer. Positive for EARNED, negative for SPENT and REVERSED so
+  // Signed integer. Positive for EARNED and RETURNED, negative for SPENT and REVERSED so
   // SUM(points) = current balance without per-row sign arithmetic.
   points    Int
   type      LoyaltyTransactionType
