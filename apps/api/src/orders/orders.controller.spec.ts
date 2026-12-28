@@ -89,12 +89,28 @@ describe('OrdersController', () => {
     })
 
     // #543
-    it('forwards the Idempotency-Key header to the service', async () => {
+    it('forwards a UUID Idempotency-Key header to the service', async () => {
+      mockOrdersService.create.mockResolvedValue(mockOrder)
+
+      await ordersController.create(
+        mockCreateOrderDto,
+        null,
+        ' 3F2504E0-4F89-41D3-9A0C-0305E82C3301 ',
+      )
+
+      expect(mockOrdersService.create).toHaveBeenCalledWith(
+        mockCreateOrderDto,
+        null,
+        '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+      )
+    })
+
+    it('ignores an Idempotency-Key that is not a UUID (#821)', async () => {
       mockOrdersService.create.mockResolvedValue(mockOrder)
 
       await ordersController.create(mockCreateOrderDto, null, 'key-abc-123')
 
-      expect(mockOrdersService.create).toHaveBeenCalledWith(mockCreateOrderDto, null, 'key-abc-123')
+      expect(mockOrdersService.create).toHaveBeenCalledWith(mockCreateOrderDto, null, null)
     })
 
     it('normalises whitespace-only Idempotency-Key to null', async () => {

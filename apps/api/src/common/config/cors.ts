@@ -1,3 +1,4 @@
+import { PRODUCTION_ENVIRONMENT, resolveDeploymentEnvironment } from '@jewelry/shared'
 import { getFrontendUrl } from './urls'
 
 // Vercel PR previews are served from `senichka-web-git-<branch>-<team>.vercel.app`
@@ -17,6 +18,15 @@ export function isAllowedCorsOrigin(origin: string | undefined): boolean {
 
   const stagingUrl = process.env.FRONTEND_URL_STAGING
   if (stagingUrl && origin === stagingUrl) return true
+
+  // Any Vercel account can deploy a project whose name starts with "senichka-web", so the
+  // preview pattern is a dev/staging convenience only; production trusts exact origins (#821).
+  const deploymentEnvironment = resolveDeploymentEnvironment({
+    explicitEnvironment: process.env.APP_ENVIRONMENT,
+    vercelEnvironment: undefined,
+    nodeEnvironment: process.env.NODE_ENV,
+  })
+  if (deploymentEnvironment === PRODUCTION_ENVIRONMENT) return false
 
   return VERCEL_PREVIEW_ORIGIN_PATTERN.test(origin)
 }

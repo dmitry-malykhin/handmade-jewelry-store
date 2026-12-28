@@ -198,3 +198,26 @@ describe('CreateOrderDto shippingMethod validation (#816)', () => {
     expect(errors.find((error) => error.property === 'shippingCost')).toBeUndefined()
   })
 })
+
+describe('CreateOrderDto size bounds (#821)', () => {
+  it('rejects an order without items', async () => {
+    const dto = plainToInstance(CreateOrderDto, buildBaseOrder([]))
+    const errors = await validate(dto)
+    expect(errors.find((error) => error.property === 'items')).toBeDefined()
+  })
+
+  it('rejects more than 50 line items', async () => {
+    const tooManyItems = Array.from({ length: 51 }, (_, itemIndex) => ({
+      productId: `prod-${itemIndex}`,
+    }))
+    const dto = plainToInstance(CreateOrderDto, buildBaseOrder(tooManyItems))
+    const errors = await validate(dto)
+    expect(errors.find((error) => error.property === 'items')).toBeDefined()
+  })
+
+  it('rejects an oversized source label', async () => {
+    const dto = plainToInstance(CreateOrderDto, { ...buildBaseOrder([{}]), source: 'x'.repeat(51) })
+    const errors = await validate(dto)
+    expect(errors.find((error) => error.property === 'source')).toBeDefined()
+  })
+})

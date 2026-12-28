@@ -14,7 +14,7 @@ import {
 
 const mockProductsService = {
   findAll: jest.fn(),
-  findOneBySlug: jest.fn(),
+  findPublishedBySlug: jest.fn(),
   create: jest.fn(),
   update: jest.fn(),
   remove: jest.fn(),
@@ -65,18 +65,21 @@ describe('ProductsController', () => {
   })
 
   describe('findOne', () => {
-    it('delegates to ProductsService.findOneBySlug with the slug param', async () => {
+    it('delegates to ProductsService.findPublishedBySlug with the slug param', async () => {
       const mockProduct = { id: 'prod-1', slug: 'silver-ring' }
-      mockProductsService.findOneBySlug.mockResolvedValue(mockProduct)
+      mockProductsService.findPublishedBySlug.mockResolvedValue(mockProduct)
 
       const result = await productsController.findOne('silver-ring')
 
-      expect(mockProductsService.findOneBySlug).toHaveBeenCalledWith('silver-ring')
+      expect(mockProductsService.findPublishedBySlug).toHaveBeenCalledWith('silver-ring')
       expect(result).toEqual(mockProduct)
     })
 
     it('reads the product through the catalog cache keyed by slug (#83)', async () => {
-      mockProductsService.findOneBySlug.mockResolvedValue({ id: 'prod-1', slug: 'silver-ring' })
+      mockProductsService.findPublishedBySlug.mockResolvedValue({
+        id: 'prod-1',
+        slug: 'silver-ring',
+      })
 
       await productsController.findOne('silver-ring')
 

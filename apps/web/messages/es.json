@@ -839,6 +839,7 @@
     "productsStatusUpdateSuccess": "Estado actualizado para \"{title}\"",
     "productsStatusUpdateError": "Error al actualizar el estado del producto",
     "productsEditTitle": "Editar producto",
+    "productsEditNotFound": "Producto no encontrado.",
     "productsEditAriaLabel": "Editar producto {title}",
     "productsDeleteAriaLabel": "Eliminar producto {title}",
     "productsDeleteTitle": "Eliminar producto",

@@ -839,6 +839,7 @@
     "productsStatusUpdateSuccess": "Статус обновлён для \"{title}\"",
     "productsStatusUpdateError": "Не удалось обновить статус товара",
     "productsEditTitle": "Редактировать товар",
+    "productsEditNotFound": "Товар не найден.",
     "productsEditAriaLabel": "Редактировать товар {title}",
     "productsDeleteAriaLabel": "Удалить товар {title}",
     "productsDeleteTitle": "Удалить товар",

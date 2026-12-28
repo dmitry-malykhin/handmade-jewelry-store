@@ -46,7 +46,7 @@ export class ProductsController {
   @Get(':slug')
   findOne(@Param('slug') productSlug: string) {
     return this.catalogCacheService.getOrLoad('product', productSlug, () =>
-      this.productsService.findOneBySlug(productSlug),
+      this.productsService.findPublishedBySlug(productSlug),
     )
   }
 

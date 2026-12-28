@@ -28,6 +28,15 @@ import { UpdateOrderStatusDto } from './dto/update-order-status.dto'
 import { OrdersService } from './orders.service'
 import { AuditAction } from '../admin-audit/audit-action.decorator'
 
+// The web client sends crypto.randomUUID(). Anything else is ignored rather than stored, so a
+// short guessable key can never be used to look up an order (#821).
+const IDEMPOTENCY_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function normalizeIdempotencyKey(rawIdempotencyKey: string | undefined): string | null {
+  const trimmedKey = rawIdempotencyKey?.trim() ?? ''
+  return IDEMPOTENCY_KEY_PATTERN.test(trimmedKey) ? trimmedKey.toLowerCase() : null
+}
+
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
@@ -46,7 +55,7 @@ export class OrdersController {
     @CurrentUser() user: User | null,
     @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    const normalizedKey = idempotencyKey?.trim() ? idempotencyKey.trim() : null
+    const normalizedKey = normalizeIdempotencyKey(idempotencyKey)
     return this.ordersService.create(createOrderDto, user?.id ?? null, normalizedKey)
   }
 

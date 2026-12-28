@@ -55,6 +55,22 @@ describe('isAllowedCorsOrigin', () => {
     expect(isAllowedCorsOrigin('https://senichka-web-abc123.vercel.app')).toBe(true)
   })
 
+  it('rejects every Vercel preview origin in production, where anyone could claim the prefix (#821)', () => {
+    const originalNodeEnvironment = process.env.NODE_ENV
+    const originalAppEnvironment = process.env.APP_ENVIRONMENT
+    process.env.FRONTEND_URL = 'https://senichka.com'
+    process.env.NODE_ENV = 'production'
+    delete process.env.APP_ENVIRONMENT
+    try {
+      expect(isAllowedCorsOrigin('https://senichka-web-attacker.vercel.app')).toBe(false)
+      expect(isAllowedCorsOrigin('https://senichka.com')).toBe(true)
+    } finally {
+      process.env.NODE_ENV = originalNodeEnvironment
+      if (originalAppEnvironment === undefined) delete process.env.APP_ENVIRONMENT
+      else process.env.APP_ENVIRONMENT = originalAppEnvironment
+    }
+  })
+
   it('rejects a Vercel origin that does not match this project prefix', () => {
     process.env.FRONTEND_URL = 'https://senichka.com'
     expect(isAllowedCorsOrigin('https://some-other-app.vercel.app')).toBe(false)

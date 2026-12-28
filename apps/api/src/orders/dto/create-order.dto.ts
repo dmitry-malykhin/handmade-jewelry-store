@@ -1,6 +1,8 @@
 import { SHIPPING_METHOD_IDS, type ShippingMethodId } from '@jewelry/shared'
 import { Type } from 'class-transformer'
 import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
   IsArray,
   IsBoolean,
   IsEmail,
@@ -119,7 +121,10 @@ export class CreateOrderDto {
   @IsOptional()
   guestEmail?: string
 
+  // Every piece is unique (quantity 1), so 50 lines is far above any real basket.
   @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(50)
   @ValidateNested({ each: true })
   @Type(() => OrderItemDto)
   @HasUniqueProductIds()
@@ -170,6 +175,7 @@ export class CreateOrderDto {
   discountCode?: string
 
   @IsString()
+  @MaxLength(50)
   @IsOptional()
   source?: string
 
