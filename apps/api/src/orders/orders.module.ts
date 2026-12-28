@@ -13,6 +13,7 @@ import { OrdersExportService } from './orders-export.service'
 import { OrdersProductionService } from './orders-production.service'
 import { OrdersQueryService } from './orders-query.service'
 import { OrdersRefundsService } from './orders-refunds.service'
+import { AbandonedOrdersReaperService } from './abandoned-orders-reaper.service'
 import { OrdersStatusService } from './orders-status.service'
 import { OrdersService } from './orders.service'
 
@@ -34,6 +35,7 @@ import { OrdersService } from './orders.service'
     OrdersStatusService,
     OrdersExportService,
     OrdersRefundsService,
+    AbandonedOrdersReaperService,
     OrdersProductionService,
   ],
   exports: [OrdersQueryService],
