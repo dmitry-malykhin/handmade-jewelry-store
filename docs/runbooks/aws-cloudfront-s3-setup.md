@@ -24,7 +24,7 @@ CDN-инфраструктура для product images: S3 bucket + CloudFront d
 | Ресурс | Назначение |
 |---|---|
 | **S3 bucket** `handmade-jewelry-store-product-images` | Storage для всех product images. Private (no public access) |
-| **Bucket policy** | Разрешает только CloudFront OAC читать объекты |
+| **Bucket policy** | Разрешает только CloudFront OAC читать объекты и запрещает любые запросы без TLS (`aws:SecureTransport=false`) |
 | **CORS config** | Браузер может сделать `PUT` к presigned URL (admin загружает фото) |
 | **Lifecycle config** | `uploads/*` (temp файлы) удаляются через 24 часа автоматически |
 | **CloudFront Origin Access Control (OAC)** | Modern замена OAI — CloudFront подписывает запросы к S3 SigV4 |

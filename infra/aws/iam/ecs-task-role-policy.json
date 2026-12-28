@@ -11,12 +11,6 @@
       ]
     },
     {
-      "Sid": "SecretsManagerReadAppSecrets",
-      "Effect": "Allow",
-      "Action": ["secretsmanager:GetSecretValue"],
-      "Resource": ["arn:aws:secretsmanager:*:*:secret:handmade-jewelry-store/*"]
-    },
-    {
       "Sid": "S3PresignedUrlGeneration",
       "Effect": "Allow",
       "Action": ["s3:PutObject", "s3:GetObject"],

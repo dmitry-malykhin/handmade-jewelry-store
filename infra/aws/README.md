@@ -11,7 +11,7 @@ infra/aws/
 ├── README.md                       # this file
 ├── setup-networking.sh             # one-shot provisioner — VPC + RDS + IAM (#76)
 ├── setup-cloudfront-s3.sh          # one-shot provisioner — S3 + CloudFront (#77)
-├── setup-ecr.sh                    # one-shot provisioner — ECR + GitHub Actions IAM (#81)
+├── setup-ecr.sh                    # one-shot provisioner — ECR repo + lifecycle (#81)
 ├── invalidate-cache.sh             # CloudFront cache invalidation helper (#77)
 ├── iam/
 │   ├── ecs-task-execution-role-trust-policy.json
@@ -25,8 +25,7 @@ infra/aws/
 ├── cloudfront/
 │   └── distribution-config.json    # template for CloudFront distribution
 └── ecr/
-    ├── lifecycle-policy.json       # keep last 30 SHA images, expire untagged after 7d
-    └── github-actions-policy.json  # ECR push + ECS deploy IAM policy for CI
+    └── lifecycle-policy.json       # keep last 30 SHA images, expire untagged after 7d
 ```
 
 ## How to use
@@ -49,12 +48,12 @@ aws configure   # provide IAM access key, secret, region (us-east-1)
 # 2. Run the provisioners — order matters
 ./infra/aws/setup-networking.sh        # #76: VPC + RDS + IAM
 ./infra/aws/setup-cloudfront-s3.sh     # #77: S3 + CloudFront
-./infra/aws/setup-ecr.sh               # #81: ECR repo + GitHub Actions IAM user
+./infra/aws/setup-ecr.sh               # #81: ECR repo + lifecycle
 
 # 3. Save the printed resource IDs into your password manager / .env.prod
 #    for later use in #82 (ECS) and the production deploy workflow.
-#    The setup-ecr.sh script also prints AWS access keys — save them as
-#    GitHub Secrets immediately.
+#    CI gets no access keys: it assumes the OIDC role from
+#    infrastructure/modules/deploy-iam (see docs/runbooks/aws-ecs-deploy.md).
 ```
 
 Best for: re-runs in fresh AWS accounts (e.g. company sandbox → prod).
