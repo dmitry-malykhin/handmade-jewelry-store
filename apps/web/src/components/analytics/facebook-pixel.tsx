@@ -1,6 +1,7 @@
 'use client'
 
 import Script from 'next/script'
+import { useIsSecretBearingPage } from '@/hooks/useIsSecretBearingPage'
 import { useMarketingConsent } from '@/store/cookie-consent.store'
 
 interface FacebookPixelProps {
@@ -12,8 +13,10 @@ interface FacebookPixelProps {
 // shaves ~50-100 KiB of blocking JS off first paint.
 export function FacebookPixel({ pixelId, nonce }: FacebookPixelProps) {
   const hasMarketingConsent = useMarketingConsent()
+  // The tag reads location.href itself, and this page's URL holds a token (#819).
+  const isSecretBearingPage = useIsSecretBearingPage()
 
-  if (!hasMarketingConsent) return null
+  if (!hasMarketingConsent || isSecretBearingPage) return null
 
   return (
     <Script id="fb-pixel" strategy="lazyOnload" nonce={nonce}>

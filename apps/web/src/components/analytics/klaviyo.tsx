@@ -1,6 +1,7 @@
 'use client'
 
 import Script from 'next/script'
+import { useIsSecretBearingPage } from '@/hooks/useIsSecretBearingPage'
 import { useMarketingConsent } from '@/store/cookie-consent.store'
 
 interface KlaviyoProps {
@@ -11,8 +12,10 @@ interface KlaviyoProps {
 // before LCP — deferring saves ~30-60 KiB of blocking JS.
 export function Klaviyo({ companyId }: KlaviyoProps) {
   const hasMarketingConsent = useMarketingConsent()
+  // The tag reads location.href itself, and this page's URL holds a token (#819).
+  const isSecretBearingPage = useIsSecretBearingPage()
 
-  if (!hasMarketingConsent) return null
+  if (!hasMarketingConsent || isSecretBearingPage) return null
 
   return (
     <Script

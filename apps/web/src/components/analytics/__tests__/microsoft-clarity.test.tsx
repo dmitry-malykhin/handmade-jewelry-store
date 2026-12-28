@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type * as NextNavigationModule from 'next/navigation'
 import { render } from '@/test-utils'
 import { MicrosoftClarity } from '@/components/analytics/microsoft-clarity'
 import {
@@ -8,6 +9,12 @@ import {
 } from 'allure-js-commons'
 
 let mockConsent = false
+let mockPathname = '/en'
+
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof NextNavigationModule>()),
+  usePathname: () => mockPathname,
+}))
 
 vi.mock('@/store/cookie-consent.store', () => ({
   useAnalyticsConsent: () => mockConsent,
@@ -32,6 +39,14 @@ beforeEach(async () => {
 describe('MicrosoftClarity', () => {
   beforeEach(() => {
     mockConsent = false
+    mockPathname = '/en'
+  })
+
+  it('stays off a password reset landing page even with consent (#819)', () => {
+    mockConsent = true
+    mockPathname = '/en/reset-password'
+    const { container } = render(<MicrosoftClarity projectId="abc1234xyz" />)
+    expect(container.firstChild).toBeNull()
   })
 
   it('renders nothing without analytics consent', () => {

@@ -3,6 +3,11 @@
 import Script from 'next/script'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect } from 'react'
+import {
+  buildAnalyticsPagePath,
+  buildGtagBootstrapScript,
+  sanitizeAnalyticsUrl,
+} from '@/lib/analytics/analytics-url'
 import { useAnalyticsConsent } from '@/store/cookie-consent.store'
 
 interface GoogleAnalyticsProps {
@@ -23,8 +28,11 @@ export function GoogleAnalytics({ measurementId, nonce }: GoogleAnalyticsProps) 
   useEffect(() => {
     if (!hasAnalyticsConsent) return
 
-    const url = pathname + (searchParams.toString() ? `?${searchParams.toString()}` : '')
-    window.gtag?.('config', measurementId, { page_path: url })
+    const pagePath = buildAnalyticsPagePath(pathname, searchParams)
+    window.gtag?.('config', measurementId, {
+      page_path: pagePath,
+      page_location: sanitizeAnalyticsUrl(window.location.origin + pagePath),
+    })
   }, [pathname, searchParams, measurementId, hasAnalyticsConsent])
 
   if (!hasAnalyticsConsent) return null
@@ -37,12 +45,7 @@ export function GoogleAnalytics({ measurementId, nonce }: GoogleAnalyticsProps) 
         nonce={nonce}
       />
       <Script id="google-analytics" strategy="afterInteractive" nonce={nonce}>
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', '${measurementId}', { send_page_view: false });
-        `}
+        {buildGtagBootstrapScript(measurementId)}
       </Script>
     </>
   )
