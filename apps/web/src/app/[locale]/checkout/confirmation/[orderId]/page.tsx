@@ -60,6 +60,7 @@ export default async function ConfirmationPage({ params, searchParams }: Confirm
         aria-labelledby="confirmation-heading"
         className="mx-auto max-w-2xl px-4 py-12 sm:px-6"
       >
+        <ScrubTokenFromUrl />
         <PaymentFailedContent orderId={orderId} wasCancelled={isPaymentCancelled} />
       </section>
     )
