@@ -25,6 +25,7 @@ jobs:
     name: Build & Deploy API → Fly.io
     if: vars.FLY_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
+    # FLY_API_TOKEN comes from this environment only, never a repository secret (#820).
     environment: production
 
     steps:

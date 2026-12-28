@@ -204,15 +204,19 @@ flyctl secrets set \
 ### 5.3 — Получить токен для CI
 
 ```bash
-flyctl auth token
+flyctl tokens create deploy --name github-actions-deploy --expiry 8760h --app handmade-jewelry-api
 # Скопируй вывод. Это значение для GitHub Secret `FLY_API_TOKEN`.
 ```
 
+Не `flyctl auth token`: тот токен даёт доступ ко всему аккаунту Fly, а deploy-токен только к одному приложению (#820).
+
 ### 5.4 — Положить токен в GitHub Secrets
 
-Repo Settings → Secrets and variables → Actions → **New repository secret**:
+Repo Settings → **Environments** → **production** → **Environment secrets** → **Add secret**:
 - Name: `FLY_API_TOKEN`
 - Value: вставь токен из 5.3
+
+Не repository secret: тогда его прочитает любой workflow с любой ветки.
 
 ### 5.5 — Первый деплой через workflow
 
@@ -468,7 +472,7 @@ flyctl apps destroy handmade-jewelry-api           # удалить целико
 # Cloudflare R2 — bucket → Manage → Delete
 # Stripe — оставь, переключишь на Live позже
 # Resend — оставь, переключишь домен позже
-# GitHub Secret FLY_API_TOKEN — Settings → Secrets → Remove
+# GitHub Secret FLY_API_TOKEN — Settings → Environments → production → Remove
 ```
 
 Все эти действия обратимы — можешь поднять заново по этому же документу

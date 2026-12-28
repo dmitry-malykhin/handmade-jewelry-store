@@ -206,14 +206,16 @@ flyctl tokens create deploy --name "github-actions-deploy" --expiry 8760h --app 
 # 8760h = 1 year, тоже нужно ротейтить
 ```
 
-Token (выглядит как `FlyV1 fm2_lJPECAAA...` или `fly1_...`) → add как GitHub Secret:
+Token (выглядит как `FlyV1 fm2_lJPECAAA...` или `fly1_...`) → add как **environment secret** окружения `production`:
 
-GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**:
+GitHub repo → **Settings** → **Environments** → **production** → **Environment secrets** → **Add secret**:
 
 ```
 Name: FLY_API_TOKEN
 Value: <скопированный token>
 ```
+
+Только environment secret, не repository secret (#820). Repository secret читает любой workflow с любой ветки, а окружение `production` отдаёт секрет только джобу с `environment: production`, который проходит его правила веток. Staging-приложение получает **свой** токен (`--app handmade-jewelry-api-staging`) в окружении `staging`, см. [flyio-staging-setup.md](flyio-staging-setup.md). Никогда не используй `flyctl auth token`: это токен на весь аккаунт Fly.
 
 ⚠️ **Ротейтить ежегодно** — `flyctl tokens revoke <token-id>` + create new + update GitHub Secret.
 
@@ -406,7 +408,7 @@ Migration steps (artifacts уже в репо для всех):
 | `P3009: migration <name> failed` или `relation ... already exists` | Table создана до того, как Prisma увидел migration file (напр. #552 → phantom path, фикс #536) | См. Шаг 5.1: reconcile через `prisma migrate resolve --applied <migration-name>` один раз на окружение |
 | `403 Forbidden` от Stripe webhook | Webhook URL в Stripe dashboard указывает на staging | Update endpoint URL в Stripe → Production webhook → `https://api.senichka.com/api/payments/stripe/webhook` |
 | 503 Service Unavailable | Fly.io edge не нашёл healthy machine | `flyctl status` → check machines. `flyctl deploy` снова если none healthy |
-| GitHub Actions: `Error: missing FLY_API_TOKEN` | Secret не установлен в repo | См. Шаг 6 |
+| GitHub Actions: `Error: missing FLY_API_TOKEN` | Secret не установлен в окружении `production` | См. Шаг 6 |
 
 ---
 
@@ -416,7 +418,8 @@ Migration steps (artifacts уже в репо для всех):
 # 1. Destroy app
 flyctl apps destroy handmade-jewelry-api
 
-# 2. Delete GitHub Secret (UI: Settings → Secrets → FLY_API_TOKEN → Remove)
+# 2. Delete GitHub Secret (UI: Settings → Environments → production → FLY_API_TOKEN → Remove)
+#    и отозвать сам токен: flyctl tokens list --app handmade-jewelry-api, затем flyctl tokens revoke <id>
 
 # 3. Delete файлы
 rm apps/api/fly.production.toml
