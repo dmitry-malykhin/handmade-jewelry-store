@@ -98,10 +98,12 @@ Workflow уже создан: `.github/workflows/deploy-staging.yml`
 
 Нужно добавить secret в GitHub:
 
-1. GitHub repo → **Settings** → **Secrets and variables** → **Actions**
-2. **New repository secret**
+1. GitHub repo → **Settings** → **Environments** → **New environment** → `staging` (если его ещё нет; workflow с `environment: staging` создаёт его сам при первом запуске)
+2. В окружении `staging` → **Environment secrets** → **Add secret**
 3. Name: `FLY_API_TOKEN`
 4. Value: получить через `fly tokens create deploy -a handmade-jewelry-api-staging`
+
+Не repository secret: тогда его увидит любой workflow, а production-токен должен жить только в окружении `production` (#820).
 
 После этого каждый merge в main с изменениями в `apps/api/` автоматически деплоит в staging.
 

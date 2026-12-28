@@ -463,6 +463,7 @@ on:
 jobs:
   deploy-api-staging:
     runs-on: ubuntu-latest
+    environment: staging # FLY_API_TOKEN = staging-scoped environment secret (#820)
     steps:
       - uses: actions/checkout@v4
       - uses: superfly/flyctl-actions/setup-flyctl@master
