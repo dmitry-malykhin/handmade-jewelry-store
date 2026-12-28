@@ -110,6 +110,30 @@ describe('PostHogAnalytics', () => {
     expect(captureMock).toHaveBeenCalledWith('$pageview', { $current_url: '/en' })
   })
 
+  it('drops a password reset token from the captured pageview URL (#819)', async () => {
+    mockConsent = true
+    mockPathname = '/en/catalog'
+    mockSearchParams = new URLSearchParams('categorySlug=rings&token=secret-reset-token')
+    render(<PostHogAnalytics apiKey="phc_test" />)
+
+    await waitFor(() =>
+      expect(captureMock).toHaveBeenCalledWith('$pageview', {
+        $current_url: '/en/catalog?categorySlug=rings',
+      }),
+    )
+  })
+
+  it('does not initialise the SDK on a token-bearing landing page (#819)', async () => {
+    mockConsent = true
+    mockPathname = '/en/reset-password'
+    mockSearchParams = new URLSearchParams('token=secret-reset-token')
+    render(<PostHogAnalytics apiKey="phc_test" />)
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(initMock).not.toHaveBeenCalled()
+    expect(captureMock).not.toHaveBeenCalled()
+  })
+
   it('includes search params in the captured pageview URL', async () => {
     mockConsent = true
     mockSearchParams = new URLSearchParams('categorySlug=rings')

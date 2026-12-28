@@ -1,7 +1,8 @@
 // Wrappers are no-ops when the SDK isn't initialised (no consent / no env);
 // call sites don't need to guard. Event taxonomy: docs/16_USER_ANALYTICS.md §6.
 
-import posthog from 'posthog-js'
+import posthog, { type CaptureResult, type Properties } from 'posthog-js'
+import { sanitizeAnalyticsUrl } from './analytics-url'
 
 type UserRole = 'USER' | 'ADMIN'
 
@@ -30,6 +31,36 @@ export function decodeAuthUser(accessToken: string | null): DecodedAuthUser | nu
   } catch {
     return null
   }
+}
+
+// URL-valued properties PostHog fills from location.href and document.referrer on its own,
+// on the event and in the person properties it sets alongside (#819).
+const POSTHOG_URL_PROPERTY_KEYS = [
+  '$current_url',
+  '$referrer',
+  '$initial_current_url',
+  '$initial_referrer',
+  '$prev_pageview_pathname',
+]
+
+function sanitizeUrlProperties(eventProperties: Properties | undefined): void {
+  if (!eventProperties) return
+  for (const propertyKey of POSTHOG_URL_PROPERTY_KEYS) {
+    const propertyValue = eventProperties[propertyKey]
+    if (typeof propertyValue === 'string') {
+      eventProperties[propertyKey] = sanitizeAnalyticsUrl(propertyValue)
+    }
+  }
+}
+
+export function sanitizePostHogEventUrls(
+  captureResult: CaptureResult | null,
+): CaptureResult | null {
+  if (!captureResult) return captureResult
+  sanitizeUrlProperties(captureResult.properties)
+  sanitizeUrlProperties(captureResult.$set)
+  sanitizeUrlProperties(captureResult.$set_once)
+  return captureResult
 }
 
 function capture(event: string, properties: Record<string, unknown>): void {

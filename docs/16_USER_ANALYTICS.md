@@ -65,6 +65,16 @@ export function trackAddToCart(product: Product, quantity: number) {
 }
 ```
 
+### URL в аналитике: только разрешённые параметры (#819)
+
+Некоторые страницы несут секрет в адресе: токен сброса пароля, токен подтверждения почты, email в ссылке отписки, client secret Stripe после оплаты. Правила:
+
+- В GA4 и PostHog URL уходит только через `apps/web/src/lib/analytics/analytics-url.ts`. Из query остаются только ключи из `ANALYTICS_QUERY_PARAM_KEYS` (фильтры каталога, поиск, `utm_*`, `gclid`, `fbclid`), фрагмент отбрасывается.
+- GA4: `page_location` и `page_referrer` задаются вручную ещё в inline-скрипте инициализации, потому что gtag иначе сам читает `location.href`.
+- PostHog: `before_send` чистит `$current_url`, `$referrer`, `$initial_*`.
+- Pixel, Pinterest, Clarity и Klaviyo сами читают адрес страницы, поэтому на страницах из `isSecretBearingPath` не загружаются вовсе. PostHog на них не инициализируется, пока пользователь не уйдёт на обычную страницу.
+- Новый параметр в URL, нужный аналитике, добавляется в allowlist явно. Новая страница, у которой в адресе токен, добавляется в `SECRET_BEARING_PATH_PATTERNS`.
+
 ---
 
 ## 2. Google Analytics 4 — Setup

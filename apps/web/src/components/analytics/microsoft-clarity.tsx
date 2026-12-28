@@ -1,6 +1,7 @@
 'use client'
 
 import Script from 'next/script'
+import { useIsSecretBearingPage } from '@/hooks/useIsSecretBearingPage'
 import { useAnalyticsConsent } from '@/store/cookie-consent.store'
 
 interface MicrosoftClarityProps {
@@ -14,8 +15,10 @@ interface MicrosoftClarityProps {
 // lazyOnload: session recording is fine to start after `window.load`.
 export function MicrosoftClarity({ projectId, nonce }: MicrosoftClarityProps) {
   const hasAnalyticsConsent = useAnalyticsConsent()
+  // The tag reads location.href itself, and this page's URL holds a token (#819).
+  const isSecretBearingPage = useIsSecretBearingPage()
 
-  if (!hasAnalyticsConsent) return null
+  if (!hasAnalyticsConsent || isSecretBearingPage) return null
 
   return (
     <Script id="microsoft-clarity" strategy="lazyOnload" nonce={nonce}>

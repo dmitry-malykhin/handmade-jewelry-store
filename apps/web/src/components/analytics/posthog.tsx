@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react'
 import posthog from 'posthog-js'
 import { useAnalyticsConsent } from '@/store/cookie-consent.store'
 import { useAuthStore } from '@/store/auth.store'
-import { decodeAuthUser } from '@/lib/analytics/posthog'
+import { decodeAuthUser, sanitizePostHogEventUrls } from '@/lib/analytics/posthog'
+import { buildAnalyticsPagePath, isSecretBearingPath } from '@/lib/analytics/analytics-url'
 
 // Defines both halves the SDK checks for (rrweb.record + initSessionRecording), so
 // session replay starts without a remote script fetch.
@@ -30,7 +31,12 @@ export function PostHogAnalytics({ apiKey, host }: PostHogAnalyticsProps) {
   // SDK finishes bootstrapping, otherwise the first pageview after consent is lost.
   const [isSdkLoaded, setIsSdkLoaded] = useState(false)
 
+  // A first load on a token-bearing page would put that URL into the session replay;
+  // initialising waits for the next, clean page instead (#819).
+  const isSecretBearingPage = isSecretBearingPath(pathname)
+
   useEffect(() => {
+    if (isSecretBearingPage && !posthog.__loaded) return
     if (!hasAnalyticsConsent) {
       if (posthog.__loaded) {
         posthog.opt_out_capturing()
@@ -63,6 +69,7 @@ export function PostHogAnalytics({ apiKey, host }: PostHogAnalyticsProps) {
           maskInputOptions: { password: true, email: false },
         },
         persistence: 'localStorage',
+        before_send: sanitizePostHogEventUrls,
         loaded: (ph) => {
           if (process.env.NODE_ENV !== 'production') ph.debug()
           setIsSdkLoaded(true)
@@ -72,12 +79,11 @@ export function PostHogAnalytics({ apiKey, host }: PostHogAnalyticsProps) {
     return () => {
       isEffectStale = true
     }
-  }, [hasAnalyticsConsent, apiKey, host])
+  }, [hasAnalyticsConsent, apiKey, host, isSecretBearingPage])
 
   useEffect(() => {
     if (!isSdkLoaded) return
-    const url = pathname + (searchParams.toString() ? `?${searchParams.toString()}` : '')
-    posthog.capture('$pageview', { $current_url: url })
+    posthog.capture('$pageview', { $current_url: buildAnalyticsPagePath(pathname, searchParams) })
   }, [pathname, searchParams, isSdkLoaded])
 
   useEffect(() => {

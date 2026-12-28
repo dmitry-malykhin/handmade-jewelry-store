@@ -1,6 +1,7 @@
 'use client'
 
 import Script from 'next/script'
+import { useIsSecretBearingPage } from '@/hooks/useIsSecretBearingPage'
 import { useMarketingConsent } from '@/store/cookie-consent.store'
 
 interface PinterestTagProps {
@@ -12,8 +13,10 @@ interface PinterestTagProps {
 // still fires reliably from the deferred script.
 export function PinterestTag({ tagId, nonce }: PinterestTagProps) {
   const hasMarketingConsent = useMarketingConsent()
+  // The tag reads location.href itself, and this page's URL holds a token (#819).
+  const isSecretBearingPage = useIsSecretBearingPage()
 
-  if (!hasMarketingConsent) return null
+  if (!hasMarketingConsent || isSecretBearingPage) return null
 
   return (
     <Script id="pinterest-tag" strategy="lazyOnload" nonce={nonce}>
