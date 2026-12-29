@@ -1,8 +1,24 @@
 // Wrappers are no-ops when the SDK isn't initialised (no consent / no env);
 // call sites don't need to guard. Event taxonomy: docs/16_USER_ANALYTICS.md §6.
 
-import posthog, { type CaptureResult, type Properties } from 'posthog-js'
+// Type-only import: posthog-js (~55 KB gz) must not reach the shared bundle. It is
+// fetched by loadPostHogSdk() only after analytics consent (#503).
+import type { CaptureResult, PostHog, Properties } from 'posthog-js'
 import { sanitizeAnalyticsUrl } from './analytics-url'
+
+let initialisedPostHogClient: PostHog | null = null
+
+export function loadPostHogSdk(): Promise<PostHog> {
+  return import('posthog-js').then((posthogModule) => posthogModule.default)
+}
+
+export function registerInitialisedPostHog(postHogClient: PostHog | null): void {
+  initialisedPostHogClient = postHogClient
+}
+
+export function getInitialisedPostHog(): PostHog | null {
+  return initialisedPostHogClient
+}
 
 type UserRole = 'USER' | 'ADMIN'
 
@@ -65,8 +81,8 @@ export function sanitizePostHogEventUrls(
 
 function capture(event: string, properties: Record<string, unknown>): void {
   if (typeof window === 'undefined') return
-  if (!posthog.__loaded) return
-  posthog.capture(event, properties)
+  if (!initialisedPostHogClient?.__loaded) return
+  initialisedPostHogClient.capture(event, properties)
 }
 
 interface ProductViewedProps {

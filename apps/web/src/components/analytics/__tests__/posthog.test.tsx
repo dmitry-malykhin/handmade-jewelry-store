@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, waitFor } from '@/test-utils'
 import { PostHogAnalytics } from '@/components/analytics/posthog'
 import posthog from 'posthog-js'
+import { registerInitialisedPostHog } from '@/lib/analytics/posthog'
 import {
   suite as $allureSuite,
   subSuite as $allureSubSuite,
@@ -86,6 +87,7 @@ describe('PostHogAnalytics', () => {
 
   afterEach(() => {
     ;(posthog as unknown as { __loaded: boolean }).__loaded = false
+    registerInitialisedPostHog(null)
   })
 
   it('does not initialize PostHog without consent', () => {
