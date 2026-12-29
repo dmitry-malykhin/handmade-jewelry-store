@@ -52,7 +52,7 @@ describe('sitemap', () => {
     const result = await sitemap()
 
     // 3 locales × 10 static pages (home + ring-size-guide + faq + shipping + care + about + contact + privacy + terms + impressum)
-    expect(result.length).toBe(30)
+    expect(result.length).toBe(33)
   })
 
   it('includes the locale root (home = catalog) for each locale', async () => {
@@ -106,7 +106,7 @@ describe('sitemap', () => {
     const { default: sitemap } = await import('../sitemap')
     const result = await sitemap()
 
-    expect(result.length).toBe(30)
+    expect(result.length).toBe(33)
     expect(result.every((entry) => !entry.url.includes('silver-moonstone-ring'))).toBe(true)
 
     // Failure must NOT be silent — logger.error tells ops something is wrong
@@ -127,19 +127,25 @@ describe('sitemap', () => {
     expect(guideUrls).toHaveLength(3)
   })
 
-  it.each(['/faq', '/shipping', '/care', '/about', '/contact', '/privacy', '/terms'])(
-    'includes %s entry for each locale',
-    async (trustPath) => {
-      mockFetchAllProducts.mockResolvedValue([])
-      mockFetchCategories.mockResolvedValue([])
+  it.each([
+    '/faq',
+    '/shipping',
+    '/refund-policy',
+    '/care',
+    '/about',
+    '/contact',
+    '/privacy',
+    '/terms',
+  ])('includes %s entry for each locale', async (trustPath) => {
+    mockFetchAllProducts.mockResolvedValue([])
+    mockFetchCategories.mockResolvedValue([])
 
-      const { default: sitemap } = await import('../sitemap')
-      const result = await sitemap()
+    const { default: sitemap } = await import('../sitemap')
+    const result = await sitemap()
 
-      const matched = result.filter((entry) => entry.url.endsWith(trustPath))
-      expect(matched).toHaveLength(3)
-    },
-  )
+    const matched = result.filter((entry) => entry.url.endsWith(trustPath))
+    expect(matched).toHaveLength(3)
+  })
 
   // #454: category URLs moved to a real indexable route — the old
   // `/?categorySlug=` parameter URL self-canonicalized to the catalog root.

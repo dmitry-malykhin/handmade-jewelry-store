@@ -62,6 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Trust pages — evergreen, conversion-critical for handmade jewelry
     { path: '/faq', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/shipping', changeFrequency: 'monthly', priority: 0.6 },
+    { path: '/refund-policy', changeFrequency: 'monthly', priority: 0.6 },
     { path: '/care', changeFrequency: 'yearly', priority: 0.5 },
     { path: '/about', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/contact', changeFrequency: 'yearly', priority: 0.6 },
