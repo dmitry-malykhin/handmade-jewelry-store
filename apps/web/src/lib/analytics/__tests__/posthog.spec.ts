@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import posthog from 'posthog-js'
 import {
   decodeAuthUser,
+  registerInitialisedPostHog,
   trackProductViewed,
   trackProductAddedToCart,
   trackCheckoutStarted,
@@ -60,13 +61,14 @@ describe('decodeAuthUser', () => {
 describe('PostHog event helpers', () => {
   beforeEach(() => {
     captureMock.mockClear()
-    // Helpers short-circuit on `__loaded === false`. Flip it on so capture
-    // calls reach the mock; reset between tests via the assignment below.
+    // Helpers short-circuit until the consent-gated loader registers an initialised client.
     ;(posthog as unknown as { __loaded: boolean }).__loaded = true
+    registerInitialisedPostHog(posthog)
   })
 
   afterEach(() => {
     ;(posthog as unknown as { __loaded: boolean }).__loaded = false
+    registerInitialisedPostHog(null)
   })
 
   it('trackProductViewed forwards a snake_case payload', () => {

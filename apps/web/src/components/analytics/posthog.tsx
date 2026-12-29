@@ -2,10 +2,15 @@
 
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import posthog from 'posthog-js'
 import { useAnalyticsConsent } from '@/store/cookie-consent.store'
 import { useAuthStore } from '@/store/auth.store'
-import { decodeAuthUser, sanitizePostHogEventUrls } from '@/lib/analytics/posthog'
+import {
+  decodeAuthUser,
+  getInitialisedPostHog,
+  loadPostHogSdk,
+  registerInitialisedPostHog,
+  sanitizePostHogEventUrls,
+} from '@/lib/analytics/posthog'
 import { buildAnalyticsPagePath, isSecretBearingPath } from '@/lib/analytics/analytics-url'
 
 // Defines both halves the SDK checks for (rrweb.record + initSessionRecording), so
@@ -27,7 +32,7 @@ export function PostHogAnalytics({ apiKey, host }: PostHogAnalyticsProps) {
   const accessToken = useAuthStore((state) => state.accessToken)
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  // React state, not posthog.__loaded — dependent effects must re-run when the
+  // React state, not the SDK's __loaded flag — dependent effects must re-run when the
   // SDK finishes bootstrapping, otherwise the first pageview after consent is lost.
   const [isSdkLoaded, setIsSdkLoaded] = useState(false)
 
@@ -36,18 +41,19 @@ export function PostHogAnalytics({ apiKey, host }: PostHogAnalyticsProps) {
   const isSecretBearingPage = isSecretBearingPath(pathname)
 
   useEffect(() => {
-    if (isSecretBearingPage && !posthog.__loaded) return
+    const initialisedPostHog = getInitialisedPostHog()
+    if (isSecretBearingPage && !initialisedPostHog) return
     if (!hasAnalyticsConsent) {
-      if (posthog.__loaded) {
-        posthog.opt_out_capturing()
-        posthog.reset()
+      if (initialisedPostHog) {
+        initialisedPostHog.opt_out_capturing()
+        initialisedPostHog.reset()
         setIsSdkLoaded(false)
       }
       return
     }
 
-    if (posthog.__loaded) {
-      posthog.opt_in_capturing()
+    if (initialisedPostHog) {
+      initialisedPostHog.opt_in_capturing()
       setIsSdkLoaded(true)
       return
     }
@@ -56,7 +62,7 @@ export function PostHogAnalytics({ apiKey, host }: PostHogAnalyticsProps) {
     // #574: PostHog would otherwise download recorder.js from its CDN at runtime, code
     // we cannot pin with SRI. The recorder is our own lazy chunk instead (same origin,
     // fixed at build time, fetched only after consent), and external loading is off.
-    void loadBundledSessionRecorder().then(() => {
+    void Promise.all([loadPostHogSdk(), loadBundledSessionRecorder()]).then(([posthog]) => {
       if (isEffectStale || posthog.__loaded) return
       posthog.init(apiKey, {
         api_host: host ?? 'https://us.i.posthog.com',
@@ -70,8 +76,9 @@ export function PostHogAnalytics({ apiKey, host }: PostHogAnalyticsProps) {
         },
         persistence: 'localStorage',
         before_send: sanitizePostHogEventUrls,
-        loaded: (ph) => {
-          if (process.env.NODE_ENV !== 'production') ph.debug()
+        loaded: (loadedPostHog) => {
+          if (process.env.NODE_ENV !== 'production') loadedPostHog.debug()
+          registerInitialisedPostHog(posthog)
           setIsSdkLoaded(true)
         },
       })
@@ -83,16 +90,19 @@ export function PostHogAnalytics({ apiKey, host }: PostHogAnalyticsProps) {
 
   useEffect(() => {
     if (!isSdkLoaded) return
-    posthog.capture('$pageview', { $current_url: buildAnalyticsPagePath(pathname, searchParams) })
+    getInitialisedPostHog()?.capture('$pageview', {
+      $current_url: buildAnalyticsPagePath(pathname, searchParams),
+    })
   }, [pathname, searchParams, isSdkLoaded])
 
   useEffect(() => {
-    if (!isSdkLoaded) return
+    const initialisedPostHog = getInitialisedPostHog()
+    if (!isSdkLoaded || !initialisedPostHog) return
     const user = decodeAuthUser(accessToken)
     if (user) {
-      posthog.identify(user.userId, { email: user.email, role: user.role })
+      initialisedPostHog.identify(user.userId, { email: user.email, role: user.role })
     } else {
-      posthog.reset()
+      initialisedPostHog.reset()
     }
   }, [accessToken, isSdkLoaded])
 
