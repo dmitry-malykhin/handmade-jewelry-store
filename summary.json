@@ -1,1 +1,1 @@
-{"name":"Allure Report","stats":{"failed":0,"broken":0,"skipped":117,"passed":3027,"unknown":0,"total":3144},"status":"passed","duration":145846,"createdAt":1798573778888,"plugin":"Allure2","meta":{"reportId":"84c5ff8d-91e4-4f16-a16d-a51e844be5e7","singleFile":false}}
+{"name":"Allure Report","stats":{"failed":0,"broken":0,"skipped":117,"passed":3029,"unknown":0,"total":3146},"status":"passed","duration":167061,"createdAt":1798637602221,"plugin":"Allure2","meta":{"reportId":"792f4fe0-c386-4693-b8f6-e40c1fafcd32","singleFile":false}}
