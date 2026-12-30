@@ -98,6 +98,22 @@ describe('ProductPage — notFound behaviour (regression: #289)', () => {
     ).rejects.toBe(NEXT_NOT_FOUND)
   })
 
+  // #809: a 404 page for an outage tells crawlers the product is gone.
+  it('lets an API outage reach the error boundary instead of rendering a 404', async () => {
+    server.use(
+      http.get(`${API_BASE}/api/products/silver-ring`, () =>
+        HttpResponse.json({ message: 'Bad Gateway' }, { status: 502 }),
+      ),
+    )
+
+    const pageRenderFailure = await ProductPage({
+      params: Promise.resolve({ locale: 'en', slug: 'silver-ring' }),
+    }).catch((error: unknown) => error)
+
+    expect(pageRenderFailure).not.toBe(NEXT_NOT_FOUND)
+    expect(pageRenderFailure).toMatchObject({ status: 502 })
+  })
+
   it('renders ProductDetail when the slug resolves to a real product', async () => {
     server.use(
       http.get(`${API_BASE}/api/products/${sampleProduct.slug}`, () =>

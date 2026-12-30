@@ -20,14 +20,25 @@ beforeEach(async () => {
   await $allureSeverity('normal')
 })
 
+const genericRenderError = new Error('render failed')
+
 describe('LocaleError boundary (root /[locale]/error.tsx)', () => {
+  it('tells the visitor the store is briefly unavailable when the API is down (#809)', () => {
+    const upstreamOutageError = Object.assign(new Error(''), { digest: 'api-upstream-unavailable' })
+    render(<LocaleError error={upstreamOutageError} reset={vi.fn()} />)
+
+    expect(
+      screen.getByText('Our store is briefly unavailable. Please try again in a minute.'),
+    ).toBeInTheDocument()
+  })
+
   it('renders generic error heading', () => {
-    render(<LocaleError reset={vi.fn()} />)
+    render(<LocaleError error={genericRenderError} reset={vi.fn()} />)
     expect(screen.getByText('Something went wrong')).toBeInTheDocument()
   })
 
   it('renders the generic page-level error description', () => {
-    render(<LocaleError reset={vi.fn()} />)
+    render(<LocaleError error={genericRenderError} reset={vi.fn()} />)
     expect(screen.getByText('Something went wrong while loading this page.')).toBeInTheDocument()
   })
 
@@ -36,14 +47,14 @@ describe('LocaleError boundary (root /[locale]/error.tsx)', () => {
       userEvent: m.default,
     }))
     const handleReset = vi.fn()
-    render(<LocaleError reset={handleReset} />)
+    render(<LocaleError error={genericRenderError} reset={handleReset} />)
 
     await user.setup().click(screen.getByRole('button', { name: 'Try again' }))
     expect(handleReset).toHaveBeenCalledOnce()
   })
 
   it('renders home link', () => {
-    render(<LocaleError reset={vi.fn()} />)
+    render(<LocaleError error={genericRenderError} reset={vi.fn()} />)
     expect(screen.getByRole('link', { name: 'Go to homepage' })).toBeInTheDocument()
   })
 })

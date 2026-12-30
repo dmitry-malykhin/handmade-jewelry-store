@@ -1304,7 +1304,8 @@
     "productLoadError": "Could not load this product. Please try again.",
     "pageLoadError": "Something went wrong while loading this page.",
     "goHome": "Go to homepage",
-    "goBack": "Go back"
+    "goBack": "Go back",
+    "serviceUnavailable": "Our store is briefly unavailable. Please try again in a minute."
   },
   "account": {
     "title": "My Account",

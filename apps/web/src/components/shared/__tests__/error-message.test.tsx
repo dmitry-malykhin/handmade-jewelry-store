@@ -22,6 +22,27 @@ beforeEach(async () => {
 })
 
 describe('ErrorMessage', () => {
+  // #809: in production a server error reaches error.tsx with only its digest left.
+  it('explains a temporary outage when the server error carries the upstream digest', () => {
+    const serializedServerError = Object.assign(new Error(''), {
+      digest: 'api-upstream-unavailable',
+    })
+    render(
+      <ErrorMessage description="Could not load this product." error={serializedServerError} />,
+    )
+
+    expect(
+      screen.getByText('Our store is briefly unavailable. Please try again in a minute.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Could not load this product.')).not.toBeInTheDocument()
+  })
+
+  it('keeps the page description for an ordinary error', () => {
+    render(<ErrorMessage description="Could not load this product." error={new Error('boom')} />)
+
+    expect(screen.getByText('Could not load this product.')).toBeInTheDocument()
+  })
+
   it('renders generic heading', () => {
     render(<ErrorMessage />)
     expect(screen.getByText('Something went wrong')).toBeInTheDocument()
