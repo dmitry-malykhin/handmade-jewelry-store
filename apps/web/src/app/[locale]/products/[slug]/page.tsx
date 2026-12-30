@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { readCspNonce } from '@/lib/csp-nonce'
+import { returnNullWhenNotFound } from '@/lib/api/client'
 import { fetchProductBySlug } from '@/lib/api/products'
 import { fetchProductReviews } from '@/lib/api/reviews'
 import { generateBreadcrumbJsonLd, generateProductJsonLd } from '@/lib/seo/json-ld'
@@ -27,7 +28,7 @@ interface ProductPageProps {
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { locale, slug } = await params
 
-  const product = await fetchProductBySlug(slug).catch(() => null)
+  const product = await fetchProductBySlug(slug).catch(returnNullWhenNotFound)
   if (!product) return {}
 
   const t = await getTranslations({ locale, namespace: 'productDetail' })
@@ -74,7 +75,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   // NEXT_HTTP_ERROR_FALLBACK;404, which a surrounding catch could swallow.
   // Fetch runs before getTranslations so the 404 fires before a Suspense
   // boundary downgrades it to a streamed 200.
-  const product = await fetchProductBySlug(slug).catch(() => null)
+  const product = await fetchProductBySlug(slug).catch(returnNullWhenNotFound)
   if (!product) notFound()
 
   const t = await getTranslations('productDetail')

@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { readCspNonce } from '@/lib/csp-nonce'
+import { returnNullWhenNotFound } from '@/lib/api/client'
 import { fetchCategories, fetchProducts } from '@/lib/api/products'
 import { generateBreadcrumbJsonLd } from '@/lib/seo/json-ld'
 import { buildLocaleAlternates } from '@/lib/seo/alternates'
@@ -30,7 +31,7 @@ async function findCategoryBySlug(slug: string) {
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
   const { locale, slug } = await params
 
-  const category = await findCategoryBySlug(slug).catch(() => null)
+  const category = await findCategoryBySlug(slug).catch(returnNullWhenNotFound)
   if (!category) return {}
 
   const t = await getTranslations({ locale, namespace: 'categoryPage' })
@@ -53,7 +54,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
 
   // .catch + sync notFound() instead of try/catch — notFound() throws
   // NEXT_HTTP_ERROR_FALLBACK;404, which a surrounding catch could swallow.
-  const category = await findCategoryBySlug(slug).catch(() => null)
+  const category = await findCategoryBySlug(slug).catch(returnNullWhenNotFound)
   if (!category) notFound()
 
   const t = await getTranslations('categoryPage')

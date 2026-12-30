@@ -1,8 +1,14 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as Sentry from '@sentry/nextjs'
-import { apiClient, ApiError, UpstreamUnavailableError } from '@/lib/api/client'
-import { isAlreadyReportedUpstreamError } from '@/lib/api/upstream'
+import {
+  apiClient,
+  ApiError,
+  returnNullWhenNotFound,
+  UpstreamUnavailableError,
+} from '@/lib/api/client'
+import { isServiceUnavailableError } from '@/lib/api/service-unavailable'
+import { isAlreadyReportedUpstreamError, UPSTREAM_TIMEOUT_MS } from '@/lib/api/upstream'
 
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }))
 
@@ -58,5 +64,48 @@ describe('apiClient on the server when the API is unreachable', () => {
       callerAbortError,
     )
     expect(Sentry.captureException).not.toHaveBeenCalled()
+  })
+})
+
+describe('apiClient on the server when the API hangs (#809)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('gives up after the upstream timeout with a reported 504 the error page can recognise', async () => {
+    vi.useFakeTimers()
+    mockUpstreamFetch.mockReturnValue(new Promise<Response>(() => {}))
+
+    const pendingFailure = apiClient('/api/products/silver-ring').catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(UPSTREAM_TIMEOUT_MS)
+    const thrownError = await pendingFailure
+
+    expect(thrownError).toBeInstanceOf(UpstreamUnavailableError)
+    expect((thrownError as ApiError).status).toBe(504)
+    expect(isServiceUnavailableError(thrownError)).toBe(true)
+    expect(vi.mocked(Sentry.captureException).mock.calls[0]?.[1]).toMatchObject({
+      fingerprint: ['api-upstream', 'timeout'],
+    })
+  })
+
+  it('does not time out an answer that arrives before the limit', async () => {
+    vi.useFakeTimers()
+    mockUpstreamFetch.mockResolvedValue(Response.json({ slug: 'silver-ring' }))
+
+    await expect(apiClient('/api/products/silver-ring')).resolves.toEqual({ slug: 'silver-ring' })
+    await vi.advanceTimersByTimeAsync(UPSTREAM_TIMEOUT_MS)
+    expect(Sentry.captureException).not.toHaveBeenCalled()
+  })
+})
+
+describe('returnNullWhenNotFound', () => {
+  it('turns a 404 into null so the page can call notFound()', () => {
+    expect(returnNullWhenNotFound(new ApiError(404, 'API 404: Product not found'))).toBeNull()
+  })
+
+  it('rethrows an outage so the page renders the error boundary, not a 404', () => {
+    const upstreamError = new UpstreamUnavailableError('unreachable')
+
+    expect(() => returnNullWhenNotFound(upstreamError)).toThrow(upstreamError)
   })
 })

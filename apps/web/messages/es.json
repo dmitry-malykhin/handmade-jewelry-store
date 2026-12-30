@@ -1303,7 +1303,8 @@
     "productLoadError": "No se pudo cargar este producto. Por favor, inténtalo de nuevo.",
     "pageLoadError": "Algo salió mal al cargar esta página.",
     "goHome": "Ir a la página principal",
-    "goBack": "Volver"
+    "goBack": "Volver",
+    "serviceUnavailable": "La tienda no está disponible por un momento. Inténtalo de nuevo en un minuto."
   },
   "account": {
     "title": "Mi Cuenta",
