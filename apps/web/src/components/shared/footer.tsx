@@ -31,6 +31,7 @@ export function Footer() {
       links: [
         { key: 'faq', href: '/faq' },
         { key: 'shipping', href: '/shipping' },
+        { key: 'returns', href: '/refund-policy' },
         { key: 'careGuide', href: '/care' },
         { key: 'sizeGuide', href: '/ring-size-guide' },
       ],

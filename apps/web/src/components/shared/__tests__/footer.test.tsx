@@ -55,6 +55,12 @@ describe('Footer', () => {
     expect(screen.getByRole('link', { name: /terms/i })).toHaveAttribute('href', '/terms')
   })
 
+  it('links Returns in the support group to the refund policy page (#529)', () => {
+    render(<Footer />)
+
+    expect(screen.getByRole('link', { name: 'Returns' })).toHaveAttribute('href', '/refund-policy')
+  })
+
   it('renders the current year in the copyright line', () => {
     render(<Footer />)
 

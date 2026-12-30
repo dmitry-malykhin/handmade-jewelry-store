@@ -37,6 +37,12 @@ const nextConfig: NextConfig = {
         destination: '/:locale',
         permanent: true,
       },
+      // /returns is the URL shoppers and Merchant Center reviewers guess first (#529).
+      {
+        source: '/:locale(en|ru|es)/returns',
+        destination: '/:locale/refund-policy',
+        permanent: true,
+      },
     ]
   },
   images: {
