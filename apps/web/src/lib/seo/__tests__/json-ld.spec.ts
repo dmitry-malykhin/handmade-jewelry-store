@@ -33,6 +33,12 @@ beforeEach(async () => {
 })
 
 describe('generateProductJsonLd', () => {
+  it('omits the image property when the product has no photo (#847)', () => {
+    const result = generateProductJsonLd({ ...baseProduct, images: [] })
+
+    expect(result).not.toHaveProperty('image')
+  })
+
   it('sets correct @context and @type for Schema.org Product', () => {
     const result = generateProductJsonLd(baseProduct)
 

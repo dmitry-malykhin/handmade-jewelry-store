@@ -35,6 +35,10 @@ function escapeXml(text: string): string {
     .replace(/'/g, '&apos;')
 }
 
+function hasRealPhoto(product: Product): boolean {
+  return Boolean(product.images[0]?.trim())
+}
+
 function mapAvailability(stock: number, stockType: string): string {
   if (stock > 0) return 'in_stock'
   if (stockType === 'MADE_TO_ORDER') return 'preorder'
@@ -52,7 +56,7 @@ function resolveGoogleCategoryId(categorySlug: string | undefined): number {
 function buildProductEntry(product: Product, locale: Locale): string {
   const price = parseFloat(product.price).toFixed(2)
   const productUrl = `${SITE_URL}/${locale}/products/${product.slug}`
-  const imageUrl = product.images[0] ?? ''
+  const imageUrl = product.images[0]
   const availability = mapAvailability(product.stock, product.stockType)
   const googleCategoryId = resolveGoogleCategoryId(product.category?.slug)
 
@@ -75,7 +79,7 @@ function buildProductEntry(product: Product, locale: Locale): string {
       <g:title>${escapeXml(product.title)}</g:title>
       <g:description>${escapeXml(sanitizeDescriptionForSeo(product.description, 5000))}</g:description>
       <g:link>${escapeXml(productUrl)}</g:link>
-      <g:image_link>${escapeXml(imageUrl)}</g:image_link>
+      <g:image_link>${escapeXml(imageUrl ?? '')}</g:image_link>
 ${additionalImages}
       <g:price>${price} USD</g:price>
       <g:availability>${availability}</g:availability>
@@ -109,7 +113,20 @@ export async function buildGoogleShoppingFeedXml(locale: Locale): Promise<string
     // per page by the API) so the feed contains every ACTIVE SKU, not just the
     // first page. Google Merchant Center expects the complete catalogue.
     const allProducts = await fetchAllProducts()
-    products = allProducts.filter((product) => product.status === 'ACTIVE')
+    const activeProducts = allProducts.filter((product) => product.status === 'ACTIVE')
+    // Merchant Center disapproves an item with an empty image_link and rejects stand-in
+    // images, so a product without a real photo stays out of the feed until it has one (#847).
+    products = activeProducts.filter(hasRealPhoto)
+    const skippedProductSlugs = activeProducts
+      .filter((product) => !hasRealPhoto(product))
+      .map((product) => product.slug)
+    if (skippedProductSlugs.length > 0) {
+      logger.warn('feed.google-shopping.products-skipped-without-photo', {
+        locale,
+        skippedCount: skippedProductSlugs.length,
+        skippedProductSlugs,
+      })
+    }
   } catch (error) {
     // Google Merchant Center pulls this feed daily — silently returning empty
     // would freeze our Shopping campaign. Log loudly so the failure is visible.
