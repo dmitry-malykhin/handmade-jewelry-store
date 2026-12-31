@@ -3,6 +3,7 @@ import createNextIntlPlugin from 'next-intl/plugin'
 import { withSentryConfig } from '@sentry/nextjs'
 import { getSecurityHeaders } from './src/lib/security-headers'
 import { getAllowedRemoteImageOrigins } from './src/lib/config/image-cdn'
+import { BLOCKING_METADATA_USER_AGENTS } from './src/lib/seo/blocking-metadata-user-agents'
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
@@ -10,10 +11,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // standalone bundles a self-contained server — Docker image skips node_modules.
   output: 'standalone',
-  // Force blocking metadata for every request — Next 15 default streams async
-  // generateMetadata into <body>, so any UA outside its bot regex (LH CLI, most
-  // crawlers) sees an empty <head> in the SSR HTML.
-  htmlLimitedBots: /.*/,
+  // Crawlers and audits get blocking metadata in <head>; browsers keep streaming (#506).
+  htmlLimitedBots: BLOCKING_METADATA_USER_AGENTS,
   async headers() {
     return [{ source: '/(.*)', headers: getSecurityHeaders(process.env.NODE_ENV) }]
   },
