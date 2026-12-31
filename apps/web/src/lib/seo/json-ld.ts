@@ -120,7 +120,8 @@ export function generateProductJsonLd(product: ProductJsonLdProps) {
       product.description,
       PRODUCT_JSON_LD_DESCRIPTION_MAX_LENGTH,
     ),
-    image: product.images,
+    // Omitted, not [], when there is no photo: an empty image array is an invalid Product.
+    ...(product.images.length > 0 && { image: product.images }),
     brand: { '@type': 'Brand', name: 'Senichka' },
     ...(product.sku && { sku: product.sku }),
     ...(product.material && { material: product.material }),
