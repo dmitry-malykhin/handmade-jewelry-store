@@ -1,7 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import Image from 'next/image'
 import { Button } from '@/components/ui/button'
+import { ERROR_ILLUSTRATION_SIZE, ERROR_ILLUSTRATION_URL } from '@/lib/brand-illustrations'
 import { Link } from '@/i18n/navigation'
 import { isServiceUnavailableError } from '@/lib/api/service-unavailable'
 
@@ -25,6 +27,15 @@ export function ErrorMessage({
 
   return (
     <div role="alert" className="flex flex-col items-center justify-center gap-4 py-16 text-center">
+      <Image
+        src={ERROR_ILLUSTRATION_URL}
+        alt=""
+        width={ERROR_ILLUSTRATION_SIZE.width}
+        height={ERROR_ILLUSTRATION_SIZE.height}
+        unoptimized
+        aria-hidden="true"
+        className="h-auto w-56"
+      />
       <p className="text-lg font-semibold text-foreground">{t('somethingWentWrong')}</p>
       {visibleDescription && (
         <p className="max-w-sm text-sm text-muted-foreground">{visibleDescription}</p>

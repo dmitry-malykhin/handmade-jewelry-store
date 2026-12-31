@@ -131,7 +131,12 @@ describe('ProductImageGallery', () => {
     await renderGallery([])
 
     // Only one image in DOM — no thumbnails rendered for empty list
-    const mainImage = screen.getByAltText('Silver Ring — photo 1')
-    expect(mainImage).toHaveAttribute('src', '/placeholder-product.jpg')
+    const placeholderSources = screen
+      .getAllByAltText('Silver Ring — photo 1')
+      .map((placeholderImage) => placeholderImage.getAttribute('src'))
+    expect(placeholderSources).toEqual([
+      '/illustrations/placeholder-product-light.svg',
+      '/illustrations/placeholder-product-dark.svg',
+    ])
   })
 })

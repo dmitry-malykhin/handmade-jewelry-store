@@ -741,6 +741,12 @@
     "relatedProductsCategoryHeading": "Ещё в категории «{category}»",
     "relatedProductsFallbackHeading": "Вам может понравиться"
   },
+  "notFoundPage": {
+    "title": "Эта страница потерялась",
+    "description": "Мы не нашли страницу, которую Вы искали. Возможно, она переехала или ссылка устарела.",
+    "browseCatalog": "Смотреть коллекцию",
+    "searchProducts": "Искать украшения"
+  },
   "productNotFound": {
     "title": "Это украшение больше недоступно",
     "description": "Не удалось найти этот товар. Возможно, он был продан, переименован или никогда не существовал.",

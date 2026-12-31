@@ -138,7 +138,12 @@ describe('ProductCard', () => {
     const jsx = await ProductCard({ product: buildProduct({ images: [] }) })
     render(jsx)
 
-    const image = screen.getByRole('img')
-    expect(image.getAttribute('src')).toMatch(/placeholder-product\.jpg/)
+    const placeholderSources = screen
+      .getAllByRole('img')
+      .map((placeholderImage) => placeholderImage.getAttribute('src'))
+    expect(placeholderSources).toEqual([
+      '/illustrations/placeholder-product-light.svg',
+      '/illustrations/placeholder-product-dark.svg',
+    ])
   })
 })

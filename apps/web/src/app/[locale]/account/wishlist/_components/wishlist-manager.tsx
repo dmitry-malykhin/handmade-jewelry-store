@@ -9,6 +9,7 @@ import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { DisplayPrice } from '@/components/shared/display-price'
+import { PlaceholderProductImage } from '@/components/shared/placeholder-product-image'
 import { AddToCartButton } from '@/components/features/cart/add-to-cart-button'
 import { BuyNowButton } from '@/components/features/cart/buy-now-button'
 import { useAuthStore } from '@/store/auth.store'
@@ -114,7 +115,7 @@ export function WishlistManager() {
     <ul role="list" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {products.map((product) => {
         const priceUsd = parseFloat(product.price)
-        const primaryImage = product.images[0] ?? '/placeholder-product.jpg'
+        const primaryImage = product.images[0]
         // Handmade pieces are always orderable. stock=0 means "the master will
         // craft it after the order is paid", regardless of stockType.
         const isMadeOnDemand = product.stock === 0
@@ -139,13 +140,20 @@ export function WishlistManager() {
 
               <Link href={`/products/${product.slug}`} aria-label={product.title}>
                 <figure className="relative aspect-square overflow-hidden bg-accent/10">
-                  <Image
-                    src={primaryImage}
-                    alt={product.title}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover"
-                  />
+                  {primaryImage ? (
+                    <Image
+                      src={primaryImage}
+                      alt={product.title}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <PlaceholderProductImage
+                      alt={product.title}
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    />
+                  )}
                 </figure>
               </Link>
 

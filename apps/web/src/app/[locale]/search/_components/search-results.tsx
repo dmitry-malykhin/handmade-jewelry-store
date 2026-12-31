@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { BrandIllustration } from '@/components/shared/brand-illustration'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -92,6 +93,7 @@ export function SearchResults({ initialQuery }: SearchResultsProps) {
 
       {showNoResults && (
         <div className="space-y-3" role="status">
+          <BrandIllustration illustrationName="search-no-results" className="w-40 sm:w-48" />
           <p className="text-sm text-muted-foreground">
             {t('noResults', { query: debouncedQuery })}
           </p>
