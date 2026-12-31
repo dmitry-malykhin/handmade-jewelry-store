@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { AddToCartButton } from '@/components/features/cart/add-to-cart-button'
 import { WishlistButton } from '@/components/features/wishlist/wishlist-button'
 import { DisplayPrice } from '@/components/shared/display-price'
+import { PlaceholderProductImage } from '@/components/shared/placeholder-product-image'
 
 interface ProductCardProps {
   product: Product
@@ -15,7 +16,7 @@ interface ProductCardProps {
 export async function ProductCard({ product, isPriority = false }: ProductCardProps) {
   const t = await getTranslations('catalog')
 
-  const primaryImage = product.images[0] ?? '/placeholder-product.jpg'
+  const primaryImage = product.images[0]
   const priceUsd = parseFloat(product.price)
   // Handmade pieces are always orderable. Even an originally one-of-a-kind
   // sold piece can be re-crafted with a similar stone.
@@ -26,14 +27,22 @@ export async function ProductCard({ product, isPriority = false }: ProductCardPr
       <WishlistButton productId={product.id} variant="card" />
       <Link href={`/products/${product.slug}`} aria-label={product.title}>
         <figure className="relative aspect-square overflow-hidden bg-accent/10">
-          <Image
-            src={primaryImage}
-            alt={`${product.title} — ${t('imageAlt')}`}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-            priority={isPriority}
-          />
+          {primaryImage ? (
+            <Image
+              src={primaryImage}
+              alt={`${product.title} — ${t('imageAlt')}`}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
+              priority={isPriority}
+            />
+          ) : (
+            <PlaceholderProductImage
+              alt={`${product.title} — ${t('imageAlt')}`}
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              priority={isPriority}
+            />
+          )}
         </figure>
       </Link>
 

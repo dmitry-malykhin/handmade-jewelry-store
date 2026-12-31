@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import { getTranslations } from 'next-intl/server'
+import { PlaceholderProductImage } from '@/components/shared/placeholder-product-image'
 import { ProductImageThumbnails } from './product-image-thumbnails'
 
 interface ProductImageGalleryProps {
@@ -7,24 +8,25 @@ interface ProductImageGalleryProps {
   productTitle: string
 }
 
-const PLACEHOLDER_IMAGE_URL = '/placeholder-product.jpg'
-
 // Server Component: the LCP hero is plain server HTML and is never hydrated (#505).
 // Only the thumbnail island is client code; it overlays the chosen photo on top.
 export async function ProductImageGallery({ images, productTitle }: ProductImageGalleryProps) {
   const t = await getTranslations('productDetail')
-  const primaryImage = images[0] ?? PLACEHOLDER_IMAGE_URL
+  const primaryImage = images[0]
   const primaryImageAlt = `${productTitle} — ${t('imageAlt', { index: 1 })}`
 
-  const primaryHeroImage = (
+  const heroSizes = '(max-width: 768px) 100vw, 50vw'
+  const primaryHeroImage = primaryImage ? (
     <Image
       src={primaryImage}
       alt={primaryImageAlt}
       fill
-      sizes="(max-width: 768px) 100vw, 50vw"
+      sizes={heroSizes}
       className="object-cover"
       priority
     />
+  ) : (
+    <PlaceholderProductImage alt={primaryImageAlt} sizes={heroSizes} priority />
   )
 
   if (images.length <= 1) {

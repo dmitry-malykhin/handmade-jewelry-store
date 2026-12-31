@@ -741,6 +741,12 @@
     "relatedProductsCategoryHeading": "Más de {category}",
     "relatedProductsFallbackHeading": "También te puede gustar"
   },
+  "notFoundPage": {
+    "title": "Esta página se ha perdido",
+    "description": "No encontramos la página que buscabas. Puede que se haya movido o que el enlace sea antiguo.",
+    "browseCatalog": "Ver la colección",
+    "searchProducts": "Buscar productos"
+  },
   "productNotFound": {
     "title": "Esta pieza ya no está",
     "description": "No pudimos encontrar ese producto. Puede que se haya agotado, renombrado o nunca existió.",

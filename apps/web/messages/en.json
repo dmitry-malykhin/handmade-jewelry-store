@@ -741,6 +741,12 @@
     "relatedProductsCategoryHeading": "More from {category}",
     "relatedProductsFallbackHeading": "You may also like"
   },
+  "notFoundPage": {
+    "title": "This page got lost",
+    "description": "We couldn't find the page you were looking for. It may have moved, or the link may be old.",
+    "browseCatalog": "Browse the collection",
+    "searchProducts": "Search products"
+  },
   "productNotFound": {
     "title": "This piece is gone",
     "description": "We couldn't find that product. It may have sold out, been renamed, or never existed.",

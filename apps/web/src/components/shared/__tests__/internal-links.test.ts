@@ -88,9 +88,19 @@ describe('shared navigation — internal links', () => {
     expect(aboutPage).toMatch(/from\s+['"]@\/i18n\/navigation['"]/)
   })
 
-  it('placeholder-product.jpg asset is committed', () => {
-    const placeholder = resolve(repoRoot, 'apps/web/public/placeholder-product.jpg')
-    expect(existsSync(placeholder)).toBe(true)
+  it.each([
+    'placeholder-product-light.svg',
+    'placeholder-product-dark.svg',
+    'empty-cart-light.svg',
+    'empty-cart-dark.svg',
+    'search-no-results-light.svg',
+    'search-no-results-dark.svg',
+    'not-found-light.svg',
+    'not-found-dark.svg',
+    'error-generic.svg',
+  ])('brand illustration %s is committed', (illustrationFile) => {
+    const illustrationPath = resolve(repoRoot, 'apps/web/public/illustrations', illustrationFile)
+    expect(existsSync(illustrationPath)).toBe(true)
   })
 
   it('product detail lives at /products/[slug] (#280)', () => {

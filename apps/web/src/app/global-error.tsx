@@ -1,7 +1,9 @@
 'use client'
 
 import * as Sentry from '@sentry/nextjs'
+import Image from 'next/image'
 import { useEffect } from 'react'
+import { ERROR_ILLUSTRATION_SIZE, ERROR_ILLUSTRATION_URL } from '@/lib/brand-illustrations'
 
 interface GlobalErrorProps {
   error: Error & { digest?: string }
@@ -37,6 +39,15 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           textAlign: 'center',
         }}
       >
+        <Image
+          src={ERROR_ILLUSTRATION_URL}
+          alt=""
+          width={ERROR_ILLUSTRATION_SIZE.width}
+          height={ERROR_ILLUSTRATION_SIZE.height}
+          unoptimized
+          aria-hidden="true"
+          style={{ width: '224px', height: 'auto' }}
+        />
         <h2 style={{ fontSize: '24px', fontWeight: 700 }}>Something went wrong</h2>
         <p style={{ color: '#666', maxWidth: '480px' }}>
           Our team has been notified. Please try again.

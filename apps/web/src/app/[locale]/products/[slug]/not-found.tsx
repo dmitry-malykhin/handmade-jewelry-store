@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
+import { BrandIllustration } from '@/components/shared/brand-illustration'
 
 /**
  * Product-segment Not Found UI — rendered when notFound() is called from
@@ -20,6 +21,7 @@ export default async function ProductNotFound() {
       aria-labelledby="product-not-found-heading"
       className="container mx-auto flex flex-col items-center justify-center gap-6 px-4 py-24 text-center"
     >
+      <BrandIllustration illustrationName="not-found" className="w-72 max-w-full" />
       <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">404</p>
       <h1 id="product-not-found-heading" className="text-3xl font-bold text-foreground sm:text-4xl">
         {t('title')}

@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
+import { PlaceholderProductImage } from '@/components/shared/placeholder-product-image'
 import { useCartStore } from '@/store'
 import type { CartItem } from '@jewelry/shared'
 
@@ -29,13 +30,17 @@ export function CartItemRow({ cartItem }: CartItemRowProps) {
     <li className="flex gap-4 py-4">
       <Link href={`/products/${cartItem.slug}`} aria-label={cartItem.title} className="shrink-0">
         <figure className="relative size-20 overflow-hidden rounded-md bg-accent/10 sm:size-24">
-          <Image
-            src={cartItem.image || '/placeholder-product.jpg'}
-            alt={`${cartItem.title} — handmade jewelry`}
-            fill
-            sizes="96px"
-            className="object-cover"
-          />
+          {cartItem.image ? (
+            <Image
+              src={cartItem.image}
+              alt={`${cartItem.title} — handmade jewelry`}
+              fill
+              sizes="96px"
+              className="object-cover"
+            />
+          ) : (
+            <PlaceholderProductImage alt={`${cartItem.title} — handmade jewelry`} sizes="96px" />
+          )}
         </figure>
       </Link>
 
