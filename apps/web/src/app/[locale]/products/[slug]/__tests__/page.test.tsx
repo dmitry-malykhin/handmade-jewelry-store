@@ -149,6 +149,39 @@ describe('ProductPage — notFound behaviour (regression: #289)', () => {
     expect(metadata).toEqual({})
   })
 
+  it('gives the twitter card the product photo as a large image (#465)', async () => {
+    server.use(
+      http.get(`${API_BASE}/api/products/${sampleProduct.slug}`, () =>
+        HttpResponse.json(sampleProduct),
+      ),
+    )
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: 'en', slug: sampleProduct.slug }),
+    })
+
+    expect(metadata.twitter).toMatchObject({
+      card: 'summary_large_image',
+      title: sampleProduct.title,
+      images: [{ url: sampleProduct.images[0], alt: sampleProduct.title }],
+    })
+  })
+
+  it('keeps the plain twitter card without an image when the product has no photo (#465)', async () => {
+    server.use(
+      http.get(`${API_BASE}/api/products/${sampleProduct.slug}`, () =>
+        HttpResponse.json({ ...sampleProduct, images: [] }),
+      ),
+    )
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: 'en', slug: sampleProduct.slug }),
+    })
+
+    expect(metadata.twitter).toMatchObject({ card: 'summary' })
+    expect(metadata.twitter).not.toHaveProperty('images')
+  })
+
   it('threads approved reviews from the reviews endpoint into the product JSON-LD (#461)', async () => {
     server.use(
       http.get(`${API_BASE}/api/products/${sampleProduct.slug}`, () =>

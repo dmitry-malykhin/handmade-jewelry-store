@@ -53,6 +53,14 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
         images: [{ url: primaryImage, width: 800, height: 800, alt: product.title }],
       }),
     },
+    // Without this the card shows the site-wide twitter-image instead of the product photo (#465).
+    // No images key without a photo: the brand card stays, never a placeholder.
+    twitter: {
+      card: primaryImage ? 'summary_large_image' : 'summary',
+      title: product.title,
+      description,
+      ...(primaryImage && { images: [{ url: primaryImage, alt: product.title }] }),
+    },
     // Pinterest Rich Pins + Facebook product metadata via OpenGraph Product tags.
     other: {
       'og:type': 'product',
