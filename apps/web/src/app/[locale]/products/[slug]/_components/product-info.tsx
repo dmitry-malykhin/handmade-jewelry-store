@@ -88,7 +88,7 @@ export async function ProductInfo({ product }: ProductInfoProps) {
       )}
 
       {/* Title — h1 for this page */}
-      <h1 className="font-display text-3xl font-normal text-foreground lg:text-4xl">
+      <h1 className="font-display text-3xl font-normal leading-tight tracking-tight text-foreground lg:text-4xl xl:text-5xl">
         {product.title}
       </h1>
 
@@ -160,7 +160,7 @@ export async function ProductInfo({ product }: ProductInfoProps) {
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           {t('descriptionTitle')}
         </h2>
-        <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+        <p className="max-w-prose whitespace-pre-line text-sm leading-relaxed text-foreground">
           {product.description}
         </p>
       </section>

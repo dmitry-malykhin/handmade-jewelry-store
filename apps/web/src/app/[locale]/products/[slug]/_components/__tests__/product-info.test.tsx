@@ -131,3 +131,36 @@ describe('ProductInfo — scarcity copy', () => {
     expect(screen.getByText(/Originally one of a kind/)).toBeInTheDocument()
   })
 })
+
+describe('ProductInfo — premium PDP typography', () => {
+  it('renders the product title as a responsive premium h1', async () => {
+    const product = buildProduct()
+
+    const result = await ProductInfo({ product })
+    render(result)
+
+    const productTitleHeading = screen.getByRole('heading', {
+      level: 1,
+      name: 'Moonstone Ring',
+    })
+
+    expect(productTitleHeading).toHaveClass(
+      'font-display',
+      'text-3xl',
+      'font-normal',
+      'leading-tight',
+      'tracking-tight',
+      'lg:text-4xl',
+      'xl:text-5xl',
+    )
+  })
+
+  it('constrains the description paragraph to a readable prose width', async () => {
+    const product = buildProduct()
+
+    const result = await ProductInfo({ product })
+    render(result)
+
+    expect(screen.getByText('A handmade ring.')).toHaveClass('max-w-prose')
+  })
+})

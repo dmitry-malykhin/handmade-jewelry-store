@@ -3,7 +3,7 @@
 //   + article > grid.grid-cols-1.gap-8.lg:grid-cols-2.lg:gap-12 {
 //       ProductImageGallery: figure.aspect-square.rounded-xl + ul thumbnails h-16 w-16
 //       ProductInfo: flex-col.gap-6 {
-//         h1.text-2xl.font-bold.lg:text-3xl
+//         h1.text-3xl.leading-tight.tracking-tight.lg:text-4xl.xl:text-5xl
 //         p.text-3xl.font-bold  (price)
 //         p.text-sm             (stock status)
 //         div.flex.items-center.gap-4 > Button.size-sm (h-9)
@@ -51,8 +51,8 @@ export default async function ProductLoading() {
 
         {/* ProductInfo: div.flex-col.gap-6 */}
         <div className="flex flex-col gap-6">
-          {/* h1.text-2xl.font-bold.lg:text-3xl */}
-          <div className="h-8 w-3/4 animate-pulse rounded bg-skeleton-base lg:h-9" />
+          {/* h1.text-3xl.leading-tight.tracking-tight.lg:text-4xl.xl:text-5xl */}
+          <div className="h-[37.5px] w-3/4 animate-pulse rounded bg-skeleton-base lg:h-[45px] xl:h-[60px]" />
           {/* p.text-3xl.font-bold (price) */}
           <div className="h-9 w-24 animate-pulse rounded bg-skeleton-base" />
           {/* p.text-sm (stock status) */}
